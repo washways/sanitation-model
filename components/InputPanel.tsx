@@ -279,19 +279,27 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
                     unit="%"
                     source={sources['discountRate']}
                 />
-                <NumberField
-                    label="VSL Income Elasticity"
-                    value={inputs.macro.vslIncomeElasticity}
-                    onChange={(v) => updateMacro('vslIncomeElasticity', v)}
-                    step={0.1}
-                    source={sources['vslIncomeElasticity']}
-                />
-                <NumberField
-                    label="US GDP Per Capita (USD)"
-                    value={inputs.macro.usGdpPerCapita}
-                    onChange={(v) => updateMacro('usGdpPerCapita', v)}
-                    source={sources['usGdpPerCapita']}
-                />
+            </div>
+            <div className="mt-4 border border-line rounded p-3">
+                <h4 className="text-xs font-bold text-slate-500 uppercase">Used only for the value of a statistical life</h4>
+                <p className="text-xs text-slate-500 mt-1 mb-3">
+                    The value of a statistical life is taken from the United States (160 × US income per person) and scaled down to this country's income. These two inputs set that scaling; they do not describe this country's economy.
+                </p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <NumberField
+                        label="VSL Income Elasticity"
+                        value={inputs.macro.vslIncomeElasticity}
+                        onChange={(v) => updateMacro('vslIncomeElasticity', v)}
+                        step={0.1}
+                        source={sources['vslIncomeElasticity']}
+                    />
+                    <NumberField
+                        label="United States GDP per Person (USD, reference)"
+                        value={inputs.macro.usGdpPerCapita}
+                        onChange={(v) => updateMacro('usGdpPerCapita', v)}
+                        source={sources['usGdpPerCapita']}
+                    />
+                </div>
             </div>
             <div className="mt-3 bg-slate-50 text-slate-600 text-xs p-3 rounded border border-slate-200">
                 <strong>Human capital</strong> (default) values each death at the output lost over the rest of the person's working life (ages 15–64), discounted, so it depends on age at death. <strong>Value of statistical life</strong> is what people would pay to reduce their risk of dying (Robinson et al. 2019). The results show both.

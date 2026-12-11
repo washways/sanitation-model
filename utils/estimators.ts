@@ -269,7 +269,7 @@ export const estimateInputs = (
 
   const usGdpPerCapita = rawData?.usGdpPerCapita || US_GDP_PER_CAPITA_FALLBACK;
   sources.usGdpPerCapita = rawData?.usGdpPerCapita
-    ? { label: `World Bank ${analysisYear}`, kind: 'api', sourceName: 'World Bank Open Data', indicatorCode: 'NY.GDP.PCAP.CD', tone: 'success', notes: 'US GDP per person, used to transfer the US value of a statistical life (160 × US income) to this country.' }
+    ? { label: `World Bank ${analysisYear}`, kind: 'api', sourceName: 'World Bank Open Data', indicatorCode: 'NY.GDP.PCAP.CD', tone: 'success', notes: 'GDP per person of the United States, not of this country. Used only to scale the US value of a statistical life (160 × US income) down to this country\'s income.' }
     : estimateSource('Fallback', 'US GDP per person (2023) used because the World Bank series did not load.');
   sources.vslIncomeElasticity = assumptionSource(
     'Robinson et al. 2019',

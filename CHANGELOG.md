@@ -4,6 +4,9 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v1.8.1 — 2026-12-11
+- Clearer inputs: the United States GDP per person (about US$82,000) is now in its own box under 1. Macro, "Used only for the value of a statistical life", with a note that it is a US reference figure and not this country's income. Its label and source note say the same, and so does the CSV.
+
 ## v1.8.0 — 2026-11-27
 - **People who already have a latrine are no longer charged for a new one.** Many people without basic sanitation have an unimproved latrine (a pit without a slab). They now need only an upgrade, a concrete latrine slab at about US$2.30 per person (Peletz et al. 2017, rural Tanzania). People who share a latrine or defecate in the open still need a new one. The split comes from the WHO/UNICEF JMP 2025 estimates for each country, urban and rural.
 - New inputs under 5. Benefit-Cost: the share needing only an upgrade (urban, rural) and the upgrade cost.
