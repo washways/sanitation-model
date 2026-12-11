@@ -4,6 +4,11 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v1.9.0 — 2026-12-11
+- **Redesigned advocacy brief (PDF).** Page 1 is the story: the country name large in the header, the yearly loss in a highlighted box, the share of GDP and the likely range, where the losses come from, and the benefit-cost result as three figures (return per dollar, upfront investment, payback). Page 2 holds the detail: what drives the estimate, the data year, key inputs and method. It now fits on two pages, figures no longer break across lines, and words are no longer split with hyphens.
+- The teal bar under the title is larger.
+- WASHways is no longer named in the app header, the start screen, the PDF or link previews. The shared "All WASHways tools" button at the bottom left stays.
+
 ## v1.8.1 — 2026-12-11
 - Clearer inputs: the United States GDP per person (about US$82,000) is now in its own box under 1. Macro, "Used only for the value of a statistical life", with a note that it is a US reference figure and not this country's income. Its label and source note say the same, and so does the CSV.
 

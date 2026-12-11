@@ -41,7 +41,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onStart }) => {
 
           {/* Left: title */}
           <div className="md:w-5/12 shrink-0 bg-navy text-white px-5 py-6 md:p-8 flex flex-col">
-            <p className="text-[0.64rem] font-semibold uppercase tracking-[0.09em] text-navy-sub">washways · sanitation economics</p>
+            <p className="text-[0.64rem] font-semibold uppercase tracking-[0.09em] text-navy-sub">sanitation economics</p>
             <h1 className="mt-2 text-2xl md:text-3xl font-extrabold leading-tight tracking-tight">Sanitation Impact Modeler</h1>
             <p className="mt-3 text-sm md:text-base text-[#d5dde0] leading-relaxed">
               Puts a money value on the hidden cost of poor sanitation: health, productivity and human potential.

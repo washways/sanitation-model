@@ -1,5 +1,5 @@
 import React from 'react';
-import { Document, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
+import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import { DataSourceMap, DataSourceInfo, ModelInputs, ModelOutputs, YearExplanation } from '../types';
 import { costEntries, excludedEntries, formatNumber } from '../utils/calculations';
 import { COST_LABELS } from '../utils/export';
@@ -18,13 +18,15 @@ interface SanitationReportProps {
   version: string;
 }
 
-// WASHways palette (matches tailwind.config.js).
+// Never split words with hyphens ("sani-tation"); wrap whole words instead.
+Font.registerHyphenationCallback((word) => [word]);
+
+// App palette (matches tailwind.config.js).
 const C = {
   navy: '#263238',
   navySub: '#9FB0B6',
   tab: '#26A6C1',
   teal: '#0B6E80',
-  tealTint: '#E8F2F4',
   page: '#EEF1F2',
   line: '#DDE2E4',
   text: '#17181a',
@@ -40,36 +42,39 @@ const s = StyleSheet.create({
   // NB: set lineHeight per text style. react-pdf resolves an inherited lineHeight against the
   // parent's font size, so large text inheriting it from the page overlaps the next line.
   page: { paddingTop: 0, paddingBottom: 44, paddingHorizontal: 0, fontFamily: 'Helvetica', fontSize: 9.5, color: C.body },
-  header: { backgroundColor: C.navy, paddingVertical: 18, paddingHorizontal: 40, marginBottom: 16 },
-  eyebrow: { fontSize: 7.5, lineHeight: 1.2, fontFamily: BOLD, color: C.navySub, letterSpacing: 1, textTransform: 'uppercase' },
-  title: { fontSize: 20, lineHeight: 1.2, fontFamily: BOLD, color: '#ffffff', marginTop: 6 },
-  meta: { fontSize: 8.5, lineHeight: 1.3, color: '#d5dde0', marginTop: 4 },
-  accent: { height: 3, width: 48, backgroundColor: C.tab, marginTop: 10 },
+  header: { backgroundColor: C.navy, paddingTop: 26, paddingBottom: 22, paddingHorizontal: 40, marginBottom: 20 },
+  eyebrow: { fontSize: 8, lineHeight: 1.2, fontFamily: BOLD, color: C.navySub, letterSpacing: 1.2, textTransform: 'uppercase' },
+  titleSmall: { fontSize: 13, lineHeight: 1.2, color: '#d5dde0', marginTop: 10 },
+  title: { fontSize: 30, lineHeight: 1.15, fontFamily: BOLD, color: '#ffffff', marginTop: 2 },
+  meta: { fontSize: 8.5, lineHeight: 1.3, color: C.navySub, marginTop: 8 },
+  accent: { height: 6, width: 96, backgroundColor: C.tab, marginTop: 14 },
   body: { paddingHorizontal: 40 },
+  pageTop: { height: 28 },
 
-  statsRow: { flexDirection: 'row', marginBottom: 14 },
+  statsRow: { flexDirection: 'row', marginBottom: 16 },
   stat: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 12 },
+  statMain: { flex: 1.4, borderRadius: 6, padding: 12, backgroundColor: C.teal },
   statGap: { width: 10 },
   statLabel: { fontSize: 7.5, lineHeight: 1.2, fontFamily: BOLD, color: C.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-  statValue: { fontSize: 17, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginTop: 5 },
+  statValue: { fontSize: 18, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginTop: 6 },
   statSub: { fontSize: 8.5, lineHeight: 1.3, color: C.muted, marginTop: 3 },
 
-  lead: { fontSize: 10.5, color: C.text, lineHeight: 1.5, marginBottom: 14 },
+  lead: { fontSize: 11, color: C.text, lineHeight: 1.5, marginBottom: 18 },
 
-  h2: { fontSize: 11.5, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginBottom: 6, marginTop: 2 },
-  section: { marginBottom: 14 },
+  h2: { fontSize: 12.5, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginBottom: 6, paddingBottom: 4, borderBottomWidth: 1.5, borderBottomColor: C.navy },
+  section: { marginBottom: 15 },
   para: { fontSize: 9.5, lineHeight: 1.45, marginBottom: 5 },
   small: { fontSize: 8.5, lineHeight: 1.4, color: C.muted },
 
   tableHead: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line, paddingBottom: 4, marginBottom: 1 },
   th: { fontSize: 7.5, lineHeight: 1.2, fontFamily: BOLD, color: C.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3.5, borderBottomWidth: 0.5, borderBottomColor: C.line },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, borderBottomWidth: 0.5, borderBottomColor: C.line },
   cellText: { fontSize: 9, lineHeight: 1.3, color: C.text },
 
   barTrack: { height: 6, backgroundColor: C.page, borderRadius: 3, flex: 1, marginHorizontal: 8 },
   bar: { height: 6, borderRadius: 3 },
 
-  note: { backgroundColor: C.tealTint, borderRadius: 6, padding: 10, marginTop: 6 },
+  note: { marginTop: 2 },
   noteText: { fontSize: 8.5, lineHeight: 1.4, color: C.body },
 
   footerRule: { position: 'absolute', bottom: 30, left: 40, right: 40, height: 0.5, backgroundColor: C.line },
@@ -99,6 +104,14 @@ const moneyRange = (low: number, high: number) => {
   return `US$${f(low)}–${f(high)}${word ? ` ${word}` : ''}`;
 };
 
+/** { numbers: "41.1–76.4", unit: "million" } so a range fits a narrow stat tile. */
+const rangeParts = (low: number, high: number) => {
+  const units: [number, string][] = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']];
+  const [size, word] = units.find(([u]) => Math.abs(high) >= u) ?? [1, ''];
+  const f = (v: number) => (v / size).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  return { numbers: `${f(low)}–${f(high)}`, unit: word };
+};
+
 const pct = (fraction: number) => `${formatNumber(fraction * 100)}%`;
 
 const sourceText = (src?: DataSourceInfo) => {
@@ -121,7 +134,7 @@ const Footer = ({ version }: { version: string }) => (
     <View style={s.footerRule} fixed />
     {/* Static text only: react-pdf's render-prop page numbers did not draw in testing. */}
     <Text style={[s.footerText, { left: 40, right: 40 }]} fixed>
-      Sanitation Impact Modeler v{version} · washways.org/sanitation-model · Indicative estimate, not an official statistic
+      Sanitation Impact Modeler v{version} · Indicative estimate for advocacy and planning, not an official statistic
     </Text>
   </>
 );
@@ -130,8 +143,8 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   const sim = runSimulation(inputs, 3000);
   const sens = runSensitivity(inputs);
   const drivers = sens.rows.slice(0, 5);
+  const range = rangeParts(sim.p5, sim.p95);
   const excluded = excludedEntries(outputs);
-  // Only shown once real unit costs are entered; the defaults are placeholders with no source.
   const bc = runBenefitCost(inputs);
   const otherMortality = inputs.macro.mortalityMethod === 'vsl'
     ? { label: 'human capital (lost output)', value: outputs.mortalityHumanCapitalUSD }
@@ -157,40 +170,42 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   ];
 
   return (
-    <Document title={`Cost of poor sanitation: ${countryName}`} author="WASHways" subject="Sanitation economic burden brief">
+    <Document title={`Cost of poor sanitation: ${countryName}`} subject="Sanitation economic burden brief">
       <Page size="A4" style={s.page} wrap>
         <Footer version={version} />
         <View style={s.header}>
-          <Text style={s.eyebrow}>WASHways · Sanitation economics brief</Text>
-          <Text style={s.title}>The cost of poor sanitation: {countryName}</Text>
-          <Text style={s.meta}>Estimate for data year {dataYear} · Generated {generated}</Text>
+          <Text style={s.eyebrow}>Sanitation economics brief · {dataYear} data</Text>
+          <Text style={s.titleSmall}>The cost of poor sanitation</Text>
+          <Text style={s.title}>{countryName}</Text>
           <View style={s.accent} />
+          <Text style={s.meta}>Generated {generated}</Text>
         </View>
 
         <View style={s.body}>
           <View style={s.statsRow} wrap={false}>
-            <View style={s.stat}>
-              <Text style={s.statLabel}>Annual economic loss</Text>
-              <Text style={s.statValue}>{money(outputs.totalCostUSD)}</Text>
-              <Text style={s.statSub}>{money(outputs.totalCostLocal, inputs.macro.currencyCode)}</Text>
+            <View style={s.statMain}>
+              <Text style={[s.statLabel, { color: '#d5ecf0' }]}>Lost every year</Text>
+              <Text style={[s.statValue, { color: '#ffffff', fontSize: 20 }]}>{money(outputs.totalCostUSD)}</Text>
+              <Text style={[s.statSub, { color: '#d5ecf0' }]}>{money(outputs.totalCostLocal, inputs.macro.currencyCode)}</Text>
             </View>
             <View style={s.statGap} />
             <View style={s.stat}>
               <Text style={s.statLabel}>Share of GDP</Text>
               <Text style={s.statValue}>{formatNumber(outputs.percentGDP)}%</Text>
-              <Text style={s.statSub}>lost every year</Text>
+              <Text style={s.statSub}>of national income</Text>
             </View>
             <View style={s.statGap} />
             <View style={s.stat}>
               <Text style={s.statLabel}>Likely range (90%)</Text>
-              <Text style={[s.statValue, { fontSize: 13, marginTop: 7 }]}>{money(sim.p5)} – {money(sim.p95)}</Text>
-              <Text style={s.statSub}>from {sim.iterations.toLocaleString('en-US')} simulations</Text>
+              <Text style={s.statValue}>{range.numbers}</Text>
+              <Text style={s.statSub}>US${range.unit ? ` ${range.unit}` : ''} a year</Text>
             </View>
           </View>
 
           <Text style={s.lead}>
-            Poor sanitation is estimated to cost {countryName} about {money(outputs.totalCostUSD)} a year, equal to {formatNumber(outputs.percentGDP)}% of GDP.
-            The largest losses come from {listJoin(top)}.
+            Poor sanitation is estimated to cost {countryName} about <Text style={{ fontFamily: BOLD }}>{money(outputs.totalCostUSD)} a year</Text>, equal to{' '}
+            <Text style={{ fontFamily: BOLD }}>{formatNumber(outputs.percentGDP)}% of GDP</Text>. The largest losses come from {listJoin(top)}.
+            {' '}Giving everyone at least basic sanitation would cost about {money(bc.upfrontUSD)} upfront and return about US${bc.ratio.toFixed(1)} for every dollar spent.
           </Text>
 
           <View style={s.section} wrap={false}>
@@ -222,8 +237,35 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             )}
           </View>
 
+          <View style={s.section} wrap={false}>
+            <Text style={s.h2}>Benefit-cost of basic sanitation for everyone</Text>
+            <View style={[s.statsRow, { marginBottom: 10 }]}>
+              <View style={s.stat}>
+                <Text style={s.statLabel}>Return per dollar</Text>
+                <Text style={s.statValue}>US${bc.ratio.toFixed(1)}</Text>
+                <Text style={s.statSub}>yearly benefit ÷ yearly cost</Text>
+              </View>
+              <View style={s.statGap} />
+              <View style={[s.stat, { flex: 1.3 }]}>
+                <Text style={s.statLabel}>Upfront investment</Text>
+                <Text style={[s.statValue, { fontSize: 16 }]}>{money(bc.upfrontUSD)}</Text>
+                <Text style={s.statSub}>{formatNumber((bc.peopleUrban + bc.peopleRural) / 1e6)} million people to reach</Text>
+              </View>
+              <View style={s.statGap} />
+              <View style={s.stat}>
+                <Text style={s.statLabel}>Payback</Text>
+                <Text style={s.statValue}>{bc.paybackWithinLife && bc.paybackYears !== null ? `${formatNumber(bc.paybackYears)} years` : 'Not within life'}</Text>
+                <Text style={s.statSub}>undiscounted</Text>
+              </View>
+            </View>
+            <Text style={s.small}>
+              Yearly cost {money(bc.annualCostUSD)}: building cost spread over the toilets' life at the {pct(inputs.macro.discountRate)} discount rate, plus upkeep. Cost per person: US${formatNumber(inputs.investment.capitalCostUrban)} urban and US${formatNumber(inputs.investment.capitalCostRural)} rural, {formatNumber(inputs.investment.lifespanUrban)}/{formatNumber(inputs.investment.lifespanRural)}-year life, extra programme delivery {pct(inputs.investment.programmeShare)}, upkeep {pct(inputs.investment.upkeepShare)} a year. Defaults are World Bank country estimates (Hutton &amp; Varughese 2016) for a mix of septic tanks and pit latrines, including promotion and supervision. People with an unimproved latrine ({pct(inputs.investment.upgradeShareRural)} of those without basic in rural areas, JMP) are costed for a slab upgrade (US${inputs.investment.upgradeCostPerPerson.toFixed(2)} per person; Peletz et al. 2017). Assumes everyone is reached and all losses in the total ({money(bc.annualBenefitUSD)} a year) are avoided.
+            </Text>
+          </View>
+
           {drivers.length > 0 && (
-            <View style={s.section} wrap={false}>
+            <View style={s.section} wrap={false} break>
+              <View style={s.pageTop} />
               <Text style={s.h2}>What drives the estimate</Text>
               <Text style={s.para}>
                 Changing one input at a time across its plausible range moves the total as shown. With every input at the low end the total is {money(sens.conservative)}; at the high end, {money(sens.upper)}.
@@ -242,30 +284,6 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
               ))}
             </View>
           )}
-
-          <View style={s.section} wrap={false}>
-              <Text style={s.h2}>Benefit-cost of basic sanitation for everyone</Text>
-              <Text style={s.para}>
-                Reaching the {formatNumber((bc.peopleUrban + bc.peopleRural) / 1e6)} million people without at least basic sanitation would cost about {money(bc.upfrontUSD)} upfront,
-                or {money(bc.annualCostUSD)} a year including upkeep. Against yearly losses of {money(bc.annualBenefitUSD)}, every dollar returns about US${bc.ratio.toFixed(1)}
-                {bc.paybackWithinLife && bc.paybackYears !== null ? `, and the investment pays back in about ${formatNumber(bc.paybackYears)} years` : ', and the investment does not pay back within the toilets\' life'}.
-              </Text>
-              <Text style={s.small}>
-                Cost per person: US${formatNumber(inputs.investment.capitalCostUrban)} urban and US${formatNumber(inputs.investment.capitalCostRural)} rural, {formatNumber(inputs.investment.lifespanUrban)}/{formatNumber(inputs.investment.lifespanRural)}-year life, extra programme delivery {pct(inputs.investment.programmeShare)}, upkeep {pct(inputs.investment.upkeepShare)} a year. Defaults are World Bank country estimates (Hutton &amp; Varughese 2016) for a mix of septic tanks and pit latrines, including promotion and supervision. People with an unimproved latrine ({pct(inputs.investment.upgradeShareRural)} of those without basic in rural areas, JMP) are costed for a slab upgrade (US${inputs.investment.upgradeCostPerPerson.toFixed(2)} per person; Peletz et al. 2017). Assumes everyone is reached and all losses in the total are avoided.
-              </Text>
-            </View>
-
-          <View style={s.section} wrap={false}>
-            <Text style={s.h2}>Why it matters</Text>
-            <Text style={s.para}>
-              Sanitation is an economic issue as well as a service-delivery one. These losses recur every year: avoidable health spending,
-              working time lost to illness and to finding places to defecate, early deaths, and lower lifetime earnings for children who are stunted.
-            </Text>
-            <Text style={s.para}>
-              Comparing these annual losses with the cost of extending and maintaining sanitation services helps frame investment as a growth and fiscal decision.
-            </Text>
-          </View>
-
 
           <View style={s.section} wrap={false}>
             <Text style={s.h2}>Which year the data are from</Text>
@@ -293,13 +311,13 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
           <View style={s.section} wrap={false}>
             <Text style={s.h2}>Key inputs</Text>
             <View style={s.tableHead}>
-              <Text style={[s.th, { width: '30%' }]}>Input</Text>
+              <Text style={[s.th, { width: '38%' }]}>Input</Text>
               <Text style={[s.th, { flex: 1 }]}>Value</Text>
               <Text style={[s.th, { width: 110, textAlign: 'right' }]}>Source</Text>
             </View>
             {keyInputs.map(([label, value, src]) => (
               <View key={label} style={s.row} wrap={false}>
-                <Text style={[s.cellText, { width: '30%' }]}>{label}</Text>
+                <Text style={[s.cellText, { width: '38%' }]}>{label}</Text>
                 <Text style={[s.cellText, { flex: 1, paddingRight: 8 }]}>{value}</Text>
                 <Text style={[s.cellText, { width: 110, textAlign: 'right', color: src?.fallbackUsed ? C.amber : C.muted }]}>
                   {src ? sourceText(src) : 'User choice'}
@@ -308,9 +326,10 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             ))}
           </View>
 
-          <View style={s.section} wrap={false}>
+          <View style={[s.section, { marginBottom: 0 }]} wrap={false}>
             <Text style={s.h2}>Method and caveats</Text>
             <Text style={s.para}>
+              These losses recur every year, so comparing them with the cost of extending and maintaining sanitation services frames investment as a growth and fiscal decision.
               The losses are measured against everyone having at least basic sanitation. Bottom-up cost-of-illness and human-capital approach, modelled on the World Bank Water and Sanitation Program economic studies.
               Health figures are WHO's country estimates for inadequate sanitation (2019; WHO 2023), treatment costs are WHO-CHOICE unit costs, and other inputs come from World Bank Open Data, published studies or stated assumptions, all of which can be changed in the tool.
             </Text>

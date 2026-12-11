@@ -340,7 +340,7 @@ const App = () => {
         <div className="max-w-[1600px] mx-auto px-4 min-h-[56px] flex flex-wrap items-center gap-x-3 md:gap-x-5">
             <div className="flex flex-col py-2">
                 <h1 className="text-base sm:text-[1.1rem] font-extrabold leading-tight tracking-tight">Sanitation Impact Modeler</h1>
-                <span className="text-[0.64rem] font-semibold uppercase tracking-[0.09em] text-navy-sub">washways · sanitation economics</span>
+                <span className="text-[0.64rem] font-semibold uppercase tracking-[0.09em] text-navy-sub">sanitation economics</span>
             </div>
 
             <nav className="order-3 w-full -mt-1 md:mt-0 md:order-none md:w-auto flex items-end self-stretch overflow-x-auto">
