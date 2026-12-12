@@ -56,6 +56,8 @@ const SourceBadge = ({ source }: { source?: DataSourceInfo }) => {
     );
 };
 
+const formatPct = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+
 const formatForDisplay = (num: number, useSeparators: boolean = true): string => {
     if (num === null || num === undefined || isNaN(num)) return '';
     if (num === 0) return '0';
@@ -319,7 +321,18 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
             unit="%" 
             source={sources['attributionToSanitation']}
         />
-        
+        <NumberField
+            label="Share of That Removed by Basic"
+            value={inputs.health.basicShareOfSanitationBurden * 100}
+            onChange={(v) => updateHealth('basicShareOfSanitationBurden', v / 100)}
+            step={1}
+            unit="%"
+            source={sources['basicShareOfSanitationBurden']}
+        />
+        <p className="md:col-span-2 text-xs text-slate-500 leading-relaxed">
+            WHO measures the sanitation burden against everyone having basic sanitation connected to a sewer. With the basic benchmark only the part that basic sanitation alone would remove is counted ({formatPct(inputs.health.attributionToSanitation * inputs.health.basicShareOfSanitationBurden)} of diarrhoea); with safely managed, all of it ({formatPct(inputs.health.attributionToSanitation)}).
+        </p>
+
         <div className="md:col-span-2 grid grid-cols-2 gap-4 border p-3 rounded bg-slate-50/50">
             <h4 className="col-span-2 text-xs font-bold text-slate-400 uppercase">Under 5 Years</h4>
             <NumberField label="Incidence (Cases/Year)" value={inputs.health.diarrheaIncidenceUnder5} onChange={(v) => updateHealth('diarrheaIncidenceUnder5', v)} step={0.1} source={sources['diarrheaIncidenceUnder5']} />
@@ -355,7 +368,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <NumberField label="Funeral Cost (Per Death)" value={inputs.other.funeralCostPerDeath} onChange={(v) => updateOther('funeralCostPerDeath', v)} unit="$" source={sources['funeralCostPerDeath']} />
       </InputGroup>
 
-      <InputGroup title="5. Benefit-Cost: Reaching Basic Sanitation" isOpen={openSection === 'investment'} onToggle={() => toggle('investment')}>
+      <InputGroup title="5. Benefit-Cost: Investment Costs" isOpen={openSection === 'investment'} onToggle={() => toggle('investment')}>
         <p className="md:col-span-2 text-xs text-slate-500 leading-relaxed">
           Defaults are the World Bank's cost estimates for this country (Hutton &amp; Varughese 2016), per person reached, already including promotion and supervision. People who already have an unimproved latrine (JMP) are costed for an upgrade (a slab) instead of a new latrine. Replace these with costs from your national sanitation plan where you have them.
         </p>
@@ -370,6 +383,20 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <NumberField label="Lifespan, Rural" value={inputs.investment.lifespanRural} onChange={(v) => updateInvestment('lifespanRural', v)} unit="yrs" source={sources['lifespanRural']} />
         <NumberField label="Programme Delivery" value={inputs.investment.programmeShare * 100} onChange={(v) => updateInvestment('programmeShare', v / 100)} unit="% of build" source={sources['programmeShare']} />
         <NumberField label="Upkeep / Year" value={inputs.investment.upkeepShare * 100} onChange={(v) => updateInvestment('upkeepShare', v / 100)} step={0.5} unit="% of build" source={sources['upkeepShare']} />
+        <div className="md:col-span-2 border border-line rounded p-3">
+            <h4 className="text-xs font-bold text-slate-500 uppercase">Safely managed (used only with the safely managed benchmark)</h4>
+            <p className="text-xs text-slate-500 mt-1 mb-3">
+                Safe emptying, transport and treatment of faecal sludge, or a sewer connection with treatment, on top of the toilet, for everyone without safely managed sanitation (JMP). The World Bank study gives no operating cost for emptying or treatment, so the yearly cost is understated.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <NumberField label="Without Safely Managed, Urban" value={inputs.investment.withoutSafelyManagedUrban * 100} onChange={(v) => updateInvestment('withoutSafelyManagedUrban', v / 100)} step={0.1} unit="%" source={sources['withoutSafelyManagedUrban']} />
+                <NumberField label="Without Safely Managed, Rural" value={inputs.investment.withoutSafelyManagedRural * 100} onChange={(v) => updateInvestment('withoutSafelyManagedRural', v / 100)} step={0.1} unit="%" source={sources['withoutSafelyManagedRural']} />
+                <NumberField label="Safe Management / Person, Urban" value={inputs.investment.safeManagementCostUrban} onChange={(v) => updateInvestment('safeManagementCostUrban', v)} unit="$" source={sources['safeManagementCostUrban']} />
+                <NumberField label="Safe Management / Person, Rural" value={inputs.investment.safeManagementCostRural} onChange={(v) => updateInvestment('safeManagementCostRural', v)} unit="$" source={sources['safeManagementCostRural']} />
+                <NumberField label="Lifespan" value={inputs.investment.safeManagementLifespan} onChange={(v) => updateInvestment('safeManagementLifespan', v)} unit="yrs" source={sources['safeManagementLifespan']} />
+                <NumberField label="Upkeep / Year" value={inputs.investment.safeManagementUpkeepShare * 100} onChange={(v) => updateInvestment('safeManagementUpkeepShare', v / 100)} step={0.5} unit="% of build" source={sources['safeManagementUpkeepShare']} />
+            </div>
+        </div>
       </InputGroup>
 
       <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mt-6 mb-2">Shown separately (not in the total unless included)</p>

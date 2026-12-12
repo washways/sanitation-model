@@ -6,7 +6,7 @@ import { runSimulation } from '../utils/monteCarlo';
 import { runBenefitCost } from '../utils/benefitCost';
 import { BenefitCostComparison } from './BenefitCostComparison';
 import { SUPPORTED_COUNTRIES, COLOR_PALETTE } from '../constants';
-import { CountryComparisonResult } from '../types';
+import { Benchmark, ComparisonBenchmarkResult, CountryComparisonResult, ModelInputs } from '../types';
 import { formatCurrency, formatNumber } from '../utils/calculations';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ErrorBar } from 'recharts';
 
@@ -16,6 +16,7 @@ export const ComparisonView = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [hasRun, setHasRun] = useState(false);
   const [sortBy, setSortBy] = useState<'total' | 'gdp'>('gdp');
+  const [benchmark, setBenchmark] = useState<Benchmark>('basic');
 
   const startAnalysis = async () => {
     setIsRunning(true);
@@ -36,28 +37,32 @@ export const ComparisonView = () => {
         const country = SUPPORTED_COUNTRIES[i];
         const rawData = allWBData[country.code];
         const { inputs } = estimateInputs(rawData, country.code, country.currency);
-        
-        const stats = runSimulation(inputs, 2000);
-        
         const totalNationalGDP = inputs.health.population * inputs.macro.gdpPerCapita;
-        const percentGDP = totalNationalGDP > 0 ? (stats.mean / totalNationalGDP) * 100 : 0;
-        const bc = runBenefitCost(inputs);
-        const wider = runBenefitCost({
-          ...inputs,
-          macro: { ...inputs.macro, mortalityMethod: 'vsl' },
-          nutrition: { ...inputs.nutrition, includeInTotal: true },
-        });
+
+        const run = (b: Benchmark): ComparisonBenchmarkResult => {
+          const at: ModelInputs = { ...inputs, macro: { ...inputs.macro, benchmark: b } };
+          const stats = runSimulation(at, 2000);
+          const bc = runBenefitCost(at);
+          const wider = runBenefitCost({
+            ...at,
+            macro: { ...at.macro, mortalityMethod: 'vsl' },
+            nutrition: { ...at.nutrition, includeInTotal: true },
+          });
+          return {
+            stats,
+            percentGDP_Mean: totalNationalGDP > 0 ? (stats.mean / totalNationalGDP) * 100 : 0,
+            bcr: bc.ratio,
+            bcrWider: wider.ratio,
+            annualCostUSD: bc.annualCostUSD,
+            annualBenefitUSD: bc.annualBenefitUSD,
+          };
+        };
 
         computedResults.push({
             code: country.code,
             name: country.name,
             inputs,
-            stats,
-            percentGDP_Mean: percentGDP,
-            bcr: bc.ratio,
-            bcrWider: wider.ratio,
-            bcAnnualCostUSD: bc.annualCostUSD,
-            bcAnnualBenefitUSD: bc.annualBenefitUSD,
+            byBenchmark: { basic: run('basic'), safelyManaged: run('safelyManaged') },
         });
 
         setProgress(50 + Math.round(((i + 1) / totalCountries) * 50));
@@ -75,7 +80,7 @@ export const ComparisonView = () => {
     }
   };
 
-  const sortedResults = [...results].sort((a, b) => {
+  const sortedResults = results.map((r) => ({ ...r, ...r.byBenchmark[benchmark] })).sort((a, b) => {
       if (sortBy === 'gdp') return b.percentGDP_Mean - a.percentGDP_Mean;
       return b.stats.mean - a.stats.mean;
   });
@@ -140,6 +145,23 @@ export const ComparisonView = () => {
              )}
 
              {hasRun && !isRunning && (
+                 <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden" title="Service level the losses are measured against">
+                     <button
+                        onClick={() => setBenchmark('basic')}
+                        className={`px-4 py-2 text-sm font-bold ${benchmark === 'basic' ? 'bg-brand-primary text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                     >
+                        Basic
+                     </button>
+                     <button
+                        onClick={() => setBenchmark('safelyManaged')}
+                        className={`px-4 py-2 text-sm font-bold ${benchmark === 'safelyManaged' ? 'bg-brand-primary text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                     >
+                        Safely managed
+                     </button>
+                 </div>
+             )}
+
+             {hasRun && !isRunning && (
                  <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden">
                      <button 
                         onClick={() => setSortBy('gdp')}
@@ -173,7 +195,12 @@ export const ComparisonView = () => {
             <div className="flex flex-col gap-8 p-6">
                 {/* Chart */}
                 <div className="bg-white p-6 rounded-xl border border-line">
-                    <h3 className="font-bold text-slate-700 mb-6 ml-2">Estimated Impact ({sortBy === 'gdp' ? '% GDP' : 'USD'}) Breakdown</h3>
+                    <h3 className="font-bold text-slate-700 ml-2">Estimated Impact ({sortBy === 'gdp' ? '% GDP' : 'USD'}) Breakdown</h3>
+                    <p className="text-xs text-slate-500 mb-6 ml-2">
+                        {benchmark === 'basic'
+                            ? 'Losses from people not having at least basic sanitation.'
+                            : 'Losses from people not having safely managed sanitation: all of WHO\'s sanitation-related diarrhoea burden.'}
+                    </p>
                     <div style={{ height: chartHeight }} className="w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart 
@@ -241,7 +268,7 @@ export const ComparisonView = () => {
                     </div>
                 </div>
 
-                <BenefitCostComparison results={results} />
+                <BenefitCostComparison results={results} benchmark={benchmark} />
 
                 {/* Methodology Footer for Comparison Tab */}
                 <div className="bg-slate-900 text-slate-300 p-8 rounded-xl">
@@ -253,7 +280,7 @@ export const ComparisonView = () => {
                         <div>
                             <p className="mb-4">
                                 <strong className="text-white uppercase tracking-wider text-xs block mb-1">Batch Simulation</strong>
-                                For each country, the model uses the latest <strong className="text-white">World Bank</strong> data, WHO's country estimates of the diarrhoea burden from inadequate sanitation, WHO cholera reports and WHO-CHOICE unit costs. Where a country has no WHO estimate, global figures are used.
+                                For each country, the model uses the latest <strong className="text-white">World Bank</strong> data, WHO's 2026 country estimates of the diarrhoea burden from unsafe sanitation (2023 data), JMP coverage, WHO cholera reports and WHO-CHOICE unit costs. Where a country has no WHO estimate (Tuvalu), global figures are used. At the basic benchmark only the part of WHO's burden that basic sanitation would remove is counted.
                             </p>
                             <p>
                                 <strong className="text-white uppercase tracking-wider text-xs block mb-1">Uncertainty Analysis</strong>

@@ -4,14 +4,14 @@
 //   node scripts/build-evidence.mjs
 //
 // Sources
-// - WHO GHO (ghoapi.azureedge.net), 2019 burden of disease from unsafe WASH (WHO 2023):
-//   WSH_10_SAN deaths, WSH_30_SAN DALYs, WSH_20_SAN attributable fraction (diarrhoea, inadequate sanitation).
-// - WHO GHO CHOLERA_0000000001 reported cholera cases by year.
+// - WHO GHO (ghoapi.azureedge.net) CHOLERA_0000000001 reported cholera cases by year.
 // - WHO-CHOICE 2021 technical document (Stenberg et al. 2018 estimates), 2010 international dollars:
 //   cost per outpatient visit at a health centre (no beds) and per bed-day at a primary hospital,
 //   extracted from the PDF tables into scripts/data/who-choice-2010-intl-dollars.json.
-// - World Bank PA.NUS.PPP and PA.NUS.FCRF (2010) to turn international dollars into US$,
-//   and SP.POP.TOTL (2019) to turn WHO 2019 counts into rates.
+// - World Bank PA.NUS.PPP and PA.NUS.FCRF (2010) to turn international dollars into US$.
+//
+// WHO's sanitation burden estimates (deaths, DALYs, attributable fraction, coverage) come from the WHO 2026 web
+// annex instead: scripts/build-who-burden.py writes data/whoBurden.json.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 
@@ -43,27 +43,17 @@ const wb = async (iso2, indicator, year) => {
   return null;
 };
 
-const pick = (rows, age) => {
-  const row = rows.find((r) => r.Dim1 === 'SEX_BTSX' && r.Dim2 === age && r.TimeDim === 2019);
-  return row ? { value: row.NumericValue, low: row.Low, high: row.High } : null;
-};
-
 const round = (x, d = 3) => (x === null || x === undefined ? null : Number(x.toFixed(d)));
-const perCapita = (v, pop) => (v ? { value: v.value / pop, low: v.low / pop, high: v.high / pop } : null);
 
 const out = {
   generated: new Date().toISOString().slice(0, 10),
-  notes: 'Built by scripts/build-evidence.mjs. Rates are per person per year (2019 WHO counts divided by 2019 World Bank population).',
+  notes: 'Built by scripts/build-evidence.mjs. WHO sanitation burden estimates are in data/whoBurden.json (scripts/build-who-burden.py).',
   countries: {},
 };
 
 for (const c of COUNTRIES) {
-  const [deaths, dalys, paf, cholera, pop2019, ppp2010, fx2010] = await Promise.all([
-    gho('WSH_10_SAN', c.iso3),
-    gho('WSH_30_SAN', c.iso3),
-    gho('WSH_20_SAN', c.iso3),
+  const [cholera, ppp2010, fx2010] = await Promise.all([
     gho('CHOLERA_0000000001', c.iso3),
-    wb(c.code, 'SP.POP.TOTL', 2019),
     wb(c.code, 'PA.NUS.PPP', 2010),
     wb(c.code, 'PA.NUS.FCRF', 2010),
   ]);
@@ -72,24 +62,6 @@ for (const c of COUNTRIES) {
   const plr2010 = ppp2010 && fx2010 ? ppp2010 / fx2010 : null;
 
   const entry = {};
-  const d = pick(deaths, 'AGEGROUP_YEARSALL');
-  const dU5 = pick(deaths, 'AGEGROUP_YEARSUNDER5');
-  const y = pick(dalys, 'AGEGROUP_YEARSALL');
-  const yU5 = pick(dalys, 'AGEGROUP_YEARSUNDER5');
-  const f = pick(paf, 'AGEGROUP_YEARSALL');
-  if (d && pop2019) {
-    const r = (v) => v && { value: round(v.value, 9), low: round(v.low, 9), high: round(v.high, 9) };
-    entry.whoSanitation = {
-      year: 2019,
-      deathsPerPerson: r(perCapita(d, pop2019)),
-      deathsUnder5PerPerson: r(perCapita(dU5, pop2019)),
-      dalysPerPerson: r(perCapita(y, pop2019)),
-      dalysUnder5PerPerson: r(perCapita(yU5, pop2019)),
-      attributableFraction: f ? { value: round(f.value), low: round(f.low), high: round(f.high) } : null,
-      deaths2019: Math.round(d.value),
-      deathsUnder5_2019: dU5 ? Math.round(dU5.value) : null,
-    };
-  }
 
   const reported = cholera
     .map((r) => ({ year: r.TimeDim, cases: r.NumericValue ?? Number.parseFloat(String(r.Value).replace(/\s/g, '')) }))
@@ -113,7 +85,7 @@ for (const c of COUNTRIES) {
   }
 
   out.countries[c.code] = entry;
-  console.log(c.code, entry.whoSanitation ? 'WHO ok' : 'no WHO', entry.cholera.averageCases, entry.whoChoice ? 'CHOICE ok' : 'no CHOICE');
+  console.log(c.code, entry.cholera.averageCases, entry.whoChoice ? 'CHOICE ok' : 'no CHOICE');
 }
 
 // Price levels outside 0.15–1.5 come from official exchange rates far from market rates (Myanmar's fixed 2010 rate)

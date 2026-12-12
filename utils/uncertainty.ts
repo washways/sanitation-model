@@ -22,6 +22,12 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
     apply: (i, f) => { i.health.attributionToSanitation = clamp(i.health.attributionToSanitation * f, 0, 1); },
   },
   {
+    key: 'basicShareOfSanitationBurden',
+    label: 'Share removed by basic sanitation',
+    apply: (i, f) => { i.health.basicShareOfSanitationBurden = clamp(i.health.basicShareOfSanitationBurden * f, 0, 1); },
+    active: (i) => i.macro.benchmark === 'basic',
+  },
+  {
     key: 'diarrheaDeaths',
     label: 'Diarrhoea deaths',
     apply: (i, f) => { i.health.diarrheaDeathsUnder5 *= f; i.health.diarrheaDeathsOver5 *= f; },

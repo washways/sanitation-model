@@ -3,270 +3,450 @@
   "urbanSepticTank": 29.7,
   "urbanPitLatrine": 20.5,
   "ruralPourFlushPit": 20.5,
-  "ruralDryPit": 8.6
+  "ruralDryPit": 8.6,
+  "urbanSewerageTreatment": 50.4,
+  "urbanSepticFSM": 13.5,
+  "ruralPitSewerageTreatment": 63.2,
+  "ruralPitFSM": 49.5
  },
  "AO": {
   "urbanSepticTank": 243.3,
   "urbanPitLatrine": 40.6,
   "ruralPourFlushPit": 40.6,
-  "ruralDryPit": 23.0
+  "ruralDryPit": 23.0,
+  "urbanSewerageTreatment": 351.6,
+  "urbanSepticFSM": 238.6,
+  "ruralPitSewerageTreatment": 642.4,
+  "ruralPitFSM": 94.4
  },
  "BD": {
   "urbanSepticTank": 132.0,
   "urbanPitLatrine": 6.9,
   "ruralPourFlushPit": 6.9,
-  "ruralDryPit": 5.7
+  "ruralDryPit": 5.7,
+  "urbanSewerageTreatment": 64.8,
+  "urbanSepticFSM": 17.3,
+  "ruralPitSewerageTreatment": 81.2,
+  "ruralPitFSM": 63.6
  },
  "BJ": {
   "urbanSepticTank": 57.8,
   "urbanPitLatrine": 34.5,
   "ruralPourFlushPit": 34.5,
-  "ruralDryPit": 11.2
+  "ruralDryPit": 11.2,
+  "urbanSewerageTreatment": 151.2,
+  "urbanSepticFSM": 56.7,
+  "ruralPitSewerageTreatment": 310.0,
+  "ruralPitFSM": 44.5
  },
  "BF": {
   "urbanSepticTank": 41.9,
   "urbanPitLatrine": 31.5,
   "ruralPourFlushPit": 31.5,
-  "ruralDryPit": 10.2
+  "ruralDryPit": 10.2,
+  "urbanSewerageTreatment": 138.0,
+  "urbanSepticFSM": 51.7,
+  "ruralPitSewerageTreatment": 421.6,
+  "ruralPitFSM": 40.6
  },
  "BI": {
   "urbanSepticTank": 62.0,
   "urbanPitLatrine": 19.4,
   "ruralPourFlushPit": 19.4,
-  "ruralDryPit": 10.5
+  "ruralDryPit": 10.5,
+  "urbanSewerageTreatment": 218.8,
+  "urbanSepticFSM": 24.4,
+  "ruralPitSewerageTreatment": 133.4,
+  "ruralPitFSM": 19.2
  },
  "KH": {
   "urbanSepticTank": 50.8,
   "urbanPitLatrine": 22.6,
   "ruralPourFlushPit": 22.6,
-  "ruralDryPit": 11.2
+  "ruralDryPit": 11.2,
+  "urbanSewerageTreatment": 282.0,
+  "urbanSepticFSM": 85.2,
+  "ruralPitSewerageTreatment": 45.1,
+  "ruralPitFSM": 75.6
  },
  "CF": {
   "urbanSepticTank": 102.4,
   "urbanPitLatrine": 11.6,
   "ruralPourFlushPit": 11.6,
-  "ruralDryPit": 10.6
+  "ruralDryPit": 10.6,
+  "urbanSewerageTreatment": 51.0,
+  "urbanSepticFSM": 19.1,
+  "ruralPitSewerageTreatment": 104.5,
+  "ruralPitFSM": 15.0
  },
  "TD": {
   "urbanSepticTank": 58.8,
   "urbanPitLatrine": 40.1,
   "ruralPourFlushPit": 40.1,
-  "ruralDryPit": 28.4
+  "ruralDryPit": 28.4,
+  "urbanSewerageTreatment": 175.7,
+  "urbanSepticFSM": 65.9,
+  "ruralPitSewerageTreatment": 360.2,
+  "ruralPitFSM": 51.7
  },
  "KM": {
   "urbanSepticTank": 50.3,
   "urbanPitLatrine": 30.0,
   "ruralPourFlushPit": 30.0,
-  "ruralDryPit": 16.8
+  "ruralDryPit": 16.8,
+  "urbanSewerageTreatment": 641.3,
+  "urbanSepticFSM": 49.3,
+  "ruralPitSewerageTreatment": 269.9,
+  "ruralPitFSM": 38.8
  },
  "CD": {
   "urbanSepticTank": 280.7,
   "urbanPitLatrine": 71.0,
   "ruralPourFlushPit": 71.0,
-  "ruralDryPit": 10.2
+  "ruralDryPit": 10.2,
+  "urbanSewerageTreatment": 335.4,
+  "urbanSepticFSM": 23.6,
+  "ruralPitSewerageTreatment": 129.3,
+  "ruralPitFSM": 18.6
  },
  "DJ": {
   "urbanSepticTank": 81.9,
   "urbanPitLatrine": 57.8,
   "ruralPourFlushPit": 57.8,
-  "ruralDryPit": 18.7
+  "ruralDryPit": 18.7,
+  "urbanSewerageTreatment": 277.9,
+  "urbanSepticFSM": 1399.4,
+  "ruralPitSewerageTreatment": 519.0,
+  "ruralPitFSM": 74.5
  },
  "ER": {
   "urbanSepticTank": 449.4,
   "urbanPitLatrine": 290.7,
   "ruralPourFlushPit": 290.7,
-  "ruralDryPit": 48.5
+  "ruralDryPit": 48.5,
+  "urbanSewerageTreatment": 110.8,
+  "urbanSepticFSM": 558.0,
+  "ruralPitSewerageTreatment": 206.9,
+  "ruralPitFSM": 29.7
  },
  "ET": {
   "urbanSepticTank": 508.9,
   "urbanPitLatrine": 329.2,
   "ruralPourFlushPit": 329.2,
-  "ruralDryPit": 54.9
+  "ruralDryPit": 54.9,
+  "urbanSewerageTreatment": 125.5,
+  "urbanSepticFSM": 631.9,
+  "ruralPitSewerageTreatment": 234.4,
+  "ruralPitFSM": 33.7
  },
  "GM": {
   "urbanSepticTank": 95.3,
   "urbanPitLatrine": 17.8,
   "ruralPourFlushPit": 17.8,
-  "ruralDryPit": 8.1
+  "ruralDryPit": 8.1,
+  "urbanSewerageTreatment": 152.9,
+  "urbanSepticFSM": 52.7,
+  "ruralPitSewerageTreatment": 288.5,
+  "ruralPitFSM": 41.4
  },
  "GN": {
   "urbanSepticTank": 36.6,
   "urbanPitLatrine": 38.2,
   "ruralPourFlushPit": 38.2,
-  "ruralDryPit": 6.1
+  "ruralDryPit": 6.1,
+  "urbanSewerageTreatment": 60.9,
+  "urbanSepticFSM": 39.0,
+  "ruralPitSewerageTreatment": 217.3,
+  "ruralPitFSM": 31.2
  },
  "GW": {
   "urbanSepticTank": 36.2,
   "urbanPitLatrine": 37.8,
   "ruralPourFlushPit": 37.8,
-  "ruralDryPit": 6.0
+  "ruralDryPit": 6.0,
+  "urbanSewerageTreatment": 60.3,
+  "urbanSepticFSM": 38.6,
+  "ruralPitSewerageTreatment": 215.1,
+  "ruralPitFSM": 30.9
  },
  "HT": {
   "urbanSepticTank": 43.9,
   "urbanPitLatrine": 32.8,
   "ruralPourFlushPit": 32.8,
-  "ruralDryPit": 6.3
+  "ruralDryPit": 6.3,
+  "urbanSewerageTreatment": 263.8,
+  "urbanSepticFSM": 47.7,
+  "ruralPitSewerageTreatment": 91.4,
+  "ruralPitFSM": 21.3
  },
  "KI": {
   "urbanSepticTank": 40.9,
   "urbanPitLatrine": 13.8,
   "ruralPourFlushPit": 13.8,
-  "ruralDryPit": 5.6
+  "ruralDryPit": 5.6,
+  "urbanSewerageTreatment": 73.6,
+  "urbanSepticFSM": 18.4,
+  "ruralPitSewerageTreatment": 27.5,
+  "ruralPitFSM": 23.2
  },
  "LA": {
   "urbanSepticTank": 46.3,
   "urbanPitLatrine": 23.4,
   "ruralPourFlushPit": 23.4,
-  "ruralDryPit": 5.3
+  "ruralDryPit": 5.3,
+  "urbanSewerageTreatment": 177.6,
+  "urbanSepticFSM": 134.8,
+  "ruralPitSewerageTreatment": 71.3,
+  "ruralPitFSM": 119.6
  },
  "LS": {
   "urbanSepticTank": 83.5,
   "urbanPitLatrine": 49.8,
   "ruralPourFlushPit": 49.8,
-  "ruralDryPit": 10.3
+  "ruralDryPit": 10.3,
+  "urbanSewerageTreatment": 261.6,
+  "urbanSepticFSM": 81.8,
+  "ruralPitSewerageTreatment": 447.6,
+  "ruralPitFSM": 64.3
  },
  "LR": {
   "urbanSepticTank": 346.6,
   "urbanPitLatrine": 26.7,
   "ruralPourFlushPit": 26.7,
-  "ruralDryPit": 3.5
+  "ruralDryPit": 3.5,
+  "urbanSewerageTreatment": 469.1,
+  "urbanSepticFSM": 27.8,
+  "ruralPitSewerageTreatment": 152.0,
+  "ruralPitFSM": 21.8
  },
  "MG": {
   "urbanSepticTank": 70.9,
   "urbanPitLatrine": 31.9,
   "ruralPourFlushPit": 31.9,
-  "ruralDryPit": 15.0
+  "ruralDryPit": 15.0,
+  "urbanSewerageTreatment": 141.1,
+  "urbanSepticFSM": 44.1,
+  "ruralPitSewerageTreatment": 241.4,
+  "ruralPitFSM": 34.7
  },
  "MW": {
   "urbanSepticTank": 129.5,
   "urbanPitLatrine": 35.1,
   "ruralPourFlushPit": 35.1,
-  "ruralDryPit": 12.9
+  "ruralDryPit": 12.9,
+  "urbanSewerageTreatment": 221.4,
+  "urbanSepticFSM": 24.7,
+  "ruralPitSewerageTreatment": 135.0,
+  "ruralPitFSM": 19.4
  },
  "ML": {
   "urbanSepticTank": 80.3,
   "urbanPitLatrine": 34.4,
   "ruralPourFlushPit": 34.4,
-  "ruralDryPit": 9.2
+  "ruralDryPit": 9.2,
+  "urbanSewerageTreatment": 114.7,
+  "urbanSepticFSM": 50.9,
+  "ruralPitSewerageTreatment": 284.2,
+  "ruralPitFSM": 40.8
  },
  "MR": {
   "urbanSepticTank": 154.6,
   "urbanPitLatrine": 51.5,
   "ruralPourFlushPit": 51.5,
-  "ruralDryPit": 20.6
+  "ruralDryPit": 20.6,
+  "urbanSewerageTreatment": 516.6,
+  "urbanSepticFSM": 94.4,
+  "ruralPitSewerageTreatment": 526.7,
+  "ruralPitFSM": 75.6
  },
  "MZ": {
   "urbanSepticTank": 42.2,
   "urbanPitLatrine": 86.0,
   "ruralPourFlushPit": 86.0,
-  "ruralDryPit": 11.3
+  "ruralDryPit": 11.3,
+  "urbanSewerageTreatment": 430.1,
+  "urbanSepticFSM": 33.1,
+  "ruralPitSewerageTreatment": 181.0,
+  "ruralPitFSM": 26.0
  },
  "MM": {
   "urbanSepticTank": 110.2,
   "urbanPitLatrine": 32.3,
   "ruralPourFlushPit": 32.3,
-  "ruralDryPit": 16.0
+  "ruralDryPit": 16.0,
+  "urbanSewerageTreatment": 160.4,
+  "urbanSepticFSM": 43.0,
+  "ruralPitSewerageTreatment": 138.0,
+  "ruralPitFSM": 108.0
  },
  "NP": {
   "urbanSepticTank": 61.3,
   "urbanPitLatrine": 42.6,
   "ruralPourFlushPit": 42.6,
-  "ruralDryPit": 36.6
+  "ruralDryPit": 36.6,
+  "urbanSewerageTreatment": 56.9,
+  "urbanSepticFSM": 15.2,
+  "ruralPitSewerageTreatment": 142.5,
+  "ruralPitFSM": 55.8
  },
  "NE": {
   "urbanSepticTank": 25.8,
   "urbanPitLatrine": 57.4,
   "ruralPourFlushPit": 57.4,
-  "ruralDryPit": 28.7
+  "ruralDryPit": 28.7,
+  "urbanSewerageTreatment": 77.1,
+  "urbanSepticFSM": 28.9,
+  "ruralPitSewerageTreatment": 158.0,
+  "ruralPitFSM": 22.7
  },
  "RW": {
   "urbanSepticTank": 175.9,
   "urbanPitLatrine": 62.1,
   "ruralPourFlushPit": 62.1,
-  "ruralDryPit": 9.1
+  "ruralDryPit": 9.1,
+  "urbanSewerageTreatment": 187.6,
+  "urbanSepticFSM": 45.9,
+  "ruralPitSewerageTreatment": 251.3,
+  "ruralPitFSM": 36.1
  },
  "SN": {
   "urbanSepticTank": 66.1,
   "urbanPitLatrine": 44.1,
   "ruralPourFlushPit": 44.1,
-  "ruralDryPit": 11.0
+  "ruralDryPit": 11.0,
+  "urbanSewerageTreatment": 110.1,
+  "urbanSepticFSM": 70.4,
+  "ruralPitSewerageTreatment": 392.7,
+  "ruralPitFSM": 56.4
  },
  "SL": {
   "urbanSepticTank": 230.7,
   "urbanPitLatrine": 58.6,
   "ruralPourFlushPit": 58.6,
-  "ruralDryPit": 7.7
+  "ruralDryPit": 7.7,
+  "urbanSewerageTreatment": 307.6,
+  "urbanSepticFSM": 61.0,
+  "ruralPitSewerageTreatment": 333.5,
+  "ruralPitFSM": 47.9
  },
  "SB": {
   "urbanSepticTank": 45.5,
   "urbanPitLatrine": 7.9,
   "ruralPourFlushPit": 7.9,
-  "ruralDryPit": 3.5
+  "ruralDryPit": 3.5,
+  "urbanSewerageTreatment": 82.1,
+  "urbanSepticFSM": 20.5,
+  "ruralPitSewerageTreatment": 30.7,
+  "ruralPitFSM": 25.9
  },
  "SO": {
   "urbanSepticTank": 115.7,
   "urbanPitLatrine": 17.4,
   "ruralPourFlushPit": 17.4,
-  "ruralDryPit": 2.0
+  "ruralDryPit": 2.0,
+  "urbanSewerageTreatment": 63.2,
+  "urbanSepticFSM": 21.6,
+  "ruralPitSewerageTreatment": 118.1,
+  "ruralPitFSM": 17.0
  },
  "SS": {
   "urbanSepticTank": 65.9,
   "urbanPitLatrine": 59.3,
   "ruralPourFlushPit": 59.3,
-  "ruralDryPit": 6.7
+  "ruralDryPit": 6.7,
+  "urbanSewerageTreatment": 301.1,
+  "urbanSepticFSM": 73.7,
+  "ruralPitSewerageTreatment": 403.4,
+  "ruralPitFSM": 57.9
  },
  "SD": {
   "urbanSepticTank": 95.4,
   "urbanPitLatrine": 85.8,
   "ruralPourFlushPit": 85.8,
-  "ruralDryPit": 9.7
+  "ruralDryPit": 9.7,
+  "urbanSewerageTreatment": 1019.9,
+  "urbanSepticFSM": 106.7,
+  "ruralPitSewerageTreatment": 583.8,
+  "ruralPitFSM": 83.8
  },
  "TZ": {
   "urbanSepticTank": 142.8,
   "urbanPitLatrine": 54.0,
   "ruralPourFlushPit": 54.0,
-  "ruralDryPit": 19.1
+  "ruralDryPit": 19.1,
+  "urbanSewerageTreatment": 503.8,
+  "urbanSepticFSM": 56.2,
+  "ruralPitSewerageTreatment": 307.2,
+  "ruralPitFSM": 44.1
  },
  "TL": {
   "urbanSepticTank": 61.2,
   "urbanPitLatrine": 60.9,
   "ruralPourFlushPit": 60.9,
-  "ruralDryPit": 3.8
+  "ruralDryPit": 3.8,
+  "urbanSewerageTreatment": 207.8,
+  "urbanSepticFSM": 22.2,
+  "ruralPitSewerageTreatment": 33.2,
+  "ruralPitFSM": 28.1
  },
  "TG": {
   "urbanSepticTank": 166.5,
   "urbanPitLatrine": 42.3,
   "ruralPourFlushPit": 42.3,
-  "ruralDryPit": 41.3
+  "ruralDryPit": 41.3,
+  "urbanSewerageTreatment": 117.4,
+  "urbanSepticFSM": 44.0,
+  "ruralPitSewerageTreatment": 240.7,
+  "ruralPitFSM": 34.6
  },
  "TV": {
   "urbanSepticTank": 80.1,
   "urbanPitLatrine": 13.8,
   "ruralPourFlushPit": 13.8,
-  "ruralDryPit": 6.1
+  "ruralDryPit": 6.1,
+  "urbanSewerageTreatment": 144.3,
+  "urbanSepticFSM": 36.0,
+  "ruralPitSewerageTreatment": 53.9,
+  "ruralPitFSM": 45.5
  },
  "UG": {
   "urbanSepticTank": 158.6,
   "urbanPitLatrine": 42.9,
   "ruralPourFlushPit": 42.9,
-  "ruralDryPit": 15.2
+  "ruralDryPit": 15.2,
+  "urbanSewerageTreatment": 182.2,
+  "urbanSepticFSM": 44.6,
+  "ruralPitSewerageTreatment": 244.1,
+  "ruralPitFSM": 35.1
  },
  "YE": {
   "urbanSepticTank": 108.1,
   "urbanPitLatrine": 38.6,
   "ruralPourFlushPit": 38.6,
-  "ruralDryPit": 6.7
+  "ruralDryPit": 6.7,
+  "urbanSewerageTreatment": 100.3,
+  "urbanSepticFSM": 110.9,
+  "ruralPitSewerageTreatment": 125.7,
+  "ruralPitFSM": 98.4
  },
  "ZM": {
   "urbanSepticTank": 102.7,
   "urbanPitLatrine": 72.8,
   "ruralPourFlushPit": 72.8,
-  "ruralDryPit": 15.0
+  "ruralDryPit": 15.0,
+  "urbanSewerageTreatment": 321.8,
+  "urbanSepticFSM": 100.7,
+  "ruralPitSewerageTreatment": 550.6,
+  "ruralPitFSM": 79.1
  },
  "ZW": {
   "urbanSepticTank": 68.8,
   "urbanPitLatrine": 40.1,
   "ruralPourFlushPit": 40.1,
-  "ruralDryPit": 6.8
+  "ruralDryPit": 6.8,
+  "urbanSewerageTreatment": 172.0,
+  "urbanSepticFSM": 53.8,
+  "ruralPitSewerageTreatment": 294.3,
+  "ruralPitFSM": 42.3
  }
 }

@@ -1,8 +1,12 @@
-import { DEFAULT_RANGES, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, LATRINE_UPGRADE, SANITATION_COSTING } from '../constants';
+import {
+  DEFAULT_RANGES, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, LATRINE_UPGRADE, SAFE_MANAGEMENT_COSTING,
+  SANITATION_COSTING, SANITATION_RELATIVE_RISK,
+} from '../constants';
 import { CountryApiData, DataSourceInfo, DataSourceMap, ModelInputs, UncertaintyRanges } from '../types';
 import EVIDENCE from '../data/countryEvidence.json';
 import SANITATION_UNIT_COSTS from '../data/sanitationUnitCosts.json';
 import SANITATION_LADDER from '../data/sanitationLadder.json';
+import WHO_BURDEN from '../data/whoBurden.json';
 
 type RawFieldKey = keyof CountryApiData['fields'];
 
@@ -11,11 +15,12 @@ const DEFAULT_ANALYSIS_YEAR = 2023;
 /**
  * Evidence behind the default assumptions. ASSUMPTIONS.md gives the full reasoning and sources.
  *
- * Country health figures come from data/countryEvidence.json (scripts/build-evidence.mjs): WHO's 2019 estimates of
- * diarrhoea deaths, DALYs and the attributable fraction for inadequate sanitation (WHO 2023; Wolf et al. 2023),
- * WHO cholera case reports, and WHO-CHOICE unit costs (Stenberg et al. 2018).
+ * Country health figures come from data/whoBurden.json (scripts/build-who-burden.py): WHO's 2026 estimates for
+ * 2000-2023 of diarrhoea deaths, deaths and DALYs attributable to unsafe sanitation, the attributable fraction, and
+ * WHO's own estimates of basic and sewered sanitation coverage. Cholera case reports and WHO-CHOICE unit costs
+ * (Stenberg et al. 2018) come from data/countryEvidence.json (scripts/build-evidence.mjs).
  *
- * Global figures, used when a country has no WHO estimate (WHO 2023):
+ * Global figures, used only for Tuvalu, which WHO does not cover (WHO 2023):
  * - 1.4 million deaths attributable to unsafe WASH in 2019, of which 1,035,000 are diarrhoea deaths.
  * - 69% of all diarrhoea deaths are attributable to unsafe WASH combined (water + sanitation + hygiene).
  * - 564,000 diarrhoea deaths are attributable to unsafe sanitation on its own.
@@ -45,18 +50,57 @@ const US_GDP_PER_CAPITA_FALLBACK = 82769;
 
 interface Interval { value: number; low: number; high: number }
 interface CountryEvidence {
-  whoSanitation?: {
-    year: number;
-    deathsPerPerson: Interval;
-    deathsUnder5PerPerson: Interval | null;
-    dalysPerPerson: Interval | null;
-    dalysUnder5PerPerson: Interval | null;
-    attributableFraction: Interval | null;
-  };
   cholera?: { averageCases: number; yearsReported: number; firstYear: number | null; lastYear: number | null };
   whoChoice?: { outpatientVisitUSD2010: Interval; bedDayUSD2010: Interval; priceLevelEstimated?: boolean };
 }
 const EVIDENCE_BY_COUNTRY = (EVIDENCE as { countries: Record<string, CountryEvidence> }).countries;
+
+/** WHO 2026 burden estimates: [estimate, lower, upper] (95% uncertainty interval). */
+type Triple = [number, number, number];
+interface WhoBurdenYear {
+  population: number;
+  diarrhoeaDeaths: Triple;
+  diarrhoeaDeathsUnder5?: Triple;
+  sanitationDeaths?: Triple;
+  sanitationDeathsUnder5?: Triple;
+  sanitationDalys?: Triple;
+  sanitationDalysUnder5?: Triple;
+  sanitationPaf: Triple;
+  basic: Triple; // share of the population with at least basic sanitation (WHO's estimate)
+  sewer: Triple; // share with basic sanitation connected to a sewer
+}
+const WHO_BURDEN_BY_COUNTRY = (WHO_BURDEN as unknown as { countries: Record<string, Record<string, WhoBurdenYear>> }).countries;
+const WHO_BURDEN_LABEL = 'WHO 2026';
+const WHO_BURDEN_SOURCE = 'WHO (2026), Burden of disease from unsafe drinking-water, sanitation and hygiene, 2000–2023';
+const WHO_BURDEN_LINK = 'https://www.who.int/data/gho/data/themes/topics/wash';
+const interval = (t: Triple): Interval => ({ value: t[0], low: t[1], high: t[2] });
+
+/** Latest WHO year at or before the analysis year (or the earliest WHO year if the analysis year is older). */
+const whoBurdenFor = (isoCode: string, year: number): { year: number; data: WhoBurdenYear } | null => {
+  const byYear = WHO_BURDEN_BY_COUNTRY[isoCode];
+  if (!byYear) return null;
+  const years = Object.keys(byYear).map(Number).sort((a, b) => a - b);
+  const chosen = [...years].reverse().find((y) => y <= year) ?? years[0];
+  return chosen ? { year: chosen, data: byYear[String(chosen)] } : null;
+};
+
+/**
+ * Share of WHO's sanitation burden that bringing everyone up to at least basic sanitation would remove.
+ * WHO's attributable fraction compares current exposure with everyone on basic sanitation connected to a sewer:
+ * with relative risks 1 (limited, unimproved, open defecation), rrBasic (basic, no sewer) and 0.53 (basic, sewer),
+ * R = p_none + rrBasic·p_basic + 0.53·p_sewer and the burden is (R − 0.53) ÷ R of diarrhoea. Moving everyone
+ * without basic to basic lowers R by (1 − rrBasic)·p_none, so the share is (1 − rrBasic)·p_none ÷ (R − 0.53).
+ * This 3-level model reproduces WHO's published attributable fractions (2023, all countries, within 0.02).
+ */
+export const basicShareOfBurden = (basic: number, sewer: number, rrBasic: number = SANITATION_RELATIVE_RISK.basicNotSewered.value): number => {
+  const rrSewer = SANITATION_RELATIVE_RISK.basicSewered;
+  const pNone = Math.max(0, 1 - basic);
+  const pSewer = Math.min(Math.max(0, sewer), basic);
+  const pBasic = basic - pSewer;
+  const excess = pNone + rrBasic * pBasic + rrSewer * pSewer - rrSewer;
+  if (excess <= 0) return 0;
+  return Math.min(1, Math.max(0, ((1 - rrBasic) * pNone) / excess));
+};
 
 const getField = (rawData: CountryApiData | null | undefined, key: RawFieldKey) => rawData?.fields[key];
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
@@ -108,18 +152,63 @@ const whoSource = (label: string, notes: string, link = 'https://www.who.int/dat
   label,
   kind: 'api',
   sourceName: 'WHO Global Health Observatory',
-  requestedYear: 2019,
-  actualYear: 2019,
   tone: 'success',
   notes,
   link,
 });
 
-interface UnitCosts { urbanSepticTank: number; urbanPitLatrine: number; ruralPourFlushPit: number; ruralDryPit: number }
+/** WHO 2026 burden estimates for a given year (analysis year requested). */
+const whoBurdenSource = (notes: string, requestedYear: number, actualYear: number, label = `${WHO_BURDEN_LABEL} (${actualYear} data)`): DataSourceInfo => ({
+  label,
+  kind: 'derived',
+  sourceName: WHO_BURDEN_SOURCE,
+  requestedYear,
+  actualYear,
+  fallbackUsed: actualYear !== requestedYear,
+  fallbackDirection: actualYear < requestedYear ? 'earlier' : actualYear > requestedYear ? 'later' : undefined,
+  tone: 'success',
+  notes,
+  link: WHO_BURDEN_LINK,
+});
+
+interface UnitCosts {
+  urbanSepticTank: number; urbanPitLatrine: number; ruralPourFlushPit: number; ruralDryPit: number;
+  // Safely managed, incremental to the latrine (table E.1 columns 12-15)
+  urbanSewerageTreatment: number; urbanSepticFSM: number; ruralPitSewerageTreatment: number; ruralPitFSM: number;
+}
 const UNIT_COSTS = SANITATION_UNIT_COSTS as Record<string, UnitCosts>;
-interface LadderArea { basic: number | null; limited: number | null; unimproved: number | null; openDefecation: number | null }
-const LADDER = (SANITATION_LADDER as { countries: Record<string, Record<string, { u: LadderArea; r: LadderArea }>> }).countries;
-const INVESTMENT_KEYS = ['capitalCostUrban', 'capitalCostRural', 'upgradeShareUrban', 'upgradeShareRural', 'upgradeCostPerPerson', 'programmeShare', 'upkeepShare', 'lifespanUrban', 'lifespanRural'] as const;
+interface LadderArea {
+  basic: number | null; limited: number | null; unimproved: number | null; openDefecation: number | null;
+  safelyManaged: number | null; sewer: number | null;
+}
+type LadderYear = { u: LadderArea; r: LadderArea };
+const LADDER = (SANITATION_LADDER as { countries: Record<string, Record<string, LadderYear>> }).countries;
+const INVESTMENT_KEYS = [
+  'capitalCostUrban', 'capitalCostRural', 'upgradeShareUrban', 'upgradeShareRural', 'upgradeCostPerPerson', 'programmeShare',
+  'upkeepShare', 'lifespanUrban', 'lifespanRural', 'safeManagementCostUrban', 'safeManagementCostRural', 'safeManagementLifespan',
+  'safeManagementUpkeepShare',
+] as const;
+
+/** Latest JMP service-ladder year at or before the analysis year. */
+const latestLadder = (isoCode: string, year: number): { year: number; data: LadderYear } | null => {
+  const years = Object.keys(LADDER[isoCode] ?? {}).map(Number).filter((y) => y <= year).sort((a, b) => b - a);
+  return years.length ? { year: years[0], data: LADDER[isoCode][String(years[0])] } : null;
+};
+
+/**
+ * Median ratio of safely managed to basic coverage among the countries with a JMP estimate, for one area and year.
+ * Used where JMP has no safely managed estimate for a country (13 of the 45 in urban areas).
+ */
+const medianSafelyManagedRatio = (area: 'u' | 'r', year: number): number => {
+  const ratios = Object.keys(LADDER)
+    .map((code) => latestLadder(code, year)?.data[area])
+    .filter((a): a is LadderArea => !!a && has(a.safelyManaged) && has(a.basic) && a.basic > 0)
+    .map((a) => Math.min(1, a.safelyManaged! / a.basic!))
+    .sort((a, b) => a - b);
+  if (!ratios.length) return 0.5;
+  const mid = Math.floor(ratios.length / 2);
+  return ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+};
 
 /**
  * Cost of reaching basic sanitation (benefit-cost comparison), from Hutton & Varughese (2016, World Bank):
@@ -166,9 +255,9 @@ const estimateInvestment = (
     : pitUpkeep;
 
   // People with an unimproved latrine (pit without a slab) only need an upgrade, not a new latrine (JMP ladder).
-  const ladderYears = Object.keys(LADDER[isoCode] ?? {}).map(Number).filter((y) => y <= year).sort((a, b) => b - a);
-  const ladderYear = ladderYears[0];
-  const ladder = ladderYear ? LADDER[isoCode][String(ladderYear)] : undefined;
+  const latest = latestLadder(isoCode, year);
+  const ladderYear = latest?.year;
+  const ladder = latest?.data;
   const upgradeShare = (area?: LadderArea) => {
     if (!area || !has(area.unimproved) || !has(area.basic) || area.basic >= 100) return 0;
     return Math.min(1, Math.max(0, area.unimproved / (100 - area.basic)));
@@ -217,7 +306,29 @@ const estimateInvestment = (
     notes: `A concrete latrine platform (SanPlat) cost US$${U.slabCostPerHousehold} per household to supply in rural Tanzania (plastic platform US$${U.plasticSlabCostPerHousehold}). Plus ${U.softwareShare * 100}% for promotion and supervision (World Bank study), divided by ${U.householdSize} people per household (assumption) and inflated from ${U.priceYear} (× ${f.toFixed(2)}). Treat as a low estimate: some unimproved pits need rebuilding, not just a slab.`,
   };
 
+  // Safely managed: safe emptying, transport and treatment (or a sewer), on top of the latrine (tables D.1, E.1).
+  const S = SAFE_MANAGEMENT_COSTING;
+  const sewerUrban = c.urbanSewerageTreatment * f;
+  const fsmUrban = c.urbanSepticFSM * f;
+  const sewerRural = c.ruralPitSewerageTreatment * f;
+  const fsmRural = c.ruralPitFSM * f;
+  const safeUrban = S.sewerShare * sewerUrban + (1 - S.sewerShare) * fsmUrban;
+  const safeRural = S.sewerShare * sewerRural + (1 - S.sewerShare) * fsmRural;
+  const safeUpkeep = S.capitalMaintenanceShare / S.lifespan;
+  const smNote = 'Only used at the safely managed benchmark, for everyone without safely managed sanitation (people without basic also need a latrine, costed above).';
+  sources.safeManagementCostUrban = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the toilet: half sewer connection with treatment (${usd(sewerUrban)}) and half septic tank emptying with faecal sludge treatment (${usd(fsmUrban)}), the study's baseline mix for safely managed sanitation. ${smNote} ${priceNote} ${caveat}`);
+  sources.safeManagementCostRural = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the latrine: half sewerage with treatment (${usd(sewerRural)}) and half pit emptying with faecal sludge treatment (${usd(fsmRural)}), the study's baseline mix. Many rural pits are safely managed by being covered and left in place, which costs less, so this is on the high side for rural areas. ${smNote} ${priceNote}`);
+  sources.safeManagementLifespan = wb('World Bank (Hutton & Varughese 2016)', `${S.lifespan} years for sewerage, septic tanks and treatment plants.`);
+  sources.safeManagementUpkeepShare = wb('World Bank (Hutton & Varughese 2016)',
+    `Capital maintenance of ${pct(S.capitalMaintenanceShare)} of the build cost once in a ${S.lifespan}-year life (${pct(safeUpkeep)} a year). The study gives no operating cost for emptying, transport or running treatment plants, so the yearly cost is understated: add your own figure here if you have one.`);
+
   return {
+    safeManagementCostUrban: round(safeUrban, 1),
+    safeManagementCostRural: round(safeRural, 1),
+    safeManagementLifespan: S.lifespan,
+    safeManagementUpkeepShare: round(safeUpkeep, 3),
     capitalCostUrban: round(urban, 1),
     capitalCostRural: round(rural, 1),
     upgradeShareUrban: round(upgradeShareUrban),
@@ -326,39 +437,62 @@ export const estimateInputs = (
   let diarrheaDeathsOver5 = 0;
   let attribution = SANITATION_DIARRHOEA_PAF;
   let ageAtDeathOver5 = 45;
-  const who = evidence.whoSanitation;
+  let basicShare = 0;
+  const burden = whoBurdenFor(isoCode, analysisYear);
+  const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
+  const pct0 = (x: number) => `${Math.round(x * 100)}%`;
 
-  if (who?.deathsPerPerson && who.attributableFraction) {
-    const paf = who.attributableFraction.value;
+  if (burden) {
+    const w = burden.data;
+    const whoYear = burden.year;
+    const src = (notes: string, label?: string) => whoBurdenSource(notes, analysisYear, whoYear, label);
+    // WHO's counts are for its own population estimate; scale them to the World Bank population used here.
+    const scale = w.population > 0 ? population / w.population : 1;
+    const allDeaths = w.diarrhoeaDeaths[0] * scale;
+    const u5Deaths = (w.diarrhoeaDeathsUnder5?.[0] ?? w.diarrhoeaDeaths[0] * UNDER5_SHARE_OF_DIARRHOEA_DEATHS) * scale;
+    diarrheaDeathsUnder5 = Math.round(u5Deaths);
+    diarrheaDeathsOver5 = Math.round(allDeaths - u5Deaths);
+    const paf = w.sanitationPaf[0];
     attribution = round(paf, 3);
-    const sanDeaths = who.deathsPerPerson.value * population;
-    const sanDeathsU5 = (who.deathsUnder5PerPerson?.value ?? who.deathsPerPerson.value * UNDER5_SHARE_OF_DIARRHOEA_DEATHS) * population;
-    diarrheaDeathsUnder5 = Math.round(sanDeathsU5 / paf);
-    diarrheaDeathsOver5 = Math.round((sanDeaths - sanDeathsU5) / paf);
-    ranges.attributionToSanitation = ratioRange(who.attributableFraction, 'WHO 2023 country 95% uncertainty interval');
-    ranges.diarrheaDeaths = ratioRange(who.deathsPerPerson, 'WHO 2023 country 95% uncertainty interval');
+    ranges.attributionToSanitation = ratioRange(interval(w.sanitationPaf), 'WHO 2026 country 95% uncertainty interval');
+    ranges.diarrheaDeaths = ratioRange(interval(w.diarrhoeaDeaths), 'WHO 2026 country 95% uncertainty interval');
 
-    const note = `WHO estimates ${Math.round(sanDeaths).toLocaleString('en-US')} diarrhoea deaths from inadequate sanitation in this country (2019 rate applied to the ${analysisYear} population), ${Math.round(paf * 100)}% of all diarrhoea deaths. The input is all diarrhoea deaths (sanitation deaths ÷ ${paf.toFixed(2)}); the model applies the sanitation share.`;
-    sources.diarrheaDeathsUnder5 = whoSource('WHO 2019 (2023 report)', `${note} Under 5: ${Math.round(sanDeathsU5).toLocaleString('en-US')} sanitation deaths.`);
-    sources.diarrheaDeathsOver5 = whoSource('WHO 2019 (2023 report)', `${note} Aged 5 and over: ${Math.round(sanDeaths - sanDeathsU5).toLocaleString('en-US')} sanitation deaths.`);
-    sources.attributionToSanitation = whoSource(
-      'WHO 2019 (2023 report)',
-      `${Math.round(paf * 100)}% of diarrhoea in this country is attributable to inadequate sanitation (95% interval ${Math.round(who.attributableFraction.low * 100)}–${Math.round(who.attributableFraction.high * 100)}%). WHO 2023, indicator WSH_20_SAN. Global average 38%. Applied to cases, deaths and cholera.`,
-      'https://www.who.int/data/gho/data/indicators/indicator-details/GHO/attributable-fraction-of-diarrhoea-to-inadequate-sanitation'
+    const sanDeaths = (w.sanitationDeaths?.[0] ?? w.diarrhoeaDeaths[0] * paf) * scale;
+    const scaleNote = Math.abs(scale - 1) > 0.005 ? ` WHO's counts are scaled to the World Bank population for ${analysisYear} (× ${scale.toFixed(3)}).` : '';
+    const deathsNote = `All diarrhoea deaths in ${whoYear}, WHO Global Health Estimates as used in WHO's 2026 WASH burden report: ${fmt(allDeaths)} (95% interval ${fmt(w.diarrhoeaDeaths[1] * scale)}–${fmt(w.diarrhoeaDeaths[2] * scale)}). WHO attributes ${fmt(sanDeaths)} of them to unsafe sanitation. The model applies the sanitation share for the chosen benchmark.${scaleNote}`;
+    sources.diarrheaDeathsUnder5 = src(`${deathsNote} Under 5: ${fmt(u5Deaths)}.`);
+    sources.diarrheaDeathsOver5 = src(`${deathsNote} Aged 5 and over: ${fmt(allDeaths - u5Deaths)}.`);
+    sources.attributionToSanitation = src(
+      `${pct0(paf)} of diarrhoea in this country in ${whoYear} is attributable to unsafe sanitation (95% interval ${pct0(w.sanitationPaf[1])}–${pct0(w.sanitationPaf[2])}). WHO measures this against everyone having basic sanitation connected to a sewer, the lowest-risk level with evidence. WHO does not estimate a separate effect for safely managed sanitation, so this is the burden used at the safely managed benchmark. Applied to cases, deaths and cholera.`
     );
 
+    // Share of that burden that basic sanitation alone would remove, from WHO's own coverage estimates.
+    const rr = SANITATION_RELATIVE_RISK;
+    const [basic, sewer] = [w.basic[0], w.sewer[0]];
+    basicShare = basicShareOfBurden(basic, sewer);
+    const shareHigh = basicShareOfBurden(basic, sewer, rr.basicNotSewered.low);
+    const shareLow = basicShareOfBurden(basic, sewer, rr.basicNotSewered.high);
+    ranges.basicShareOfSanitationBurden = basicShare > 0
+      ? { low: round(shareLow / basicShare), high: round(shareHigh / basicShare), basis: `${pct0(shareLow)}–${pct0(shareHigh)}: 95% interval of the relative risk for basic sanitation, ${rr.basicNotSewered.low}–${rr.basicNotSewered.high} (Wolf et al. 2022)` }
+      : { low: 1, high: 1, basis: 'Everyone already has basic sanitation' };
+    sources.basicShareOfSanitationBurden = {
+      label: `Derived from WHO ${whoYear}`, kind: 'derived', sourceName: `${WHO_BURDEN_SOURCE}; ${rr.source}`, link: rr.link,
+      requestedYear: analysisYear, actualYear: whoYear, tone: 'neutral',
+      notes: `WHO's figures for ${whoYear}: ${pct0(1 - basic)} without basic sanitation, ${pct0(basic - sewer)} with basic sanitation not on a sewer, ${pct0(sewer)} with basic sanitation on a sewer. Relative risk of diarrhoea against no basic sanitation: ${rr.basicNotSewered.value} without a sewer (95% interval ${rr.basicNotSewered.low}–${rr.basicNotSewered.high}, so not statistically clear) and ${rr.basicSewered} with a sewer (${rr.source}, the model WHO uses). Bringing everyone without basic up to basic would remove ${pct0(basicShare)} of WHO's sanitation burden; the rest needs sewered or (by assumption) safely managed sanitation. This model reproduces WHO's published attributable fractions to within 2 percentage points. Used only at the basic benchmark.`,
+    };
+
     // Average age at death over 5, from WHO DALYs per death: years of life lost ≈ standard life expectancy − age.
-    const dalysO5 = (who.dalysPerPerson?.value ?? 0) - (who.dalysUnder5PerPerson?.value ?? 0);
-    const deathsO5 = who.deathsPerPerson.value - (who.deathsUnder5PerPerson?.value ?? 0);
+    const dalysO5 = (w.sanitationDalys?.[0] ?? 0) - (w.sanitationDalysUnder5?.[0] ?? 0);
+    const deathsO5 = (w.sanitationDeaths?.[0] ?? 0) - (w.sanitationDeathsUnder5?.[0] ?? 0);
     // Where few people over 5 die, illness dominates their DALYs and the implied age is meaningless (below 15).
     const impliedAge = deathsO5 > 0 ? STANDARD_LIFE_EXPECTANCY - dalysO5 / deathsO5 : NaN;
     if (dalysO5 > 0 && deathsO5 > 0 && impliedAge < 15) {
       sources.ageAtDeathOver5 = assumptionSource('Model assumption', `Set to 45. WHO's figures for this country cannot be used to infer it: few deaths aged 5+ relative to illness, so DALYs per death (${(dalysO5 / deathsO5).toFixed(0)}) mostly reflect illness, not years of life lost.`);
     } else if (dalysO5 > 0 && deathsO5 > 0) {
       ageAtDeathOver5 = Math.round(Math.min(85, impliedAge));
-      sources.ageAtDeathOver5 = whoSource(
-        'Derived from WHO DALYs',
-        `WHO's figures give ${(dalysO5 / deathsO5).toFixed(0)} DALYs per sanitation-related diarrhoea death aged 5+. With WHO's standard life expectancy of about 92, that is an average age at death of about ${ageAtDeathOver5}. DALYs also count illness, so the true age is a little higher. Deaths after 64 lose no working years in the human capital method.`
+      sources.ageAtDeathOver5 = src(
+        `WHO's ${whoYear} figures give ${(dalysO5 / deathsO5).toFixed(0)} DALYs per sanitation-related diarrhoea death aged 5+. With WHO's standard life expectancy of about 92, that is an average age at death of about ${ageAtDeathOver5}. DALYs also count illness, so the true age is a little higher. Deaths after 64 lose no working years in the human capital method.`,
+        `Derived from WHO ${whoYear} DALYs`
       );
     }
   } else if (washMortalityField?.value) {
@@ -386,6 +520,24 @@ export const estimateInputs = (
       'WHO 2023 global',
       `No WHO country estimate, so the global figure is used: ${Math.round(SANITATION_DIARRHOEA_PAF * 100)}% of diarrhoea is attributable to unsafe sanitation alone (564,000 of about 1.5 million diarrhoea deaths in 2019; WHO 2023). Likely higher where sanitation coverage is low.`
     );
+  }
+  if (!sources.basicShareOfSanitationBurden) {
+    // No WHO estimate: use JMP basic coverage (World Bank) and JMP sewer connections.
+    const basic = has(sanitationField?.value) ? sanitationField!.value! / 100 : 0.5;
+    const lad = latestLadder(isoCode, analysisYear);
+    const urbanForSewer = has(urbanField?.value) ? urbanField!.value! / 100 : 0.3;
+    const sewer = lad && has(lad.data.u.sewer) && has(lad.data.r.sewer)
+      ? (urbanForSewer * lad.data.u.sewer + (1 - urbanForSewer) * lad.data.r.sewer) / 100
+      : 0;
+    basicShare = basicShareOfBurden(basic, sewer);
+    const rr = SANITATION_RELATIVE_RISK;
+    const shareHigh = basicShareOfBurden(basic, sewer, rr.basicNotSewered.low);
+    const shareLow = basicShareOfBurden(basic, sewer, rr.basicNotSewered.high);
+    if (basicShare > 0) {
+      ranges.basicShareOfSanitationBurden = { low: round(shareLow / basicShare), high: round(shareHigh / basicShare), basis: `Relative risk for basic sanitation without a sewer ${rr.basicNotSewered.low}–${rr.basicNotSewered.high} (${rr.source})` };
+    }
+    sources.basicShareOfSanitationBurden = estimateSource('Derived from JMP coverage',
+      `WHO has no estimate for this country, so JMP coverage is used: ${Math.round(basic * 100)}% with basic sanitation, ${(sewer * 100).toFixed(1)}% on a sewer. With WHO's relative risks (${rr.basicNotSewered.value} for basic without a sewer, ${rr.basicSewered} with one; ${rr.source}), bringing everyone up to basic would remove ${Math.round(basicShare * 100)}% of the sanitation burden. Used only at the basic benchmark.`);
   }
   if (!sources.ageAtDeathOver5) {
     sources.ageAtDeathOver5 = assumptionSource('Model assumption', 'Average age at death for diarrhoea deaths aged 5+ set to 45. No WHO DALY data for this country.');
@@ -488,6 +640,26 @@ export const estimateInputs = (
     : estimateSource('National rate', 'No rural figure; the national share without basic sanitation is used.');
   const investment = estimateInvestment(isoCode, rawData?.usDeflatorSince2015 ?? null, analysisYear, urbanShare, withoutBasicUrban, withoutBasicRural, sources);
 
+  // --- People without safely managed sanitation (JMP), for the safely managed benchmark ---
+  const smLadder = latestLadder(isoCode, analysisYear);
+  const withoutSafelyManaged = (area: 'u' | 'r', label: string, withoutBasic: number): number => {
+    const a = smLadder?.data[area];
+    const key = area === 'u' ? 'withoutSafelyManagedUrban' : 'withoutSafelyManagedRural';
+    const jmpBase = { kind: 'derived' as const, sourceName: 'WHO/UNICEF JMP', link: 'https://washdata.org/data/household', requestedYear: analysisYear, actualYear: smLadder?.year };
+    if (a && has(a.safelyManaged)) {
+      sources[key] = { ...jmpBase, label: `JMP ${smLadder!.year}`, tone: 'success',
+        notes: `100% minus ${label} safely managed sanitation coverage (${a.safelyManaged.toFixed(1)}%): an improved toilet not shared with other households, whose excreta are treated and disposed of safely, on site or off site.` };
+      return Math.max(withoutBasic, 1 - a.safelyManaged / 100);
+    }
+    const ratio = medianSafelyManagedRatio(area, analysisYear);
+    const basic = 1 - withoutBasic;
+    sources[key] = { ...jmpBase, label: 'Estimated from other countries', tone: 'warning',
+      notes: `JMP has no ${label} safely managed estimate for this country, so the median ratio of safely managed to basic coverage in the other countries with one (${Math.round(ratio * 100)}%) is applied to this country's ${label} basic coverage (${(basic * 100).toFixed(1)}%). Replace with a national figure if you have one.` };
+    return Math.max(withoutBasic, 1 - basic * ratio);
+  };
+  const withoutSafelyManagedUrban = withoutSafelyManaged('u', 'urban', withoutBasicUrban);
+  const withoutSafelyManagedRural = withoutSafelyManaged('r', 'rural', withoutBasicRural);
+
   // --- Carbon: people without at least basic sanitation ---
   let percentPoorSanitation = 0.6;
   if (has(basicUrbanField?.value) && has(basicRuralField?.value)) {
@@ -533,6 +705,7 @@ export const estimateInputs = (
       hourlyWage,
       workingDaysPerYear: 260,
       mortalityMethod: 'humanCapital',
+      benchmark: 'basic',
       usGdpPerCapita,
       vslIncomeElasticity: 1.5,
     },
@@ -545,6 +718,7 @@ export const estimateInputs = (
       diarrheaDeathsUnder5,
       diarrheaDeathsOver5,
       attributionToSanitation: attribution,
+      basicShareOfSanitationBurden: round(basicShare),
       ageAtDeathOver5,
       treatmentSeekingRate: round(seekRate, 2),
       costOutpatient: round(costOutpatient, 2),
@@ -584,6 +758,8 @@ export const estimateInputs = (
     investment: {
       withoutBasicUrban: round(withoutBasicUrban),
       withoutBasicRural: round(withoutBasicRural),
+      withoutSafelyManagedUrban: round(withoutSafelyManagedUrban),
+      withoutSafelyManagedRural: round(withoutSafelyManagedRural),
       ...investment,
     },
     ranges,

@@ -17,6 +17,7 @@ export const EMISSION_PRESETS = {
  */
 export const DEFAULT_RANGES: UncertaintyRanges = {
   attributionToSanitation: { low: 0.75, high: 1.25, basis: '±25% (no country interval available)' },
+  basicShareOfSanitationBurden: { low: 0, high: 2, basis: 'From the 95% interval of the relative risk for basic sanitation without a sewer (0.61–1.03; Wolf et al. 2022)' },
   diarrheaDeaths: { low: 0.7, high: 1.3, basis: '±30% (no country interval available)' },
   diarrheaIncidence: { low: 0.6, high: 1.4, basis: '±40%: income-based estimate, no country data' },
   costOutpatient: { low: 0.5, high: 2, basis: 'Half to double (no WHO-CHOICE interval available)' },
@@ -67,6 +68,29 @@ export const LATRINE_UPGRADE = {
   householdSize: 5,
 };
 
+/**
+ * Relative risk of diarrhoea against limited, unimproved or no sanitation, from the meta-regression WHO uses for its
+ * burden estimates (Wolf et al. 2022, Lancet 400:48-59; WHO 2026). WHO measures the sanitation burden against
+ * basic sanitation connected to a sewer (minimum risk). Safely managed sanitation is not estimated separately.
+ */
+export const SANITATION_RELATIVE_RISK = {
+  source: 'Wolf et al. 2022 (Lancet)',
+  link: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9251635/',
+  basicNotSewered: { value: 0.79, low: 0.61, high: 1.03 },
+  basicSewered: 0.53,
+};
+
+/**
+ * Safely managed sanitation, on top of a latrine (Hutton & Varughese 2016, table D.1: half sewerage with treatment,
+ * half faecal sludge management with treatment; table E.1 incremental costs; table D.2: 20-year life, capital
+ * maintenance 30% of capital once in the life). The study gives no operating cost for emptying or treatment.
+ */
+export const SAFE_MANAGEMENT_COSTING = {
+  sewerShare: 0.5,
+  lifespan: 20,
+  capitalMaintenanceShare: 0.3,
+};
+
 /** Used only when a country has no World Bank unit costs (all 45 currently have them): Malawi's 2015 values. */
 export const FALLBACK_INVESTMENT_COSTS = {
   capitalCostUrban: 82,
@@ -78,6 +102,10 @@ export const FALLBACK_INVESTMENT_COSTS = {
   upkeepShare: 0.07,
   lifespanUrban: 17,
   lifespanRural: 8,
+  safeManagementCostUrban: 123,
+  safeManagementCostRural: 77,
+  safeManagementLifespan: 20,
+  safeManagementUpkeepShare: 0.015,
 };
 
 // Approximate fallback baseline values used before country-specific data is loaded
@@ -91,6 +119,7 @@ export const DEFAULT_INPUTS: ModelInputs = {
     hourlyWage: 0.23,
     workingDaysPerYear: 260,
     mortalityMethod: 'humanCapital',
+    benchmark: 'basic',
     usGdpPerCapita: 82000,
     vslIncomeElasticity: 1.5,
   },
@@ -102,7 +131,8 @@ export const DEFAULT_INPUTS: ModelInputs = {
     diarrheaIncidenceOver5: 0.5,
     diarrheaDeathsUnder5: 1800, // all diarrhoea deaths
     diarrheaDeathsOver5: 5000,
-    attributionToSanitation: 0.38, // WHO 2023 global: unsafe sanitation alone
+    attributionToSanitation: 0.43, // Malawi, WHO 2026
+    basicShareOfSanitationBurden: 0.33,
     ageAtDeathOver5: 45,
     treatmentSeekingRate: 0.60,
     costOutpatient: 2.0,
@@ -142,6 +172,8 @@ export const DEFAULT_INPUTS: ModelInputs = {
   investment: {
     withoutBasicUrban: 0.5,
     withoutBasicRural: 0.5,
+    withoutSafelyManagedUrban: 0.6,
+    withoutSafelyManagedRural: 0.55,
     ...FALLBACK_INVESTMENT_COSTS,
   },
   ranges: DEFAULT_RANGES,

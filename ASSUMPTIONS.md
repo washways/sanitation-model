@@ -1,12 +1,24 @@
 # Model assumptions and their evidence
 
-Reviewed 2026-11-26 (v1.6.0). Each default is listed with its value, where it comes from, and how solid it is.
+Reviewed 2026-11-26 (v1.6.0); health data and benchmarks revised 2026-12-12 (v2.0.0). Each default is listed with its value, where it comes from, and how solid it is.
 **Strong** = recent peer-reviewed or WHO/World Bank figure. **Reasonable** = defensible proxy or convention. **Weak** = little or no direct evidence; treat as illustrative and replace with local data when possible.
 Every value can be changed in the Inputs panel, and each input's source badge repeats the note.
 
 ## What is being measured
-The annual economic loss from people **not having at least basic sanitation** (a private improved toilet, JMP definition). Every category is measured against that.
-Health losses use WHO's country estimates for *inadequate* sanitation, whose reference level is stricter than basic, so they include some benefit of going beyond basic. This is a known, stated limitation.
+The annual economic loss from people not having a chosen level of sanitation, the **benchmark**:
+- **Basic** (default): everyone has at least basic sanitation (a private improved toilet, JMP definition).
+- **Safely managed**: everyone also has their excreta treated and disposed of safely, on site or off site (SDG 6.2.1).
+
+### Health losses at each benchmark (v2.0.0)
+WHO's 2026 burden estimates (2023 data) measure the sanitation burden against everyone having **basic sanitation connected to a sewer**, the lowest-risk level with evidence. WHO uses three exposure levels with relative risks of diarrhoea from the meta-regression of Wolf et al. (2022): 1 for limited, unimproved or no sanitation; **0.79 (95% CI 0.61–1.03)** for basic sanitation without a sewer; **0.53 (0.30–0.93)** for basic sanitation with a sewer. WHO does not estimate safely managed sanitation separately: on-site sanitation with safe faecal sludge management does not lower the burden in WHO's figures.
+
+- With R = p<sub>none</sub> + 0.79 p<sub>basic, no sewer</sub> + 0.53 p<sub>sewer</sub>, WHO's attributable fraction is (R − 0.53) ÷ R. Using WHO's own coverage estimates from the annex, this formula reproduces WHO's published fractions for 125 countries in 2023 to within 0.016 (mean difference −0.005), which confirms the method.
+- Moving everyone without basic sanitation to basic lowers R by 0.21 p<sub>none</sub>, so the **share of WHO's burden that basic sanitation removes** = 0.21 p<sub>none</sub> ÷ (R − 0.53). Malawi 33%, Bangladesh 22%, Niger 40%, Cambodia 16%. This share is applied at the basic benchmark.
+- At the safely managed benchmark the full WHO burden is used. This assumes safely managed sanitation achieves the risk of sewered basic sanitation, which WHO cannot confirm with the evidence available.
+- The basic-sanitation relative risk is not statistically significant (its interval includes 1.03). The uncertainty range for the basic share therefore runs from 0 to the value with RR 0.61 (Malawi 75%).
+- Before v2.0.0 the full WHO burden (2019) was counted against basic sanitation, so the health losses at the basic benchmark were about 2.5–6 times too high (Malawi 3 times).
+
+Access time and carbon are the same at both benchmarks (open defecation; people without basic sanitation). Stunting uses the Danaei et al. share at both.
 
 **Headline total:** health care, days lost to illness, premature deaths, time lost to open defecation, cholera and funerals.
 **Shown separately** (can be added to the total in Inputs): stunting, tourism, carbon. See each section for why.
@@ -30,21 +42,28 @@ Health losses use WHO's country estimates for *inadequate* sanitation, whose ref
 | Tourism receipts | ST.INT.RCPT.CD | |
 | US GDP per person, US GDP deflator | NY.GDP.PCAP.CD, NY.GDP.DEFL.ZS (USA) | For the VSL transfer and to inflate WHO-CHOICE 2010 costs |
 
+### WHO 2026 burden estimates (saved in `data/whoBurden.json` by `scripts/build-who-burden.py`)
+Extracted from the web annex of WHO (2026), *Burden of disease from unsafe drinking-water, sanitation and hygiene: levels and trends, 2000–2023* (`WASH_burden_of_disease_2000-2023_web_annex.xlsx`, launch version). Both sexes, 2018–2023; the latest year up to the analysis year is used. 44 of 45 countries; WHO covers only countries with at least 90,000 people, so Tuvalu uses global fallbacks.
+| Data | Annex sheet | Notes |
+|---|---|---|
+| All diarrhoea deaths, all ages and under 5, with 95% interval | Deaths | WHO Global Health Estimates. Scaled to the World Bank population of the analysis year. Malawi 2023: 7,180 (3,608–13,163) |
+| Diarrhoea deaths and DALYs attributable to unsafe sanitation, all ages and under 5 | Deaths, DALYs | Malawi 2023: 3,096 deaths. DALYs used for the average age at death |
+| Share of diarrhoea attributable to unsafe sanitation, with 95% interval | PAF | Malawi 43% (14–63%), Bangladesh 39%, Niger 46% |
+| Basic sanitation, and basic sanitation connected to a sewer | Exposure | WHO's modelled coverage (can differ slightly from JMP). Used for the basic share |
+
 ### WHO and WHO-CHOICE (saved in `data/countryEvidence.json` by `scripts/build-evidence.mjs`)
 WHO's data service sends no CORS headers, so the browser cannot load it; the figures are saved with the app. Re-run the script to refresh them.
 | Data | Source | Notes |
 |---|---|---|
-| Diarrhoea deaths from inadequate sanitation, total and under 5, with 95% interval | WHO GHO WSH_10_SAN (2019; WHO 2023) | Converted to a rate per person with 2019 World Bank population, then applied to the analysis-year population. 44 of 45 countries (not Tuvalu) |
-| Share of diarrhoea attributable to inadequate sanitation, with 95% interval | WHO GHO WSH_20_SAN | Country-specific, e.g. Malawi 44% (32–57%), Niger 45%, Bangladesh 40%. Global 38% |
-| Diarrhoea DALYs from inadequate sanitation | WHO GHO WSH_30_SAN | Used to estimate average age at death |
 | Reported cholera cases | WHO GHO CHOLERA_0000000001 | Average of the last 10 reported years. WHO's series ends about 2016–2017 |
 | Cost per outpatient visit (health centre, no beds) and per bed-day (primary hospital), with 95% interval | WHO-CHOICE, Stenberg et al. (2018), WHO 2021 technical document | 2010 international dollars, converted to 2010 US$ with the World Bank PPP factor ÷ official exchange rate (2010). Extracted from the PDF tables into `scripts/data/who-choice-2010-intl-dollars.json`. No estimate for Somalia, South Sudan or Zimbabwe (health-spending proxy used). Djibouti, Liberia and Myanmar have no usable 2010 price level (missing, mixed currencies, or Myanmar's fixed official rate), so the median of the other countries (0.44) is used |
 
 ## Health: diarrhoea
 | Assumption | Default | Evidence | Rating |
 |---|---|---|---|
-| **Share of diarrhoea caused by inadequate sanitation** | **WHO country estimate** (38% global fallback) | WHO 2023 / Wolf et al. 2023, country attributable fractions. Applied to cases, deaths and cholera. Uncertainty range = WHO's 95% interval | Strong |
-| **Diarrhoea deaths** | **WHO country estimate** of sanitation deaths ÷ the sanitation share = all diarrhoea deaths | WHO 2023. Fallback: WASH death rate × 0.74 ÷ 0.69, or 9% of under-5 deaths | Strong |
+| **Share of diarrhoea caused by unsafe sanitation** | **WHO country estimate**, 2023 (38% global fallback) | WHO 2026, measured against sewered basic sanitation. Applied to cases, deaths and cholera. Uncertainty range = WHO's 95% interval | Strong |
+| **Share of that removed by basic sanitation** (basic benchmark only) | 0.21 p<sub>none</sub> ÷ (R − 0.53) from WHO's coverage figures | Wolf et al. 2022 relative risks, the model WHO uses (see above). Range from the 95% CI of RR 0.79 (0.61–1.03), so 0 at the low end | Reasonable (the relative risk is uncertain) |
+| **Diarrhoea deaths** | **WHO country estimate** of all diarrhoea deaths, 2023 | WHO 2026 annex. Fallback (Tuvalu): WASH death rate × 0.74 ÷ 0.69, or 9% of under-5 deaths | Strong |
 | Under-5 share of the population | 5 × birth rate, less half of under-5 deaths | Demographic identity | Strong |
 | Under-5 episodes per child per year | 3.5 (GDP < US$2,000), 1.5, 0.5 | About 3 episodes per child-year in low-income settings (Fischer Walker et al., Lancet 2013). The World Bank prevalence series is archived | Reasonable |
 | Over-5 episodes | 15% of the under-5 rate | No direct source | Weak |
@@ -58,7 +77,7 @@ WHO's data service sends no CORS headers, so the browser cannot load it; the fig
 |---|---|---|---|
 | **Valuation in the total** | **Human capital by age at death** | Present value of GDP per person over the rest of the working life (ages 15–64), discounted to the age at death. Replaces "20 years of GDP per person for every death" | Reasonable |
 | Age at death, under 5 | 1 year | Most under-5 diarrhoea deaths are in the first two years | Reasonable |
-| **Age at death, 5 and over** | **From WHO DALYs per death**: about 92 − DALYs per death (Malawi 46, Niger 37, Bangladesh 57) | WHO's standard life table has life expectancy at birth of about 92. DALYs include some illness, so the age is slightly understated. Where this gives an age under 15 (Afghanistan, Sudan, Yemen: few deaths over 5, so illness dominates), 45 is used. Deaths after 64 lose no working years | Reasonable |
+| **Age at death, 5 and over** | **From WHO DALYs per death** (2023): about 92 − DALYs per death (Malawi 51, Bangladesh 67) | WHO's standard life table has life expectancy at birth of about 92. DALYs include some illness, so the age is slightly understated. Where this gives an age under 15 (Afghanistan, Sudan, Yemen: few deaths over 5, so illness dominates), 45 is used. Deaths after 64 lose no working years | Reasonable |
 | Discount rate | 5% | Haacker, Hallett & Atun 2020: at least 5% for low- and lower-middle-income countries. Range 3–7% | Strong |
 | **Value of statistical life (shown alongside)** | max(20 × GDP per person, 160 × US GDP per person × (GDP ratio)^1.5) | Robinson, Hammitt & O'Keeffe 2019 reference case. For most LDCs the 20× floor applies (Malawi US$12,700 per death), so VSL is only about 1.7× the human capital value. With elasticity 1.0 it would be 160× income | Strong (as a convention) |
 | Funeral cost | 20% of GDP per person per death | No direct source | Weak |
@@ -116,7 +135,17 @@ Unit costs come from Hutton & Varughese (2016), *The Costs of Meeting the 2030 S
 | Programme delivery | 0% extra | Already included: the unit costs include software at 10% (urban) and 20% (rural) of hardware (table D.2). The study says software costs are likely underestimated, especially for the last mile | Reasonable |
 | Upkeep | Pits: 5% of capital a year operating + 30% capital maintenance once per 8-year life (8.75% a year). Septic tanks: 30% per 20-year life (1.5% a year), no operating cost given. Weighted by capital (Malawi 6.4%) | Hutton & Varughese 2016, table D.2. Septic-tank emptying is left out | Reasonable |
 | Lifespan | Pits 8 years, septic tanks 20; urban = capital-weighted average (Malawi 17 years) | Hutton & Varughese 2016, table D.2 | Reasonable |
-| Benefits | All losses in the headline total avoided once everyone is reached | Overstates: health losses are measured against WHO's stricter reference; last-mile households cost more to reach | Reasonable |
+| Benefits | All losses in the headline total avoided once everyone is reached | Last-mile households cost more to reach | Reasonable |
+
+### Safely managed benchmark (v2.0.0)
+Yearly cost = the basic cost above + safe management for everyone without safely managed sanitation: (cost per person × (1 + programme delivery)) × capital recovery factor over its life + upkeep.
+| Assumption | Default | Evidence | Rating |
+|---|---|---|---|
+| People without safely managed sanitation | JMP urban and rural (san_sm_u / san_sm_r), at least the share without basic | JMP 2025 world file, in `data/sanitationLadder.json`. JMP has no estimate for 11 countries (Angola, Burundi, Eritrea, Guinea, Haiti, Liberia, Mauritania, Solomon Islands, South Sudan, Sudan, Timor-Leste) and none for urban Rwanda and Zambia: there the median ratio of safely managed to basic coverage in the other countries is applied to basic coverage | Strong (JMP) / Weak (fallback) |
+| Safe management cost per person, on top of the toilet | Urban: 50% sewer connection with treatment + 50% septic tank with faecal sludge management (Malawi US$155 in 2023 prices). Rural: 50% sewerage + 50% pit latrine with FSM (Malawi US$97) | Hutton & Varughese 2016, table D.1 (50/50 baseline mix) and table E.1 incremental costs (columns 12–15). Rural is on the high side: many rural pits are safely managed by being covered and left in place. Djibouti's urban FSM cost (US$1,399 in 2015) is an outlier in the source | Reasonable |
+| Lifespan | 20 years | Table D.2: sewerage, septic tanks and treatment plants | Reasonable |
+| Upkeep | 30% of capital once per 20-year life (1.5% a year) | Table D.2. **No operating cost** for emptying, transport or treatment is given, so the yearly cost is understated and the ratio overstated | Weak |
+| Benefits | Full WHO sanitation burden + the same access-time losses | See "Health losses at each benchmark" | Reasonable |
 
 Caveats: the study extrapolated unit costs from similar countries where it had no data, so treat them as order-of-magnitude. Some country values are odd: Ethiopia's pour-flush latrine is US$329 per person in 2015 (dry pit US$55), and Eritrea's appears to be extrapolated from it, so their ratios (about 0.3) mostly reflect this; DR Congo and Liberia have high urban septic-tank costs. The headline total is conservative (sanitation only, human capital valuation, stunting excluded), so ratios are lower than in published sanitation studies, which include more benefits and value deaths with VSL.
 
@@ -128,7 +157,7 @@ Caveats: the study extrapolated unit costs from similar countries where it had n
 - Shared links carry any changed inputs as query parameters (e.g. `?access.dailyTimeForODRural=0.25`).
 
 ## Comparison with earlier studies
-The World Bank Economics of Sanitation Initiative reported larger losses, e.g. about 6.4% of GDP for India (2006) and about 2% for Cambodia, Indonesia, the Philippines and Vietnam combined (Hutton et al. 2008). They attributed 88% of diarrhoea to water, sanitation and hygiene combined (WHO 2004) and also counted water-related costs. This tool counts sanitation only, with WHO's 2019 country estimates, so its results are lower.
+The World Bank Economics of Sanitation Initiative reported larger losses, e.g. about 6.4% of GDP for India (2006) and about 2% for Cambodia, Indonesia, the Philippines and Vietnam combined (Hutton et al. 2008). They attributed 88% of diarrhoea to water, sanitation and hygiene combined (WHO 2004) and also counted water-related costs. This tool counts sanitation only, with WHO's 2026 country estimates (2023 data), so its results are lower.
 
 ## Effect of each review (World Bank data, 2023)
 | Country | v1.2.0 | v1.3.0 | v1.4.0 | v1.6.0 |
@@ -139,8 +168,19 @@ The World Bank Economics of Sanitation Initiative reported larger losses, e.g. a
 
 v1.6.0 changes for Malawi: WHO's country share (44%) replaced the global 38%; WHO-CHOICE unit costs replaced the health-spending proxy (outpatient case US$4 → US$1.57); deaths valued by age; adults' time at 50% (days lost to illness went up); stunting and tourism moved out of the total; the 2023 official exchange rate (1,161 kwacha per US$) replaced today's (about 1,745).
 
+v2.0.0 (WHO 2026 data, two benchmarks; headline total, share of GDP, benefit-cost ratio):
+| Country | Basic | Safely managed |
+|---|---|---|
+| Malawi | US$19m (0.14%), ratio 0.3 | US$52m (0.39%), ratio 0.3 |
+| Bangladesh | US$57m (0.01%), ratio 0.3 | US$263m (0.06%), ratio 0.3 |
+| Niger | US$130m (0.77%), ratio 0.5 | US$195m (1.15%), ratio 0.4 |
+
+The basic headline is now much lower because only the part of the sanitation burden that basic sanitation removes is counted. With the core benefits, the safely managed ratio is below 1 in all countries except Kiribati and Solomon Islands. Its cost leaves out emptying and treatment running costs.
+
 ## Sources
-- WHO (2023). *Burden of disease attributable to unsafe drinking-water, sanitation and hygiene: 2019 update.* Geneva: WHO. Country data: WHO Global Health Observatory, indicators WSH_10_SAN, WSH_20_SAN, WSH_30_SAN.
+- WHO (2026). *Burden of disease from unsafe drinking-water, sanitation and hygiene: levels and trends, 2000–2023.* Geneva: WHO. ISBN 978-92-4-012709-8. Web annex (launch version) with country deaths, DALYs, attributable fractions and exposure.
+- Wolf J. et al. (2022). Effectiveness of interventions to improve drinking water, sanitation, and handwashing with soap on risk of diarrhoeal disease in children in low-income and middle-income settings: a systematic review and meta-analysis. *Lancet* 400:48–59.
+- WHO (2023). *Burden of disease attributable to unsafe drinking-water, sanitation and hygiene: 2019 update.* Used before v2.0.0.
 - Wolf J. et al. (2023). Burden of disease attributable to unsafe drinking water, sanitation, and hygiene in domestic settings. *Lancet* 401:2060–71.
 - WHO Global Health Observatory. Number of reported cases of cholera (CHOLERA_0000000001).
 - Stenberg K. et al. (2018). Econometric estimation of WHO-CHOICE country-specific costs for inpatient and outpatient health service delivery. *Cost Effectiveness and Resource Allocation* 16:11. Tables: WHO (2021), *WHO-CHOICE estimates of cost for inpatient and outpatient health service delivery*.

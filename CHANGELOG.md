@@ -4,6 +4,13 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v2.0.0 — 2026-12-12
+- **New: compare against basic or safely managed sanitation.** A switch above the results sets the benchmark. "Basic" (the default) shows what is lost because people lack at least basic sanitation. "Safely managed" shows what is lost because excreta are not also treated and disposed of safely. The other total is always shown next to the switch. The same switch is on the comparison page, and the choice carries into the PDF, the CSV and shared links.
+- **Health figures now use WHO's 2026 estimates (2023 data)** instead of the 2019 ones: all diarrhoea deaths, deaths and DALYs from unsafe sanitation, and the share of diarrhoea it causes, for 44 countries (WHO does not cover Tuvalu).
+- **More accurate basic benchmark.** WHO measures the sanitation burden against everyone having basic sanitation connected to a sewer. Basic sanitation alone removes only part of it (Malawi 33%, Bangladesh 22%, Niger 40%), worked out from WHO's coverage figures and relative risks (Wolf et al. 2022). A new input under 2. Health shows this share. Before, the full burden was counted against basic, so health losses were overstated about 2.5–6 times. The health benefit of basic sanitation without a sewer is uncertain, and the range now includes no benefit.
+- **Results change.** Malawi: US$19m a year at basic (was about US$54m), US$52m at safely managed. The benefit-cost ratio of basic sanitation is lower (Malawi 0.3); about 19 of 45 countries are now above 1.
+- **Safely managed costs.** Safe emptying and treatment of faecal sludge, or a sewer with treatment, for everyone without safely managed sanitation (JMP), using World Bank country costs (Hutton & Varughese 2016). New inputs under 5. Benefit-Cost. Where JMP has no estimate (13 countries), it is estimated from basic coverage. The study gives no running costs for emptying or treatment, so the safely managed cost is understated.
+
 ## v1.9.0 — 2026-12-11
 - **Redesigned advocacy brief (PDF).** Page 1 is the story: the country name large in the header, the yearly loss in a highlighted box, the share of GDP and the likely range, where the losses come from, and the benefit-cost result as three figures (return per dollar, upfront investment, payback). Page 2 holds the detail: what drives the estimate, the data year, key inputs and method. It now fits on two pages, figures no longer break across lines, and words are no longer split with hyphens.
 - The teal bar under the title is larger.

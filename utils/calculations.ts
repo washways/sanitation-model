@@ -1,10 +1,18 @@
 import { ModelInputs, ModelOutputs, CostBreakdown, ExtendedCostKey } from '../types';
 
 /**
- * Counterfactual (decided 2026-11-26): the costs are what the country loses each year because people do not
- * have at least basic sanitation. Health losses come from WHO's country estimates for inadequate sanitation,
- * whose reference level is stricter than basic, so they include some benefit beyond basic (see ASSUMPTIONS.md).
+ * Counterfactual: the costs are what the country loses each year because people do not have at least basic
+ * sanitation (benchmark 'basic', the default) or safely managed sanitation (benchmark 'safelyManaged').
+ * Health losses start from WHO's country estimates (WHO 2026), which measure the sanitation burden against basic
+ * sanitation connected to a sewer. At the basic benchmark only the part of that burden that moving everyone up to
+ * basic would remove is counted (basicShareOfSanitationBurden); at the safely managed benchmark all of it is.
+ * See ASSUMPTIONS.md.
  */
+
+/** Share of all diarrhoea counted as avoidable at the chosen benchmark. */
+export const sanitationShare = (inputs: ModelInputs): number =>
+  inputs.health.attributionToSanitation *
+  (inputs.macro.benchmark === 'safelyManaged' ? 1 : inputs.health.basicShareOfSanitationBurden);
 
 // Working life used for lost earnings.
 const WORK_START_AGE = 15;
@@ -52,13 +60,14 @@ const stuntingLossPerChild = (annualWage: number, wageLossPercent: number, disco
 export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
   const { macro, health, nutrition, access, carbon, other } = inputs;
   const dailyWage = macro.hourlyWage * 8;
+  const share = sanitationShare(inputs);
 
   // --- 1. Health care ---
   const populationUnder5 = health.population * health.under5Share;
   const totalDiarrheaCases =
     (health.diarrheaIncidenceUnder5 * populationUnder5) +
     (health.diarrheaIncidenceOver5 * (health.population - populationUnder5));
-  const attributableCases = totalDiarrheaCases * health.attributionToSanitation;
+  const attributableCases = totalDiarrheaCases * share;
   const treatedCases = attributableCases * health.treatmentSeekingRate;
   const averageTreatmentCost = (health.costOutpatient * (1 - SHARE_ADMITTED)) + (health.costInpatient * SHARE_ADMITTED);
   const healthCareCostUSD = treatedCases * averageTreatmentCost;
@@ -67,8 +76,8 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
   const productivityCostUSD = attributableCases * DAYS_LOST_PER_EPISODE * dailyWage * access.valueOfTimeAdult;
 
   // --- 3. Premature deaths ---
-  const deathsUnder5 = health.diarrheaDeathsUnder5 * health.attributionToSanitation;
-  const deathsOver5 = health.diarrheaDeathsOver5 * health.attributionToSanitation;
+  const deathsUnder5 = health.diarrheaDeathsUnder5 * share;
+  const deathsOver5 = health.diarrheaDeathsOver5 * share;
   const attributableDeaths = deathsUnder5 + deathsOver5;
   const mortalityHumanCapitalUSD =
     deathsUnder5 * humanCapitalPerDeath(macro.gdpPerCapita, macro.discountRate, AGE_AT_DEATH_UNDER5) +
@@ -102,7 +111,7 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
 
   // --- 7. Cholera and funerals ---
   // Cholera cases are costed as admissions; the sanitation share of diarrhoea is applied, as for other diarrhoea.
-  const choleraUSD = other.choleraCasesPerYear * health.attributionToSanitation * other.choleraCostPerCase;
+  const choleraUSD = other.choleraCasesPerYear * share * other.choleraCostPerCase;
   const funeralCostsUSD = attributableDeaths * other.funeralCostPerDeath;
   const choleraAndFuneralsUSD = choleraUSD + funeralCostsUSD;
 
@@ -157,6 +166,7 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
     vslPerDeathUSD,
     attributableDeaths,
     attributableCases,
+    sanitationShare: share,
   };
 };
 

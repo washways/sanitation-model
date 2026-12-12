@@ -1,5 +1,14 @@
 
 export type MortalityMethod = 'humanCapital' | 'vsl';
+/**
+ * The service level the losses are measured against.
+ * - 'basic': everyone has at least basic sanitation (SDG 6.2 basic). Health losses are the part of WHO's sanitation
+ *   burden that moving everyone to basic would remove.
+ * - 'safelyManaged': everyone has safely managed sanitation. Health losses are WHO's full sanitation burden, which is
+ *   measured against basic sanitation connected to a sewer (WHO's minimum-risk level; there is no evidence yet on the
+ *   health effect of safely managed sanitation itself).
+ */
+export type Benchmark = 'basic' | 'safelyManaged';
 export type DataSourceKind = 'api' | 'live' | 'derived' | 'estimate' | 'assumption' | 'user';
 export type DataSourceTone = 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -74,6 +83,7 @@ export interface MacroInputs {
   hourlyWage: number; // USD
   workingDaysPerYear: number;
   mortalityMethod: MortalityMethod; // 'humanCapital' (headline) or 'vsl'
+  benchmark: Benchmark; // service level the losses (and the benefit-cost) are measured against
   usGdpPerCapita: number; // USD, for the VSL income transfer
   vslIncomeElasticity: number; // Robinson et al. 2019 reference case: 1.5
 }
@@ -86,7 +96,8 @@ export interface HealthInputs {
   diarrheaIncidenceOver5: number;
   diarrheaDeathsUnder5: number; // ALL diarrhoea deaths (not yet attributed)
   diarrheaDeathsOver5: number;
-  attributionToSanitation: number; // 0.0 - 1.0 share of diarrhoea cases and deaths caused by unsafe sanitation
+  attributionToSanitation: number; // 0.0 - 1.0 share of diarrhoea caused by unsafe sanitation (WHO, against sewered basic)
+  basicShareOfSanitationBurden: number; // 0.0 - 1.0 of that burden removed by bringing everyone up to basic (used when benchmark = 'basic')
   ageAtDeathOver5: number; // average age of diarrhoea deaths aged 5+, years
   treatmentSeekingRate: number; // 0.0 - 1.0
   costOutpatient: number; // USD per outpatient case (visit + drugs)
@@ -137,6 +148,7 @@ export interface UncertaintyRange {
 
 export type UncertaintyKey =
   | 'attributionToSanitation'
+  | 'basicShareOfSanitationBurden'
   | 'diarrheaDeaths'
   | 'diarrheaIncidence'
   | 'costOutpatient'
@@ -154,7 +166,7 @@ export type UncertaintyKey =
 
 export type UncertaintyRanges = Record<UncertaintyKey, UncertaintyRange>;
 
-/** Cost of getting everyone to at least basic sanitation, for the benefit-cost comparison. */
+/** Cost of getting everyone to the benchmark (at least basic, or safely managed), for the benefit-cost comparison. */
 export interface InvestmentInputs {
   withoutBasicUrban: number; // 0.0 - 1.0 share of the urban population without at least basic sanitation
   withoutBasicRural: number; // 0.0 - 1.0 share of the rural population
@@ -167,6 +179,13 @@ export interface InvestmentInputs {
   upkeepShare: number; // yearly operation and maintenance as a share of capital
   lifespanUrban: number; // years
   lifespanRural: number; // years
+  // Safely managed benchmark: safe emptying, transport and treatment (or sewerage) on top of a latrine.
+  withoutSafelyManagedUrban: number; // 0.0 - 1.0 share of the urban population without safely managed sanitation (JMP)
+  withoutSafelyManagedRural: number; // same, rural
+  safeManagementCostUrban: number; // USD per person, on top of the latrine (half sewerage with treatment, half septic tank with FSM)
+  safeManagementCostRural: number; // USD per person, on top of the latrine (half sewerage, half pit latrine with FSM)
+  safeManagementLifespan: number; // years
+  safeManagementUpkeepShare: number; // yearly upkeep as a share of the safe-management capital
 }
 
 export interface ModelInputs {
@@ -212,6 +231,7 @@ export interface ModelOutputs {
   vslPerDeathUSD: number;
   attributableDeaths: number;
   attributableCases: number;
+  sanitationShare: number; // share of diarrhoea counted as avoidable at the benchmark (attribution × basic share, or attribution)
 }
 
 export interface ChartDataPoint {
@@ -238,10 +258,14 @@ export interface CountryComparisonResult {
   code: string;
   name: string;
   inputs: ModelInputs;
+  byBenchmark: Record<Benchmark, ComparisonBenchmarkResult>;
+}
+
+export interface ComparisonBenchmarkResult {
   stats: SimulationStats;
   percentGDP_Mean: number;
-  bcr: number; // benefit-cost ratio of basic sanitation for everyone (headline total ÷ yearly cost)
+  bcr: number; // benefit-cost ratio at the benchmark (headline total ÷ yearly cost)
   bcrWider: number; // same with deaths at VSL and stunting included
-  bcAnnualCostUSD: number;
-  bcAnnualBenefitUSD: number;
+  annualCostUSD: number;
+  annualBenefitUSD: number;
 }

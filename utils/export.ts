@@ -1,5 +1,5 @@
 import { ModelInputs, ModelOutputs, DataSourceMap, YearExplanation } from '../types';
-import { costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
+import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
 import { runSensitivity } from './uncertainty';
 import { runBenefitCost } from './benefitCost';
 
@@ -19,13 +19,15 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Macro', key: 'gdpPerCapita', label: 'GDP Per Capita', unit: 'USD/person', get: (i) => i.macro.gdpPerCapita },
   { section: 'Macro', key: 'hourlyWage', label: 'Hourly Wage', unit: 'USD/hour', get: (i) => i.macro.hourlyWage },
   { section: 'Macro', key: 'discountRate', label: 'Discount Rate', unit: '%', get: (i) => pct(i.macro.discountRate) },
+  { section: 'Macro', key: 'benchmark', label: 'Benchmark (losses compared with everyone having)', get: (i) => (i.macro.benchmark === 'safelyManaged' ? 'Safely managed sanitation' : 'At least basic sanitation') },
   { section: 'Macro', key: 'mortalityMethod', label: 'Mortality Method in Total', get: (i) => i.macro.mortalityMethod },
   { section: 'Macro', key: 'vslIncomeElasticity', label: 'VSL Income Elasticity', get: (i) => i.macro.vslIncomeElasticity },
   { section: 'Macro', key: 'usGdpPerCapita', label: 'United States GDP per person (VSL reference only)', unit: 'USD/person', get: (i) => i.macro.usGdpPerCapita },
   { section: 'Health', key: 'population', label: 'Population', unit: 'people', get: (i) => i.health.population },
   { section: 'Health', key: 'under5Share', label: 'Population Under 5', unit: '%', get: (i) => pct(i.health.under5Share) },
   { section: 'Health', key: 'children5to14Share', label: 'Population Aged 5-14', unit: '%', get: (i) => pct(i.health.children5to14Share) },
-  { section: 'Health', key: 'attributionToSanitation', label: 'Share of Diarrhoea Caused by Inadequate Sanitation', unit: '%', get: (i) => pct(i.health.attributionToSanitation) },
+  { section: 'Health', key: 'attributionToSanitation', label: 'Share of Diarrhoea Caused by Unsafe Sanitation (WHO, against sewered basic)', unit: '%', get: (i) => pct(i.health.attributionToSanitation) },
+  { section: 'Health', key: 'basicShareOfSanitationBurden', label: 'Share of That Burden Removed by Basic Sanitation (basic benchmark only)', unit: '%', get: (i) => pct(i.health.basicShareOfSanitationBurden) },
   { section: 'Health', key: 'diarrheaIncidenceUnder5', label: 'Under-5 Diarrhoea Incidence', unit: 'cases/person/year', get: (i) => i.health.diarrheaIncidenceUnder5 },
   { section: 'Health', key: 'diarrheaDeathsUnder5', label: 'Under-5 Diarrhoea Deaths (all causes)', unit: 'deaths/year', get: (i) => i.health.diarrheaDeathsUnder5 },
   { section: 'Health', key: 'diarrheaIncidenceOver5', label: 'Over-5 Diarrhoea Incidence', unit: 'cases/person/year', get: (i) => i.health.diarrheaIncidenceOver5 },
@@ -68,6 +70,12 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Benefit-cost', key: 'lifespanRural', label: 'Lifespan, Rural', unit: 'years', get: (i) => i.investment.lifespanRural },
   { section: 'Benefit-cost', key: 'programmeShare', label: 'Programme Delivery', unit: '% of build cost', get: (i) => pct(i.investment.programmeShare) },
   { section: 'Benefit-cost', key: 'upkeepShare', label: 'Upkeep per Year', unit: '% of build cost', get: (i) => pct(i.investment.upkeepShare) },
+  { section: 'Benefit-cost', key: 'withoutSafelyManagedUrban', label: 'Without Safely Managed Sanitation, Urban', unit: '%', get: (i) => pct(i.investment.withoutSafelyManagedUrban) },
+  { section: 'Benefit-cost', key: 'withoutSafelyManagedRural', label: 'Without Safely Managed Sanitation, Rural', unit: '%', get: (i) => pct(i.investment.withoutSafelyManagedRural) },
+  { section: 'Benefit-cost', key: 'safeManagementCostUrban', label: 'Safe Management Cost per Person, Urban (on top of toilet)', unit: 'USD', get: (i) => i.investment.safeManagementCostUrban },
+  { section: 'Benefit-cost', key: 'safeManagementCostRural', label: 'Safe Management Cost per Person, Rural (on top of latrine)', unit: 'USD', get: (i) => i.investment.safeManagementCostRural },
+  { section: 'Benefit-cost', key: 'safeManagementLifespan', label: 'Safe Management Lifespan', unit: 'years', get: (i) => i.investment.safeManagementLifespan },
+  { section: 'Benefit-cost', key: 'safeManagementUpkeepShare', label: 'Safe Management Upkeep per Year', unit: '% of build cost', get: (i) => pct(i.investment.safeManagementUpkeepShare) },
 ];
 
 const csvEscape = (value: string | number | boolean | undefined) => {
@@ -104,7 +112,7 @@ export const downloadAnalysisCsv = (
     ['Tool version', __APP_VERSION__],
     ['Aligned Analysis Year', inputs.macro.analysisYear],
     ['Currency Code', inputs.macro.currencyCode],
-    ['Counterfactual', 'Everyone has at least basic sanitation'],
+    ['Counterfactual', inputs.macro.benchmark === 'safelyManaged' ? 'Everyone has safely managed sanitation' : 'Everyone has at least basic sanitation'],
   ];
   if (yearExplanation) {
     rows.push(['How the year is chosen', yearExplanation.rule]);
@@ -143,12 +151,19 @@ export const downloadAnalysisCsv = (
   excludedEntries(outputs).forEach(([key, value]) => out(`${COST_LABELS[key] ?? key} (not in total)`, value));
   out('Deaths valued by human capital', outputs.mortalityHumanCapitalUSD, 'USD/year', 'Lost output over the remaining working life, by age at death');
   out('Deaths valued by VSL', outputs.mortalityVslUSD, 'USD/year', `Value of statistical life ${formatCurrency(outputs.vslPerDeathUSD)} per death (Robinson et al. 2019)`);
-  out('Deaths attributable to inadequate sanitation', outputs.attributableDeaths, 'deaths/year');
+  out('Deaths avoided at the benchmark', outputs.attributableDeaths, 'deaths/year');
+  out('Share of diarrhoea counted', pct(outputs.sanitationShare), '%', inputs.macro.benchmark === 'safelyManaged' ? 'WHO attributable fraction' : 'WHO attributable fraction × share removed by basic sanitation');
+  const other = calculateModelOutputs({ ...inputs, macro: { ...inputs.macro, benchmark: inputs.macro.benchmark === 'safelyManaged' ? 'basic' : 'safelyManaged' } });
+  out(`Total annual cost with the ${inputs.macro.benchmark === 'safelyManaged' ? 'basic' : 'safely managed'} benchmark`, other.totalCostUSD);
 
   const bc = runBenefitCost(inputs);
   const bcNote = 'Unit costs: World Bank country estimates (Hutton & Varughese 2016) unless changed';
   out('People without basic sanitation', bc.peopleUrban + bc.peopleRural, 'people', `${Math.round(bc.peopleUrban)} urban, ${Math.round(bc.peopleRural)} rural`);
-  out('Upfront investment to reach basic sanitation', bc.upfrontUSD, 'USD', bcNote);
+  if (inputs.macro.benchmark === 'safelyManaged') {
+    out('People without safely managed sanitation', bc.safeManagementPeopleUrban + bc.safeManagementPeopleRural, 'people', `${Math.round(bc.safeManagementPeopleUrban)} urban, ${Math.round(bc.safeManagementPeopleRural)} rural`);
+    out('Upfront investment in safe management (part of the total)', bc.safeManagementUpfrontUSD, 'USD', `${bcNote}. Excludes running costs of emptying and treatment.`);
+  }
+  out(`Upfront investment to reach ${inputs.macro.benchmark === 'safelyManaged' ? 'safely managed' : 'basic'} sanitation`, bc.upfrontUSD, 'USD', bcNote);
   out('Yearly cost (annualised capital + upkeep)', bc.annualCostUSD, 'USD/year', bcNote);
   out('Benefit-cost ratio', bc.ratio, 'ratio', bcNote);
   out('Payback period (undiscounted)', bc.paybackYears ?? 'never', 'years', `${bcNote}. ${bc.paybackWithinLife ? 'Within' : 'Not within'} the average ${bc.averageLifespan.toFixed(1)}-year life.`);

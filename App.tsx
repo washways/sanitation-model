@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { DEFAULT_INPUTS, SUPPORTED_COUNTRIES } from './constants';
-import { ModelInputs, DataSourceMap, YearExplanation } from './types';
+import { Benchmark, ModelInputs, DataSourceMap, YearExplanation } from './types';
 import { YearNotice } from './components/YearNotice';
 import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './utils/calculations';
 import { COST_LABELS, downloadAnalysisCsv } from './utils/export';
@@ -58,8 +58,9 @@ const MethodologySection = () => (
         
         <p className="text-slate-400 mb-10 max-w-4xl text-sm leading-relaxed">
             This model follows the <strong>Economics of Sanitation Initiative (ESI)</strong> approach developed by the World Bank Water and Sanitation Program.
-            It estimates what a country loses each year because people do not have <strong>at least basic sanitation</strong> (a private improved toilet, JMP definition).
-            Health losses use WHO's country estimates for inadequate sanitation, whose reference level is stricter than basic, so they include some benefit beyond basic.
+            It estimates what a country loses each year because people do not have <strong>at least basic sanitation</strong> (a private improved toilet, JMP definition) or, with the other benchmark, <strong>safely managed sanitation</strong> (excreta also treated and disposed of safely).
+            Health losses start from WHO's 2026 country estimates, which measure the sanitation burden against basic sanitation connected to a sewer.
+            At the basic benchmark only the part that basic sanitation alone would remove is counted, using WHO's coverage figures and relative risks (Wolf et al. 2022); at the safely managed benchmark all of it is, because WHO has no separate estimate for safely managed sanitation.
             Costs in the headline total: health care, days lost to illness, premature deaths, time lost to open defecation, cholera and funerals.
             Stunting, tourism and carbon are shown separately because the evidence is weak or the cost does not fall on the national economy; each can be added back.
         </p>
@@ -78,12 +79,12 @@ const MethodologySection = () => (
                     <p className="font-mono text-xs text-brand-accent bg-slate-800 p-2 rounded mb-2">
                         Cost = Cases × Attr% × %Treated × (90% Cost<sub>OP</sub> + 10% Cost<sub>admission</sub>)
                     </p>
-                    <p className="text-xs">The share of diarrhoea caused by inadequate sanitation is WHO's estimate for each country (2019; WHO 2023), for example 44% in Malawi; 38% globally. Unit costs are WHO-CHOICE estimates per health-centre visit and hospital bed-day (Stenberg et al. 2018), inflated to the analysis year, plus drugs.</p>
+                    <p className="text-xs">Attr% is WHO's share of diarrhoea caused by unsafe sanitation for each country (2023 data, WHO 2026), for example 43% in Malawi, multiplied at the basic benchmark by the share basic sanitation would remove (33% in Malawi). Unit costs are WHO-CHOICE estimates per health-centre visit and hospital bed-day (Stenberg et al. 2018), inflated to the analysis year, plus drugs.</p>
                 </div>
 
                 <div className="mb-6">
                     <strong className="text-white block mb-1">Premature Mortality</strong>
-                    <p className="text-xs mb-2">Deaths are WHO's country estimates of diarrhoea deaths from inadequate sanitation. Both valuations are shown:</p>
+                    <p className="text-xs mb-2">Deaths are WHO's country estimates of all diarrhoea deaths (2023) × Attr%. Both valuations are shown:</p>
                     <ul className="space-y-3 text-xs">
                         <li className="bg-slate-800 p-2 rounded">
                             <span className="text-white font-bold block">Human capital, by age at death (headline)</span>
@@ -296,6 +297,12 @@ const App = () => {
   }, [inputs, baseline]);
 
   const outputs = useMemo(() => calculateModelOutputs(inputs), [inputs]);
+  const otherBenchmark: Benchmark = inputs.macro.benchmark === 'basic' ? 'safelyManaged' : 'basic';
+  const otherOutputs = useMemo(
+    () => calculateModelOutputs({ ...inputs, macro: { ...inputs.macro, benchmark: otherBenchmark } }),
+    [inputs, otherBenchmark]
+  );
+  const setBenchmark = (benchmark: Benchmark) => setInputs({ ...inputs, macro: { ...inputs.macro, benchmark } });
   const selectedCountryMeta = useMemo(
       () => SUPPORTED_COUNTRIES.find(country => country.code === selectedCountry),
       [selectedCountry]
@@ -414,6 +421,33 @@ const App = () => {
                 <div className="w-full lg:w-1/2 bg-page flex flex-col lg:h-full h-auto order-2">
                     {/* Content */}
                     <div className="overflow-visible lg:overflow-y-auto custom-scrollbar p-4 lg:p-8 pb-32">
+                        {/* Benchmark */}
+                        <div className="bg-white p-4 rounded-xl border border-line mb-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <p className="text-xs font-bold text-slate-500 uppercase">Losses compared with everyone having</p>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        {inputs.macro.benchmark === 'basic'
+                                            ? `At least basic sanitation. Counts ${formatNumber(inputs.health.basicShareOfSanitationBurden * 100)}% of WHO's sanitation-related diarrhoea burden.`
+                                            : 'Safely managed sanitation. Counts all of WHO\'s sanitation-related diarrhoea burden.'}
+                                        {' '}With {otherBenchmark === 'basic' ? 'basic' : 'safely managed'}: {formatCurrency(otherOutputs.totalCostUSD)} a year.
+                                    </p>
+                                </div>
+                                <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden shrink-0" role="group" aria-label="Benchmark">
+                                    {(['basic', 'safelyManaged'] as Benchmark[]).map((b) => (
+                                        <button
+                                            key={b}
+                                            onClick={() => setBenchmark(b)}
+                                            aria-pressed={inputs.macro.benchmark === b}
+                                            className={`px-3 py-1.5 text-xs font-bold ${inputs.macro.benchmark === b ? 'bg-brand-primary text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                                        >
+                                            {b === 'basic' ? 'Basic' : 'Safely managed'}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
                         {/* Summary Cards */}
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-white p-5 rounded-xl border border-line">
@@ -432,7 +466,7 @@ const App = () => {
                         <div className="bg-white p-6 rounded-xl border border-line mt-6">
                              <div className="flex justify-between items-baseline gap-3 mb-6">
                                  <h3 className="font-bold text-brand-dark">Cost Breakdown by Category</h3>
-                                 <span className="text-[11px] text-slate-400">Compared with everyone having at least basic sanitation</span>
+                                 <span className="text-[11px] text-slate-400">Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation</span>
                              </div>
                              <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} /></Suspense>
                         </div>
@@ -469,7 +503,7 @@ const App = () => {
                                  </tbody>
                              </table>
                              <p className="px-6 py-3 text-xs text-slate-500 border-t border-line bg-slate-50">
-                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} deaths a year from inadequate sanitation.
+                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} deaths a year that {inputs.macro.benchmark === 'basic' ? 'basic' : 'safely managed'} sanitation would prevent.
                                  {' '}Deaths are valued by {inputs.macro.mortalityMethod === 'vsl' ? 'the value of a statistical life' : 'human capital (lost output by age at death)'};
                                  {' '}valued by {inputs.macro.mortalityMethod === 'vsl'
                                      ? <>human capital they would be {formatCurrency(outputs.mortalityHumanCapitalUSD)}</>

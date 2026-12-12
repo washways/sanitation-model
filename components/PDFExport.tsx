@@ -1,7 +1,7 @@
 import React from 'react';
 import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import { DataSourceMap, DataSourceInfo, ModelInputs, ModelOutputs, YearExplanation } from '../types';
-import { costEntries, excludedEntries, formatNumber } from '../utils/calculations';
+import { calculateModelOutputs, costEntries, excludedEntries, formatNumber } from '../utils/calculations';
 import { COST_LABELS } from '../utils/export';
 import { runSimulation } from '../utils/monteCarlo';
 import { runSensitivity } from '../utils/uncertainty';
@@ -155,14 +155,19 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   const maxShare = Math.max(...breakdown.map((b) => b.share), 0.0001);
   const top = breakdown.slice(0, 3).map((b) => b.label.toLowerCase());
   const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const sm = inputs.macro.benchmark === 'safelyManaged';
+  const level = sm ? 'safely managed' : 'at least basic';
+  const levelShort = sm ? 'safely managed' : 'basic';
+  const other = calculateModelOutputs({ ...inputs, macro: { ...inputs.macro, benchmark: sm ? 'basic' : 'safelyManaged' } });
 
   const keyInputs: [string, string, DataSourceInfo | undefined][] = [
     ['Population', Math.round(inputs.health.population).toLocaleString('en-US'), sources.population],
     ['GDP per person', money(inputs.macro.gdpPerCapita), sources.gdpPerCapita],
     ['Exchange rate', `${formatNumber(inputs.macro.exchangeRate)} ${inputs.macro.currencyCode} per US$`, sources.exchangeRate],
     ['Hourly wage', `US$${inputs.macro.hourlyWage.toFixed(2)}`, sources.hourlyWage],
-    ['Diarrhoea caused by inadequate sanitation', pct(inputs.health.attributionToSanitation), sources.attributionToSanitation],
-    ['Diarrhoea deaths from sanitation', Math.round(outputs.attributableDeaths).toLocaleString('en-US'), sources.diarrheaDeathsUnder5],
+    ['Diarrhoea caused by unsafe sanitation (WHO)', pct(inputs.health.attributionToSanitation), sources.attributionToSanitation],
+    ...(sm ? [] : [['Share of that basic sanitation removes', pct(inputs.health.basicShareOfSanitationBurden), sources.basicShareOfSanitationBurden] as [string, string, DataSourceInfo | undefined]]),
+    [`Deaths ${levelShort} sanitation would prevent`, Math.round(outputs.attributableDeaths).toLocaleString('en-US'), sources.diarrheaDeathsUnder5],
     ['Outpatient case / admission', `US$${inputs.health.costOutpatient.toFixed(2)} / US$${inputs.health.costInpatient.toFixed(2)}`, sources.costOutpatient],
     ['Open defecation (urban / rural)', `${pct(inputs.access.openDefecationUrban)} / ${pct(inputs.access.openDefecationRural)}`, sources.openDefecationRural],
     ['Cholera cases a year', Math.round(inputs.other.choleraCasesPerYear).toLocaleString('en-US'), sources.choleraCasesPerYear],
@@ -204,8 +209,9 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
 
           <Text style={s.lead}>
             Poor sanitation is estimated to cost {countryName} about <Text style={{ fontFamily: BOLD }}>{money(outputs.totalCostUSD)} a year</Text>, equal to{' '}
-            <Text style={{ fontFamily: BOLD }}>{formatNumber(outputs.percentGDP)}% of GDP</Text>. The largest losses come from {listJoin(top)}.
-            {' '}Giving everyone at least basic sanitation would cost about {money(bc.upfrontUSD)} upfront and return about US${bc.ratio.toFixed(1)} for every dollar spent.
+            <Text style={{ fontFamily: BOLD }}>{formatNumber(outputs.percentGDP)}% of GDP</Text>, compared with everyone having {level} sanitation. The largest losses come from {listJoin(top)}.
+            {' '}Giving everyone {level} sanitation would cost about {money(bc.upfrontUSD)} upfront and return about US${bc.ratio.toFixed(1)} for every dollar spent.
+            {' '}Measured against {sm ? 'at least basic' : 'safely managed'} sanitation instead, the loss would be {money(other.totalCostUSD)} a year.
           </Text>
 
           <View style={s.section} wrap={false}>
@@ -238,7 +244,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
           </View>
 
           <View style={s.section} wrap={false}>
-            <Text style={s.h2}>Benefit-cost of basic sanitation for everyone</Text>
+            <Text style={s.h2}>Benefit-cost of {levelShort} sanitation for everyone</Text>
             <View style={[s.statsRow, { marginBottom: 10 }]}>
               <View style={s.stat}>
                 <Text style={s.statLabel}>Return per dollar</Text>
@@ -249,7 +255,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
               <View style={[s.stat, { flex: 1.3 }]}>
                 <Text style={s.statLabel}>Upfront investment</Text>
                 <Text style={[s.statValue, { fontSize: 16 }]}>{money(bc.upfrontUSD)}</Text>
-                <Text style={s.statSub}>{formatNumber((bc.peopleUrban + bc.peopleRural) / 1e6)} million people to reach</Text>
+                <Text style={s.statSub}>{formatNumber((sm ? bc.safeManagementPeopleUrban + bc.safeManagementPeopleRural : bc.peopleUrban + bc.peopleRural) / 1e6)} million people to reach</Text>
               </View>
               <View style={s.statGap} />
               <View style={s.stat}>
@@ -259,7 +265,9 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
               </View>
             </View>
             <Text style={s.small}>
-              Yearly cost {money(bc.annualCostUSD)}: building cost spread over the toilets' life at the {pct(inputs.macro.discountRate)} discount rate, plus upkeep. Cost per person: US${formatNumber(inputs.investment.capitalCostUrban)} urban and US${formatNumber(inputs.investment.capitalCostRural)} rural, {formatNumber(inputs.investment.lifespanUrban)}/{formatNumber(inputs.investment.lifespanRural)}-year life, extra programme delivery {pct(inputs.investment.programmeShare)}, upkeep {pct(inputs.investment.upkeepShare)} a year. Defaults are World Bank country estimates (Hutton &amp; Varughese 2016) for a mix of septic tanks and pit latrines, including promotion and supervision. People with an unimproved latrine ({pct(inputs.investment.upgradeShareRural)} of those without basic in rural areas, JMP) are costed for a slab upgrade (US${inputs.investment.upgradeCostPerPerson.toFixed(2)} per person; Peletz et al. 2017). Assumes everyone is reached and all losses in the total ({money(bc.annualBenefitUSD)} a year) are avoided.
+              Yearly cost {money(bc.annualCostUSD)}: building cost spread over the toilets' life at the {pct(inputs.macro.discountRate)} discount rate, plus upkeep. Cost per person: US${formatNumber(inputs.investment.capitalCostUrban)} urban and US${formatNumber(inputs.investment.capitalCostRural)} rural, {formatNumber(inputs.investment.lifespanUrban)}/{formatNumber(inputs.investment.lifespanRural)}-year life, extra programme delivery {pct(inputs.investment.programmeShare)}, upkeep {pct(inputs.investment.upkeepShare)} a year. Defaults are World Bank country estimates (Hutton &amp; Varughese 2016) for a mix of septic tanks and pit latrines, including promotion and supervision. People with an unimproved latrine ({pct(inputs.investment.upgradeShareRural)} of those without basic in rural areas, JMP) are costed for a slab upgrade (US${inputs.investment.upgradeCostPerPerson.toFixed(2)} per person; Peletz et al. 2017).
+              {sm ? ` Safe emptying and treatment or a sewer for everyone without safely managed sanitation (JMP): US$${formatNumber(inputs.investment.safeManagementCostUrban)} per person urban and US$${formatNumber(inputs.investment.safeManagementCostRural)} rural, ${formatNumber(inputs.investment.safeManagementLifespan)}-year life, ${money(bc.safeManagementUpfrontUSD)} upfront; running costs of emptying and treatment are not included, so the return is overstated.` : ''}
+              {' '}Assumes everyone is reached and all losses in the total ({money(bc.annualBenefitUSD)} a year) are avoided.
             </Text>
           </View>
 
@@ -330,11 +338,15 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             <Text style={s.h2}>Method and caveats</Text>
             <Text style={s.para}>
               These losses recur every year, so comparing them with the cost of extending and maintaining sanitation services frames investment as a growth and fiscal decision.
-              The losses are measured against everyone having at least basic sanitation. Bottom-up cost-of-illness and human-capital approach, modelled on the World Bank Water and Sanitation Program economic studies.
-              Health figures are WHO's country estimates for inadequate sanitation (2019; WHO 2023), treatment costs are WHO-CHOICE unit costs, and other inputs come from World Bank Open Data, published studies or stated assumptions, all of which can be changed in the tool.
+              The losses are measured against everyone having {level} sanitation. Bottom-up cost-of-illness and human-capital approach, modelled on the World Bank Water and Sanitation Program economic studies.
+              Health figures are WHO's 2026 country estimates of diarrhoea from unsafe sanitation, which WHO measures against basic sanitation connected to a sewer.
+              {sm
+                ? ' WHO does not estimate a separate effect for safely managed sanitation, so its full sanitation burden is used.'
+                : ` Only the part that basic sanitation alone would remove (${pct(inputs.health.basicShareOfSanitationBurden)}, from WHO's coverage figures and relative risks) is counted; the health effect of basic sanitation without a sewer is uncertain.`}
+              {' '}Treatment costs are WHO-CHOICE unit costs, and other inputs come from World Bank Open Data, published studies or stated assumptions, all of which can be changed in the tool.
             </Text>
             <Text style={s.small}>
-              Earlier World Bank studies reported larger losses (for example about 6.4% of GDP for India in 2006 and about 2% for four South-East Asian countries) mainly because they attributed most diarrhoea (88%) to water, sanitation and hygiene combined, and counted water-related costs. This tool counts sanitation only, using WHO's 2019 country estimates.
+              Earlier World Bank studies reported larger losses (for example about 6.4% of GDP for India in 2006 and about 2% for four South-East Asian countries) mainly because they attributed most diarrhoea (88%) to water, sanitation and hygiene combined, and counted water-related costs. This tool counts sanitation only, using WHO's 2026 country estimates.
               It is an indicative estimate for advocacy and planning, not an official statistic. The CSV export lists every input with its source, data year and notes.
             </Text>
           </View>

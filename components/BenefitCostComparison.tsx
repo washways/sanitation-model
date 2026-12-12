@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { CountryComparisonResult } from '../types';
+import { Benchmark, CountryComparisonResult } from '../types';
 import { formatCurrency } from '../utils/calculations';
 
 type Basis = 'core' | 'wider';
@@ -9,23 +9,27 @@ const TEAL = '#0B6E80';
 const INK_MUTED = '#64748b';
 const GRID = '#e2e8f0';
 
-/** Benefit-cost ratio of basic sanitation for everyone, one bar per country, ranked. */
-export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[] }> = ({ results }) => {
+/** Benefit-cost ratio of reaching the benchmark for everyone, one bar per country, ranked. */
+export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[]; benchmark: Benchmark }> = ({ results, benchmark }) => {
   const [basis, setBasis] = useState<Basis>('core');
   const [showTable, setShowTable] = useState(false);
+  const level = benchmark === 'basic' ? 'basic' : 'safely managed';
 
   const data = useMemo(
     () => results
-      .map((r) => ({
-        name: r.name,
-        ratio: basis === 'core' ? r.bcr : r.bcrWider,
-        core: r.bcr,
-        wider: r.bcrWider,
-        cost: r.bcAnnualCostUSD,
-        benefit: r.bcAnnualBenefitUSD,
-      }))
+      .map((r) => {
+        const b = r.byBenchmark[benchmark];
+        return {
+          name: r.name,
+          ratio: basis === 'core' ? b.bcr : b.bcrWider,
+          core: b.bcr,
+          wider: b.bcrWider,
+          cost: b.annualCostUSD,
+          benefit: b.annualBenefitUSD,
+        };
+      })
       .sort((a, b) => b.ratio - a.ratio),
-    [results, basis]
+    [results, basis, benchmark]
   );
   const above = data.filter((d) => d.ratio >= 1).length;
   const sorted = [...data.map((d) => d.ratio)].sort((a, b) => a - b);
@@ -44,9 +48,11 @@ export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[
     <div className="bg-white p-6 rounded-xl border border-line">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-2">
         <div>
-          <h3 className="font-bold text-slate-700">Benefit-cost ratio of basic sanitation for everyone</h3>
+          <h3 className="font-bold text-slate-700">Benefit-cost ratio of {level} sanitation for everyone</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-            Yearly losses avoided ÷ yearly cost of reaching everyone without at least basic sanitation (World Bank unit costs, Hutton &amp; Varughese 2016).
+            {benchmark === 'basic'
+              ? 'Yearly losses avoided ÷ yearly cost of reaching everyone without at least basic sanitation (World Bank unit costs, Hutton & Varughese 2016).'
+              : 'Yearly losses avoided ÷ yearly cost of a latrine for everyone without basic sanitation plus safe emptying and treatment or a sewer for everyone without safely managed sanitation (Hutton & Varughese 2016; no operating costs for emptying or treatment, so costs are understated).'}{' '}
             Above 1, the benefits exceed the costs. {above} of {data.length} countries are above 1; median {median.toFixed(1)}.
           </p>
         </div>
