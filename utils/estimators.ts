@@ -7,6 +7,7 @@ import EVIDENCE from '../data/countryEvidence.json';
 import SANITATION_UNIT_COSTS from '../data/sanitationUnitCosts.json';
 import SANITATION_LADDER from '../data/sanitationLadder.json';
 import WHO_BURDEN from '../data/whoBurden.json';
+import { AGE_AT_DEATH_UNDER5 } from './calculations';
 
 type RawFieldKey = keyof CountryApiData['fields'];
 
@@ -38,6 +39,10 @@ export const DEFAULT_DISCOUNT_RATE = 0.05;
 // Extra time per person per day for open defecation vs a home latrine: about 10 minutes
 // (Hickling & Hutton 2014, 2.5 days/year; Radin et al. 2020, 4–12 min per visit).
 export const OD_HOURS_PER_DAY = 10 / 60;
+// Walking to and queuing at a shared toilet: assumed half the open-defecation time (not well measured).
+export const SHARED_HOURS_PER_DAY = 5 / 60;
+// Value of a DALY: 1 × GDP per person, the middle of 0.5× (Woods et al. 2016) to 3× (WHO CMH 2001).
+export const DALY_VALUE_MULTIPLE = 1;
 // WHO's standard life table for years of life lost has a life expectancy at birth of about 92.
 const STANDARD_LIFE_EXPECTANCY = 92;
 // Drugs and supplies, not included in WHO-CHOICE unit costs (approximate).
@@ -438,6 +443,7 @@ export const estimateInputs = (
   let attribution = SANITATION_DIARRHOEA_PAF;
   let ageAtDeathOver5 = 45;
   let basicShare = 0;
+  let diarrheaDalys = 0;
   const burden = whoBurdenFor(isoCode, analysisYear);
   const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
   const pct0 = (x: number) => `${Math.round(x * 100)}%`;
@@ -459,6 +465,11 @@ export const estimateInputs = (
 
     const sanDeaths = (w.sanitationDeaths?.[0] ?? w.diarrhoeaDeaths[0] * paf) * scale;
     const scaleNote = Math.abs(scale - 1) > 0.005 ? ` WHO's counts are scaled to the World Bank population for ${analysisYear} (× ${scale.toFixed(3)}).` : '';
+    if (w.sanitationDalys && paf > 0) {
+      // WHO applies one attributable fraction to all ages, so all diarrhoea DALYs = sanitation DALYs ÷ PAF.
+      diarrheaDalys = Math.round((w.sanitationDalys[0] / paf) * scale);
+      sources.diarrheaDalys = src(`All diarrhoea DALYs (healthy years of life lost to death and illness) in ${whoYear}: ${fmt(diarrheaDalys)}, of which WHO attributes ${fmt(w.sanitationDalys[0] * scale)} to unsafe sanitation (95% interval ${fmt(w.sanitationDalys[1] * scale)}–${fmt(w.sanitationDalys[2] * scale)}). Worked out as sanitation DALYs ÷ the attributable fraction. Used when deaths are valued per DALY.${scaleNote}`);
+    }
     const deathsNote = `All diarrhoea deaths in ${whoYear}, WHO Global Health Estimates as used in WHO's 2026 WASH burden report: ${fmt(allDeaths)} (95% interval ${fmt(w.diarrhoeaDeaths[1] * scale)}–${fmt(w.diarrhoeaDeaths[2] * scale)}). WHO attributes ${fmt(sanDeaths)} of them to unsafe sanitation. The model applies the sanitation share for the chosen benchmark.${scaleNote}`;
     sources.diarrheaDeathsUnder5 = src(`${deathsNote} Under 5: ${fmt(u5Deaths)}.`);
     sources.diarrheaDeathsOver5 = src(`${deathsNote} Aged 5 and over: ${fmt(allDeaths - u5Deaths)}.`);
@@ -541,6 +552,15 @@ export const estimateInputs = (
   }
   if (!sources.ageAtDeathOver5) {
     sources.ageAtDeathOver5 = assumptionSource('Model assumption', 'Average age at death for diarrhoea deaths aged 5+ set to 45. No WHO DALY data for this country.');
+  }
+  if (!sources.diarrheaDalys) {
+    // No WHO DALYs: years of life lost only (no illness), with WHO's standard life expectancy of about 92.
+    diarrheaDalys = Math.round(
+      diarrheaDeathsUnder5 * (STANDARD_LIFE_EXPECTANCY - AGE_AT_DEATH_UNDER5) +
+      diarrheaDeathsOver5 * Math.max(0, STANDARD_LIFE_EXPECTANCY - ageAtDeathOver5)
+    );
+    sources.diarrheaDalys = estimateSource('Estimated from deaths',
+      `No WHO DALY estimate for this country, so years of life lost are estimated from deaths: under-5 deaths × ${STANDARD_LIFE_EXPECTANCY - AGE_AT_DEATH_UNDER5} years and deaths aged 5+ × (${STANDARD_LIFE_EXPECTANCY} − average age at death). Illness is left out, so this is low.`);
   }
 
   // --- Health: incidence ---
@@ -628,6 +648,27 @@ export const estimateInputs = (
   sources.openDefecationUrban = has(odUrbanField?.value) ? withTone(odUrbanField!.source) : estimateSource('National rate', odFallbackNote);
   sources.openDefecationRural = has(odRuralField?.value) ? withTone(odRuralField!.source) : estimateSource('National rate', odFallbackNote);
 
+  // People sharing an improved toilet with other households (JMP "limited"): time walking and queuing.
+  const accessLadder = latestLadder(isoCode, analysisYear);
+  const sharedShare = (area: 'u' | 'r', label: string): number => {
+    const a = accessLadder?.data[area];
+    const key = area === 'u' ? 'sharedUrban' : 'sharedRural';
+    if (a && has(a.limited)) {
+      sources[key] = {
+        label: `JMP ${accessLadder!.year}`, kind: 'derived', sourceName: 'WHO/UNICEF JMP', tone: 'success', link: 'https://washdata.org/data/household',
+        requestedYear: analysisYear, actualYear: accessLadder!.year,
+        notes: `${a.limited.toFixed(1)}% of the ${label} population use an improved toilet shared with other households ("limited" service). They lose time walking to it and queuing, and lose privacy and safety, especially at night.`,
+      };
+      return a.limited / 100;
+    }
+    sources[key] = estimateSource('No JMP data', 'No JMP estimate of shared toilets, so 0% is used.');
+    return 0;
+  };
+  const sharedUrban = sharedShare('u', 'urban');
+  const sharedRural = sharedShare('r', 'rural');
+  sources.dailyTimeForShared = assumptionSource('Model assumption',
+    'About 5 minutes a day per person aged 5+ walking to and queuing at a shared toilet, half the time assumed for open defecation (10 minutes). Queuing at shared toilets is not well measured; set 0 to leave it out. Range 0–10 minutes.');
+
   // --- People without at least basic sanitation, urban and rural (carbon and benefit-cost) ---
   const nationalNoBasic = sanitationField?.value ? 1 - sanitationField.value / 100 : 0.6;
   const withoutBasicUrban = has(basicUrbanField?.value) ? 1 - basicUrbanField!.value! / 100 : nationalNoBasic;
@@ -706,6 +747,7 @@ export const estimateInputs = (
       workingDaysPerYear: 260,
       mortalityMethod: 'humanCapital',
       benchmark: 'basic',
+      dalyValueMultiple: DALY_VALUE_MULTIPLE,
       usGdpPerCapita,
       vslIncomeElasticity: 1.5,
     },
@@ -717,6 +759,7 @@ export const estimateInputs = (
       diarrheaIncidenceOver5: round(incidenceO5, 2),
       diarrheaDeathsUnder5,
       diarrheaDeathsOver5,
+      diarrheaDalys,
       attributionToSanitation: attribution,
       basicShareOfSanitationBurden: round(basicShare),
       ageAtDeathOver5,
@@ -737,6 +780,9 @@ export const estimateInputs = (
       openDefecationRural: round(odRural, 4),
       dailyTimeForODUrban: OD_HOURS_PER_DAY,
       dailyTimeForODRural: OD_HOURS_PER_DAY,
+      sharedUrban: round(sharedUrban, 4),
+      sharedRural: round(sharedRural, 4),
+      dailyTimeForShared: SHARED_HOURS_PER_DAY,
       valueOfTimeAdult: 0.5,
       valueOfTimeChild: 0.25,
     },
@@ -813,8 +859,10 @@ export const estimateInputs = (
     kind: 'user',
     sourceName: 'Analyst input',
     tone: 'neutral',
-    notes: 'Human capital (default): lost output over the remaining working life, by age at death. Value of statistical life: what people are willing to pay to reduce the risk of death (Robinson et al. 2019); usually higher. Both are shown in the results.',
+    notes: 'Human capital (default): lost output over the remaining working life, by age at death. Value of statistical life: what people are willing to pay to reduce the risk of death (Robinson et al. 2019). Healthy years (DALYs): every year of healthy life lost to death or illness, valued at a multiple of GDP per person, as in health cost-effectiveness studies; it also counts illness, so it is usually the highest. All three are shown in the results.',
   };
+  sources.dalyValueMultiple = assumptionSource('Model assumption',
+    'One healthy year of life (DALY) valued at 1 × GDP per person, used only when deaths are valued per DALY. Range 0.5–3: cost-effectiveness thresholds for low-income countries are often below 1 × GDP per person (Woods et al. 2016); the WHO Commission on Macroeconomics and Health (2001) used 1–3 ×. DALYs include illness, which overlaps a little with days lost to illness (the model counts both).');
   sources.emissionFactor = assumptionSource('IPCC/SCARE reference', '35 kg CO2e per person per year (IPCC method, pit latrines). Very uncertain: Cheng et al. (2022) estimate non-sewered sanitation emits 377 Mt CO2e a year (range 22–1,003), about 4.7% of human methane emissions.');
   sources.socialCostOfCarbon = assumptionSource('Conservative estimate', 'US$100 per tonne CO2e. Recent central estimates are higher (about US$185–190 per tonne: Rennert et al., Nature 2022; US EPA 2023).');
 

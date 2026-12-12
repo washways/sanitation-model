@@ -1,5 +1,11 @@
 
-export type MortalityMethod = 'humanCapital' | 'vsl';
+/**
+ * How health losses from deaths are valued in the total.
+ * - 'humanCapital': lost output over the remaining working life, by age at death.
+ * - 'vsl': value of a statistical life (Robinson et al. 2019).
+ * - 'daly': every healthy year of life lost (WHO DALYs: deaths and illness) valued at a multiple of GDP per person.
+ */
+export type MortalityMethod = 'humanCapital' | 'vsl' | 'daly';
 /**
  * The service level the losses are measured against.
  * - 'basic': everyone has at least basic sanitation (SDG 6.2 basic). Health losses are the part of WHO's sanitation
@@ -82,7 +88,8 @@ export interface MacroInputs {
   discountRate: number; // Percentage (0.0 - 1.0)
   hourlyWage: number; // USD
   workingDaysPerYear: number;
-  mortalityMethod: MortalityMethod; // 'humanCapital' (headline) or 'vsl'
+  mortalityMethod: MortalityMethod; // 'humanCapital' (headline), 'vsl' or 'daly'
+  dalyValueMultiple: number; // value of one DALY as a multiple of GDP per person (DALY method)
   benchmark: Benchmark; // service level the losses (and the benefit-cost) are measured against
   usGdpPerCapita: number; // USD, for the VSL income transfer
   vslIncomeElasticity: number; // Robinson et al. 2019 reference case: 1.5
@@ -96,6 +103,7 @@ export interface HealthInputs {
   diarrheaIncidenceOver5: number;
   diarrheaDeathsUnder5: number; // ALL diarrhoea deaths (not yet attributed)
   diarrheaDeathsOver5: number;
+  diarrheaDalys: number; // ALL diarrhoea DALYs a year (deaths and illness, not yet attributed)
   attributionToSanitation: number; // 0.0 - 1.0 share of diarrhoea caused by unsafe sanitation (WHO, against sewered basic)
   basicShareOfSanitationBurden: number; // 0.0 - 1.0 of that burden removed by bringing everyone up to basic (used when benchmark = 'basic')
   ageAtDeathOver5: number; // average age of diarrhoea deaths aged 5+, years
@@ -118,6 +126,9 @@ export interface AccessTimeInputs {
   openDefecationRural: number; // 0.0 - 1.0
   dailyTimeForODUrban: number; // Hours per person per day
   dailyTimeForODRural: number; // Hours per person per day
+  sharedUrban: number; // 0.0 - 1.0 using an improved toilet shared with other households (JMP "limited")
+  sharedRural: number;
+  dailyTimeForShared: number; // Hours per person per day (walking and queuing), urban and rural
   valueOfTimeAdult: number; // share of the wage, people aged 15+
   valueOfTimeChild: number; // share of the wage, children aged 5-14
 }
@@ -158,6 +169,8 @@ export type UncertaintyKey =
   | 'hourlyWage'
   | 'ageAtDeathOver5'
   | 'dailyTimeForOD'
+  | 'dailyTimeForShared'
+  | 'dalyValueMultiple'
   | 'choleraCasesPerYear'
   | 'attributionStunting'
   | 'tourismLossPercentage'
@@ -228,7 +241,10 @@ export interface ModelOutputs {
   // Deaths valued both ways, whichever method is selected for the total.
   mortalityHumanCapitalUSD: number;
   mortalityVslUSD: number;
+  mortalityDalyUSD: number;
+  mortalityMethod: MortalityMethod; // the valuation in the total (sets the label of the mortality line)
   vslPerDeathUSD: number;
+  attributableDalys: number;
   attributableDeaths: number;
   attributableCases: number;
   sanitationShare: number; // share of diarrhoea counted as avoidable at the benchmark (attribution × basic share, or attribution)

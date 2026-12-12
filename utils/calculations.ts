@@ -84,7 +84,12 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
     deathsOver5 * humanCapitalPerDeath(macro.gdpPerCapita, macro.discountRate, health.ageAtDeathOver5);
   const vslPerDeathUSD = valueOfStatisticalLife(macro.gdpPerCapita, macro.usGdpPerCapita, macro.vslIncomeElasticity);
   const mortalityVslUSD = attributableDeaths * vslPerDeathUSD;
-  const mortalityCostUSD = macro.mortalityMethod === 'vsl' ? mortalityVslUSD : mortalityHumanCapitalUSD;
+  // DALY method: healthy years lost to death and illness, each valued at a multiple of GDP per person.
+  const attributableDalys = health.diarrheaDalys * share;
+  const mortalityDalyUSD = attributableDalys * macro.dalyValueMultiple * macro.gdpPerCapita;
+  const mortalityCostUSD = macro.mortalityMethod === 'vsl'
+    ? mortalityVslUSD
+    : macro.mortalityMethod === 'daly' ? mortalityDalyUSD : mortalityHumanCapitalUSD;
 
   // --- 4. Stunting (extended) ---
   const annualCohort = populationUnder5 / 5;
@@ -92,7 +97,7 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
   const nutritionCostUSD = attributableStunted *
     stuntingLossPerChild(dailyWage * macro.workingDaysPerYear, nutrition.wageLossPercent, macro.discountRate, nutrition.realWageGrowth);
 
-  // --- 5. Access time: people aged 5+ who defecate in the open, urban and rural separately ---
+  // --- 5. Access time: people aged 5+ who defecate in the open or share a toilet, urban and rural separately ---
   // Adults 15+ valued at valueOfTimeAdult of the wage, children 5-14 at valueOfTimeChild, under-5s not counted.
   const share5plus = Math.max(1e-9, 1 - health.under5Share);
   const childShareOf5plus = Math.min(1, health.children5to14Share / share5plus);
@@ -102,7 +107,8 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
   const ruralPeople5plus = health.population * share5plus * (1 - access.urbanShare);
   const hoursPerYear =
     urbanPeople5plus * access.openDefecationUrban * access.dailyTimeForODUrban * 365 +
-    ruralPeople5plus * access.openDefecationRural * access.dailyTimeForODRural * 365;
+    ruralPeople5plus * access.openDefecationRural * access.dailyTimeForODRural * 365 +
+    (urbanPeople5plus * access.sharedUrban + ruralPeople5plus * access.sharedRural) * access.dailyTimeForShared * 365;
   const accessTimeCostUSD = hoursPerYear * valuePerHour;
 
   // --- 6. Carbon (extended): people without at least basic sanitation ---
@@ -163,7 +169,10 @@ export const calculateModelOutputs = (inputs: ModelInputs): ModelOutputs => {
     currencyCode: macro.currencyCode,
     mortalityHumanCapitalUSD,
     mortalityVslUSD,
+    mortalityDalyUSD,
+    mortalityMethod: macro.mortalityMethod,
     vslPerDeathUSD,
+    attributableDalys,
     attributableDeaths,
     attributableCases,
     sanitationShare: share,

@@ -80,6 +80,7 @@ WHO's data service sends no CORS headers, so the browser cannot load it; the fig
 | **Age at death, 5 and over** | **From WHO DALYs per death** (2023): about 92 − DALYs per death (Malawi 51, Bangladesh 67) | WHO's standard life table has life expectancy at birth of about 92. DALYs include some illness, so the age is slightly understated. Where this gives an age under 15 (Afghanistan, Sudan, Yemen: few deaths over 5, so illness dominates), 45 is used. Deaths after 64 lose no working years | Reasonable |
 | Discount rate | 5% | Haacker, Hallett & Atun 2020: at least 5% for low- and lower-middle-income countries. Range 3–7% | Strong |
 | **Value of statistical life (shown alongside)** | max(20 × GDP per person, 160 × US GDP per person × (GDP ratio)^1.5) | Robinson, Hammitt & O'Keeffe 2019 reference case. For most LDCs the 20× floor applies (Malawi US$12,700 per death), so VSL is only about 1.7× the human capital value. With elasticity 1.0 it would be 160× income | Strong (as a convention) |
+| **Healthy years lost (DALYs, optional, v2.1.0)** | Attributable diarrhoea DALYs × 1 × GDP per person (range 0.5–3) | All diarrhoea DALYs = WHO 2026 sanitation DALYs ÷ sanitation PAF (WHO applies one PAF to all ages), scaled to World Bank population; the benchmark's sanitation share is then applied like deaths. 1 × GDP per person is the middle of the range used in health cost-effectiveness: Woods et al. 2016 suggest thresholds below 1× for low-income countries, the WHO Commission on Macroeconomics and Health (2001) used 1–3×. Counts illness as well as deaths, so it overlaps a little with days lost to illness. Where WHO has no DALYs (Tuvalu), years of life lost are estimated from deaths. Malawi at basic: 60,000 DALYs, US$38m (human capital US$6.6m, VSL US$13m) | Reasonable (a convention, not a market value) |
 | Funeral cost | 20% of GDP per person per death | No direct source | Weak |
 
 ## Access time
@@ -89,7 +90,16 @@ WHO's data service sends no CORS headers, so the browser cannot load it; the fig
 | Extra time per person | 10 minutes/day, urban and rural (editable separately) | WSP sector experts: 2.5 days a year, about 10 minutes a day (Hickling & Hutton 2014). Radin et al. 2020: 8 minutes saved per visit (4–12) | Reasonable |
 | **Value of time** | **Adults 15+ 50% of the wage, children 5–14 25%** | Radin et al. 2020 (ranges 25–75% and 0–50%). Was 30% for everyone | Reasonable |
 | Wage proxy | GDP per person ÷ 2,080 hours × 0.8 | Proxy | Reasonable |
-| Not included | Queueing at shared toilets; safety and dignity, especially for women and girls | No reliable time data; dignity cannot be fairly given a money value | — |
+| **Shared toilets (v2.1.0)** | People aged 5+ using a toilet shared with other households (JMP "limited", urban and rural, `data/sanitationLadder.json`) lose 5 minutes/day (range 0–10) | Walking and queuing at shared toilets are not well measured; half the open-defecation time is assumed. Malawi: 39% urban and 24% rural share, about US$15m a year | Weak |
+| Not included | Safety and dignity, especially for women and girls | Cannot be fairly given a money value; shown as counts in "Beyond the money" | — |
+
+## Not priced: "Beyond the money" (v2.1.0)
+Shown in the app and the PDF as counts, not in the total: women and girls without a private, decent toilet (half of everyone without basic sanitation; no sex split in the data), children 5–14 without basic sanitation at home, people sharing a toilet, people defecating in the open, people without safely managed sanitation, and basic coverage. Reasons for not pricing:
+- **Dignity, privacy and safety**: no credible money value.
+- **Girls' schooling**: the evidence is for school toilets (Adukia 2017, separate latrines raised adolescent girls' enrolment in India), not household toilets.
+- **Community-wide protection**: health benefits appear larger at high community coverage; the WHO relative risks are household-level, so this is probably understated.
+- **Environment**: the main harm in these countries, disease, is already counted; treatment and fisheries losses lack country data.
+- **Worms and undernutrition**: WHO attributes them to WASH combined, not to sanitation alone; about 4% of WASH DALYs worldwide (2023).
 
 ## Cholera and funerals
 | Assumption | Default | Evidence | Rating |

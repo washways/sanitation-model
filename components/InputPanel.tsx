@@ -267,7 +267,8 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
                     value={inputs.macro.mortalityMethod}
                     options={[
                         {label: 'Human Capital Approach (Lost GDP)', value: 'humanCapital'},
-                        {label: 'Value of Statistical Life (VSL)', value: 'vsl'}
+                        {label: 'Value of Statistical Life (VSL)', value: 'vsl'},
+                        {label: 'Healthy Years Lost (DALYs × GDP)', value: 'daly'}
                     ]}
                     onChange={(v) => updateMacro('mortalityMethod', v)}
                     source={sources['mortalityMethod']}
@@ -303,8 +304,20 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
                     />
                 </div>
             </div>
+            <div className="mt-4 border border-line rounded p-3">
+                <h4 className="text-xs font-bold text-slate-500 uppercase">Used only for healthy years lost (DALYs)</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-3">
+                    <NumberField
+                        label="Value of One DALY (× GDP per Person)"
+                        value={inputs.macro.dalyValueMultiple}
+                        onChange={(v) => updateMacro('dalyValueMultiple', v)}
+                        step={0.1}
+                        source={sources['dalyValueMultiple']}
+                    />
+                </div>
+            </div>
             <div className="mt-3 bg-slate-50 text-slate-600 text-xs p-3 rounded border border-slate-200">
-                <strong>Human capital</strong> (default) values each death at the output lost over the rest of the person's working life (ages 15–64), discounted, so it depends on age at death. <strong>Value of statistical life</strong> is what people would pay to reduce their risk of dying (Robinson et al. 2019). The results show both.
+                <strong>Human capital</strong> (default) values each death at the output lost over the rest of the person's working life (ages 15–64), discounted, so it depends on age at death. <strong>Value of statistical life</strong> is what people would pay to reduce their risk of dying (Robinson et al. 2019). <strong>Healthy years lost</strong> values every year of healthy life lost to death or illness (WHO DALYs) at a multiple of GDP per person, as health cost-effectiveness studies do; it also counts illness. The results show all three.
             </div>
         </div>
       </InputGroup>
@@ -346,18 +359,24 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
             <NumberField label="Average Age at Death" value={inputs.health.ageAtDeathOver5} onChange={(v) => updateHealth('ageAtDeathOver5', v)} unit="yrs" source={sources['ageAtDeathOver5']} />
         </div>
 
+        <NumberField label="All Diarrhoea DALYs / Year" value={inputs.health.diarrheaDalys} onChange={(v) => updateHealth('diarrheaDalys', v)} source={sources['diarrheaDalys']} />
+
         <NumberField label="Treatment Seeking Rate" value={inputs.health.treatmentSeekingRate * 100} onChange={(v) => updateHealth('treatmentSeekingRate', v/100)} unit="%" source={sources['treatmentSeekingRate']} />
         <NumberField label="Outpatient Case (USD)" value={inputs.health.costOutpatient} onChange={(v) => updateHealth('costOutpatient', v)} step={0.1} unit="$" source={sources['costOutpatient']} />
         <NumberField label="Hospital Admission (USD)" value={inputs.health.costInpatient} onChange={(v) => updateHealth('costInpatient', v)} step={0.1} unit="$" source={sources['costInpatient']} />
       </InputGroup>
 
-      <InputGroup title="3. Access Time (Open Defecation)" isOpen={openSection === 'access'} onToggle={() => toggle('access')}>
+      <InputGroup title="3. Access Time (Open Defecation, Shared Toilets)" isOpen={openSection === 'access'} onToggle={() => toggle('access')}>
         <NumberField label="Urban Population" value={inputs.access.urbanShare * 100} onChange={(v) => updateAccess('urbanShare', v / 100)} step={0.1} unit="%" source={sources['urbanShare']} />
         <div />
         <NumberField label="Open Defecation, Urban" value={inputs.access.openDefecationUrban * 100} onChange={(v) => updateAccess('openDefecationUrban', v / 100)} step={0.1} unit="%" source={sources['openDefecationUrban']} />
         <NumberField label="Open Defecation, Rural" value={inputs.access.openDefecationRural * 100} onChange={(v) => updateAccess('openDefecationRural', v / 100)} step={0.1} unit="%" source={sources['openDefecationRural']} />
         <NumberField label="Extra Minutes / Day, Urban" value={minutes(inputs.access.dailyTimeForODUrban)} onChange={(v) => updateAccess('dailyTimeForODUrban', v / 60)} step={1} unit="min" source={sources['dailyTimeForODUrban']} />
         <NumberField label="Extra Minutes / Day, Rural" value={minutes(inputs.access.dailyTimeForODRural)} onChange={(v) => updateAccess('dailyTimeForODRural', v / 60)} step={1} unit="min" source={sources['dailyTimeForODRural']} />
+        <NumberField label="Sharing a Toilet, Urban" value={inputs.access.sharedUrban * 100} onChange={(v) => updateAccess('sharedUrban', v / 100)} step={0.1} unit="%" source={sources['sharedUrban']} />
+        <NumberField label="Sharing a Toilet, Rural" value={inputs.access.sharedRural * 100} onChange={(v) => updateAccess('sharedRural', v / 100)} step={0.1} unit="%" source={sources['sharedRural']} />
+        <NumberField label="Extra Minutes / Day, Shared Toilet" value={minutes(inputs.access.dailyTimeForShared)} onChange={(v) => updateAccess('dailyTimeForShared', v / 60)} step={1} unit="min" source={sources['dailyTimeForShared']} />
+        <div />
         <NumberField label="Value of Time, Adults 15+" value={inputs.access.valueOfTimeAdult * 100} onChange={(v) => updateAccess('valueOfTimeAdult', v / 100)} unit="% wage" source={sources['valueOfTimeAdult']} />
         <NumberField label="Value of Time, Children 5–14" value={inputs.access.valueOfTimeChild * 100} onChange={(v) => updateAccess('valueOfTimeChild', v / 100)} unit="% wage" source={sources['valueOfTimeChild']} />
       </InputGroup>

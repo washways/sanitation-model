@@ -27,9 +27,9 @@ export const CostChart: React.FC<CostChartProps> = ({ outputs }) => {
   const rawData: ChartDataPoint[] = [
     { name: 'Health Care', value: outputs.costsUSD.healthCare, color: COLOR_PALETTE.healthCare },
     { name: 'Days Lost to Illness', value: outputs.costsUSD.productivity, color: COLOR_PALETTE.productivity },
-    { name: 'Premature Deaths', value: outputs.costsUSD.mortality, color: COLOR_PALETTE.mortality },
+    { name: outputs.mortalityMethod === 'daly' ? 'Healthy Years Lost' : 'Premature Deaths', value: outputs.costsUSD.mortality, color: COLOR_PALETTE.mortality },
     { name: 'Stunting', value: outputs.costsUSD.nutrition, color: COLOR_PALETTE.nutrition },
-    { name: 'Access Time', value: outputs.costsUSD.accessTime, color: COLOR_PALETTE.accessTime },
+    { name: 'Time Lost', value: outputs.costsUSD.accessTime, color: COLOR_PALETTE.accessTime },
     { name: 'Carbon (GHG)', value: outputs.costsUSD.carbon, color: COLOR_PALETTE.carbon },
     { name: 'Cholera & Funerals', value: outputs.costsUSD.choleraAndFunerals, color: COLOR_PALETTE.choleraAndFunerals },
     { name: 'Tourism', value: outputs.costsUSD.tourism, color: COLOR_PALETTE.tourism },

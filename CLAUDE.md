@@ -12,6 +12,7 @@ Repo: github.com/washways/sanitation-model. Work directly on `main`; keep local 
 ## Deploy
 - Site is served from the `gh-pages` branch (`npm run deploy` → `gh-pages -d dist`). Other commits to `main` are also pushed by an external "Manager" tool (SEO, analytics, social preview, licence) — always `git fetch` / rebase before pushing.
 - There is no GitHub Actions deploy workflow (one was proposed locally and discarded).
+- washways.github.io/sanitation-model now 301-redirects to washways.org/sanitation-model; use `curl -sL` when checking which bundle is live.
 
 ## Git push gotcha
 - GitHub rejects pushes containing a private email (GH007). Commit with the noreply address:
@@ -40,7 +41,9 @@ Repo: github.com/washways/sanitation-model. Work directly on `main`; keep local 
 - Benchmark (`macro.benchmark`, v2.0.0, decided by the user 2026-12-12 to add safely managed as an alternative): WHO's burden is measured against basic + sewer (RR 0.53); basic without sewer RR 0.79 (0.61–1.03), Wolf et al. 2022. 'basic' multiplies the PAF by `basicShareOfSanitationBurden` = 0.21·p_none/(R−0.53) (`basicShareOfBurden()` in estimators; reproduces WHO PAFs within 0.016); 'safelyManaged' uses the full PAF. Use `sanitationShare()` in calculations. Safely managed benefit-cost adds Hutton & Varughese table E.1 incremental costs (50% sewer + 50% FSM) for everyone without JMP safely managed (`withoutSafelyManaged*`, median SM/basic ratio fallback for 13 gaps); no FSM opex in the source. WHO-CHOICE values were extracted from WHO's 2021 PDF into `scripts/data/who-choice-2010-intl-dollars.json` (I$ 2010, converted with PA.NUS.PPP ÷ PA.NUS.FCRF for 2010; PA.NUS.PPPC.RF is archived).
 - Deaths inputs are ALL diarrhoea deaths (WHO 2026, scaled to World Bank population); `sanitationShare()` is applied to cases, deaths and cholera. Never set `attributionToSanitation` to 1.0.
 - Deaths: human capital by age at death (headline; under-5 at age 1, over-5 age ≈ 92 − WHO DALYs per death) and VSL (Robinson 2019: max(20×, 160 × US × ratio^1.5)) are both always computed; `mortalityMethod` picks the one in the total.
-- Time value: adults 50%, children 5–14 25%, under-5 0 (Radin 2020). OD time 10 min/day urban and rural; fields show minutes, store hours.
+- Healthy years lost (v2.1.0): third `mortalityMethod` 'daly' = `health.diarrheaDalys` (ALL diarrhoea DALYs = WHO sanitation DALYs ÷ PAF) × `sanitationShare()` × `macro.dalyValueMultiple` (1, range 0.5–3) × GDP per person. Human capital stays the default; all three are always computed. Use `costLabel(key, outputs)` from `utils/export.ts` for cost line labels (the mortality line is renamed under DALYs).
+- Time value: adults 50%, children 5–14 25%, under-5 0 (Radin 2020). OD time 10 min/day urban and rural; shared-toilet users (JMP limited, `access.sharedUrban/Rural`) 5 min/day (v2.1.0); fields show minutes, store hours.
+- "Beyond the money" (v2.1.0, `utils/beyondMoney.ts`, `components/BeyondMoneyPanel.tsx`, PDF page 2): unpriced impacts as counts. The PDF brief must stay at 2 pages; check with the render script at both benchmarks after any text change.
 - Uncertainty: `inputs.ranges` (low/high multiples) drive Monte Carlo (triangular draws), the tornado (`utils/uncertainty.ts`, `components/SensitivityPanel.tsx`) and scenarios. WHO / WHO-CHOICE intervals override `DEFAULT_RANGES`.
 - Exchange rate: World Bank official rate (PA.NUS.FCRF) for the analysis year; today's rate only if missing or >10× off (redenominated currencies: Zimbabwe, Somalia).
 - Changed inputs are written to the URL query (`utils/scenarioUrl.ts`) and applied on first load only.

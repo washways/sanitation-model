@@ -4,7 +4,7 @@ import { DEFAULT_INPUTS, SUPPORTED_COUNTRIES } from './constants';
 import { Benchmark, ModelInputs, DataSourceMap, YearExplanation } from './types';
 import { YearNotice } from './components/YearNotice';
 import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './utils/calculations';
-import { COST_LABELS, downloadAnalysisCsv } from './utils/export';
+import { MORTALITY_LABELS, costLabel, downloadAnalysisCsv } from './utils/export';
 import { InputPanel } from './components/InputPanel';
 // Chart-heavy views (Recharts) are split out of the initial bundle so the splash screen
 // appears immediately; they are preloaded in the background while the splash is shown.
@@ -27,6 +27,7 @@ import { countryCodeFromPath, countryPath } from './utils/countryRoute';
 import { applyScenario, scenarioQuery } from './utils/scenarioUrl';
 import { SensitivityPanel } from './components/SensitivityPanel';
 import { BenefitCostPanel } from './components/BenefitCostPanel';
+import { BeyondMoneyPanel } from './components/BeyondMoneyPanel';
 import { estimateInputs } from './utils/estimators';
 
 const MobileStickyFooter = ({ outputs, currency }: { outputs: any, currency: string }) => (
@@ -61,8 +62,10 @@ const MethodologySection = () => (
             It estimates what a country loses each year because people do not have <strong>at least basic sanitation</strong> (a private improved toilet, JMP definition) or, with the other benchmark, <strong>safely managed sanitation</strong> (excreta also treated and disposed of safely).
             Health losses start from WHO's 2026 country estimates, which measure the sanitation burden against basic sanitation connected to a sewer.
             At the basic benchmark only the part that basic sanitation alone would remove is counted, using WHO's coverage figures and relative risks (Wolf et al. 2022); at the safely managed benchmark all of it is, because WHO has no separate estimate for safely managed sanitation.
-            Costs in the headline total: health care, days lost to illness, premature deaths, time lost to open defecation, cholera and funerals.
+            Costs in the headline total: health care, days lost to illness, premature deaths, time lost to open defecation and shared toilets, cholera and funerals.
+            Deaths are valued by human capital by default; the value of a statistical life, or healthy years lost (WHO DALYs × GDP per person, which also counts illness), can be chosen instead.
             Stunting, tourism and carbon are shown separately because the evidence is weak or the cost does not fall on the national economy; each can be added back.
+            Dignity, safety, girls' schooling and the environment are not priced; the "Beyond the money" panel shows who is affected.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-sm leading-relaxed mb-12">
@@ -484,7 +487,7 @@ const App = () => {
                                  <tbody className="divide-y divide-slate-100">
                                      {costEntries(outputs).map(([key, value]) => (
                                          <tr key={key} className="hover:bg-slate-50 transition-colors">
-                                             <td className="px-6 py-3 font-medium text-slate-700">{COST_LABELS[key] ?? key}</td>
+                                             <td className="px-6 py-3 font-medium text-slate-700">{costLabel(key, outputs)}</td>
                                              <td className="px-6 py-3 text-right font-mono text-slate-600">
                                                  {formatCurrency(value as number)}
                                              </td>
@@ -495,7 +498,7 @@ const App = () => {
                                      ))}
                                      {excludedEntries(outputs).map(([key, value]) => (
                                          <tr key={key} className="text-slate-500">
-                                             <td className="px-6 py-3 text-xs">{COST_LABELS[key] ?? key}, <span className="italic">not in total</span> (see Inputs)</td>
+                                             <td className="px-6 py-3 text-xs">{costLabel(key, outputs)}, <span className="italic">not in total</span> (see Inputs)</td>
                                              <td className="px-6 py-3 text-right font-mono text-xs">{formatCurrency(value)}</td>
                                              <td className="px-6 py-3 text-right text-xs">–</td>
                                          </tr>
@@ -503,11 +506,11 @@ const App = () => {
                                  </tbody>
                              </table>
                              <p className="px-6 py-3 text-xs text-slate-500 border-t border-line bg-slate-50">
-                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} deaths a year that {inputs.macro.benchmark === 'basic' ? 'basic' : 'safely managed'} sanitation would prevent.
-                                 {' '}Deaths are valued by {inputs.macro.mortalityMethod === 'vsl' ? 'the value of a statistical life' : 'human capital (lost output by age at death)'};
-                                 {' '}valued by {inputs.macro.mortalityMethod === 'vsl'
-                                     ? <>human capital they would be {formatCurrency(outputs.mortalityHumanCapitalUSD)}</>
-                                     : <>the value of a statistical life ({formatCurrency(outputs.vslPerDeathUSD)} each, Robinson et al. 2019) they would be {formatCurrency(outputs.mortalityVslUSD)}</>}.
+                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} deaths and {Math.round(outputs.attributableDalys).toLocaleString('en-US')} healthy years of life (DALYs) lost a year that {inputs.macro.benchmark === 'basic' ? 'basic' : 'safely managed'} sanitation would prevent.
+                                 {' '}The health loss in the total is valued by {MORTALITY_LABELS[inputs.macro.mortalityMethod]}. The other ways:{' '}
+                                 {(['humanCapital', 'vsl', 'daly'] as const).filter((m) => m !== inputs.macro.mortalityMethod).map((m, n) => (
+                                     <React.Fragment key={m}>{n > 0 ? '; ' : ''}{MORTALITY_LABELS[m]} {formatCurrency(m === 'vsl' ? outputs.mortalityVslUSD : m === 'daly' ? outputs.mortalityDalyUSD : outputs.mortalityHumanCapitalUSD)}</React.Fragment>
+                                 ))}.
                              </p>
                         </div>
 
@@ -519,6 +522,11 @@ const App = () => {
                         {/* Benefit-cost */}
                         <div className="mt-6">
                             <BenefitCostPanel inputs={inputs} />
+                        </div>
+
+                        {/* Not priced */}
+                        <div className="mt-6">
+                            <BeyondMoneyPanel inputs={inputs} />
                         </div>
 
                         {/* Monte Carlo Analysis */}

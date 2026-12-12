@@ -27,6 +27,8 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   hourlyWage: { low: 0.7, high: 1.3, basis: '±30%: GDP-based wage proxy' },
   ageAtDeathOver5: { low: 0.75, high: 1.25, basis: '±25%: derived from WHO deaths and DALYs' },
   dailyTimeForOD: { low: 0.5, high: 1.5, basis: '5 to 15 minutes (Radin et al. 2020: 4–12 minutes per visit)' },
+  dailyTimeForShared: { low: 0, high: 2, basis: '0 to 10 minutes: walking and queuing at shared toilets are not well measured' },
+  dalyValueMultiple: { low: 0.5, high: 3, basis: '0.5 to 3 × GDP per person (Woods et al. 2016; WHO Commission on Macroeconomics and Health 2001)' },
   choleraCasesPerYear: { low: 0.5, high: 2, basis: 'Half to double: outbreaks vary a lot from year to year' },
   attributionStunting: { low: 0, high: 1.5, basis: '0 to 24%: trials found no effect of household WASH on growth' },
   tourismLossPercentage: { low: 0, high: 2, basis: '0 to 10%: no published estimate' },
@@ -120,6 +122,7 @@ export const DEFAULT_INPUTS: ModelInputs = {
     workingDaysPerYear: 260,
     mortalityMethod: 'humanCapital',
     benchmark: 'basic',
+    dalyValueMultiple: 1,
     usGdpPerCapita: 82000,
     vslIncomeElasticity: 1.5,
   },
@@ -131,6 +134,7 @@ export const DEFAULT_INPUTS: ModelInputs = {
     diarrheaIncidenceOver5: 0.5,
     diarrheaDeathsUnder5: 1800, // all diarrhoea deaths
     diarrheaDeathsOver5: 5000,
+    diarrheaDalys: 420000,
     attributionToSanitation: 0.43, // Malawi, WHO 2026
     basicShareOfSanitationBurden: 0.33,
     ageAtDeathOver5: 45,
@@ -151,6 +155,9 @@ export const DEFAULT_INPUTS: ModelInputs = {
     openDefecationRural: 0.03,
     dailyTimeForODUrban: 10 / 60, // about 10 minutes (Hickling & Hutton 2014; Radin et al. 2020)
     dailyTimeForODRural: 10 / 60,
+    sharedUrban: 0.3,
+    sharedRural: 0.1,
+    dailyTimeForShared: 5 / 60,
     valueOfTimeAdult: 0.5, // Radin et al. 2020
     valueOfTimeChild: 0.25,
   },

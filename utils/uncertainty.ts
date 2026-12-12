@@ -30,7 +30,13 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
   {
     key: 'diarrheaDeaths',
     label: 'Diarrhoea deaths',
-    apply: (i, f) => { i.health.diarrheaDeathsUnder5 *= f; i.health.diarrheaDeathsOver5 *= f; },
+    apply: (i, f) => { i.health.diarrheaDeathsUnder5 *= f; i.health.diarrheaDeathsOver5 *= f; i.health.diarrheaDalys *= f; },
+  },
+  {
+    key: 'dalyValueMultiple',
+    label: 'Value of a healthy year (× GDP)',
+    apply: (i, f) => { i.macro.dalyValueMultiple *= f; },
+    active: (i) => i.macro.mortalityMethod === 'daly',
   },
   {
     key: 'diarrheaIncidence',
@@ -61,6 +67,11 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
     key: 'dailyTimeForOD',
     label: 'Time lost to open defecation',
     apply: (i, f) => { i.access.dailyTimeForODUrban *= f; i.access.dailyTimeForODRural *= f; },
+  },
+  {
+    key: 'dailyTimeForShared',
+    label: 'Time lost at shared toilets',
+    apply: (i, f) => { i.access.dailyTimeForShared *= f; },
   },
   { key: 'choleraCasesPerYear', label: 'Cholera cases', apply: (i, f) => { i.other.choleraCasesPerYear *= f; } },
   {

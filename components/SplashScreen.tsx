@@ -6,7 +6,7 @@ interface SplashScreenProps {
 
 const FEATURES: [string, string][] = [
   ['Health & mortality', 'WHO 2026 country estimates of illness and deaths from unsafe sanitation, with treatment costs and the value of lives lost. Compare against basic or safely managed sanitation.'],
-  ['Access time', 'Productive time lost walking to open defecation sites, urban and rural.'],
+  ['Access time', 'Productive time lost walking to open defecation sites or queuing at shared toilets, urban and rural.'],
   ['Shown separately', 'Stunting, tourism and carbon, which have weaker evidence, can be added to the total.'],
   ['Uncertainty', 'A range and a chart of which assumptions drive the result, not just one number.'],
 ];

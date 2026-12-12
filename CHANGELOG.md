@@ -4,6 +4,12 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v2.1.0 — 2026-12-12
+- **New way to value health losses: healthy years lost (DALYs).** Under 1. Macro, "Mortality Valuation" now offers healthy years lost as well as human capital and the value of a statistical life. It values every year of healthy life lost to diarrhoea from unsafe sanitation, through death or illness (WHO 2026 DALYs), at 1 × GDP per person (editable, range 0.5–3), as health cost-effectiveness studies do. It gives much higher figures for poor countries (Malawi at basic: US$38m, against US$6.6m by human capital). Human capital stays the default; the results always show all three.
+- **Time lost at shared toilets.** People who share a toilet with other households (JMP "limited" service) now count in time lost, at 5 minutes a day (editable, 0–10). Malawi: 39% of urban and 24% of rural people share; about US$15m a year.
+- **New "Beyond the money" panel** in the results and the PDF: women and girls without a private toilet, school-age children without basic sanitation, people sharing or defecating in the open, people without safely managed sanitation, and why dignity, girls' schooling, community-wide protection, environment and worms are not priced.
+- The PDF brief still fits on two pages: the data year is now a short note under Key inputs, and the sensitivity table shows the top four inputs.
+
 ## v2.0.0 — 2026-12-12
 - **New: compare against basic or safely managed sanitation.** A switch above the results sets the benchmark. "Basic" (the default) shows what is lost because people lack at least basic sanitation. "Safely managed" shows what is lost because excreta are not also treated and disposed of safely. The other total is always shown next to the switch. The same switch is on the comparison page, and the choice carries into the PDF, the CSV and shared links.
 - **Health figures now use WHO's 2026 estimates (2023 data)** instead of the 2019 ones: all diarrhoea deaths, deaths and DALYs from unsafe sanitation, and the share of diarrhoea it causes, for 44 countries (WHO does not cover Tuvalu).

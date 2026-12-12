@@ -1,4 +1,4 @@
-import { ModelInputs, ModelOutputs, DataSourceMap, YearExplanation } from '../types';
+import { ModelInputs, ModelOutputs, DataSourceMap, MortalityMethod, YearExplanation } from '../types';
 import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
 import { runSensitivity } from './uncertainty';
 import { runBenefitCost } from './benefitCost';
@@ -21,6 +21,7 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Macro', key: 'discountRate', label: 'Discount Rate', unit: '%', get: (i) => pct(i.macro.discountRate) },
   { section: 'Macro', key: 'benchmark', label: 'Benchmark (losses compared with everyone having)', get: (i) => (i.macro.benchmark === 'safelyManaged' ? 'Safely managed sanitation' : 'At least basic sanitation') },
   { section: 'Macro', key: 'mortalityMethod', label: 'Mortality Method in Total', get: (i) => i.macro.mortalityMethod },
+  { section: 'Macro', key: 'dalyValueMultiple', label: 'Value of a DALY (DALY method)', unit: '× GDP per person', get: (i) => i.macro.dalyValueMultiple },
   { section: 'Macro', key: 'vslIncomeElasticity', label: 'VSL Income Elasticity', get: (i) => i.macro.vslIncomeElasticity },
   { section: 'Macro', key: 'usGdpPerCapita', label: 'United States GDP per person (VSL reference only)', unit: 'USD/person', get: (i) => i.macro.usGdpPerCapita },
   { section: 'Health', key: 'population', label: 'Population', unit: 'people', get: (i) => i.health.population },
@@ -32,6 +33,7 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Health', key: 'diarrheaDeathsUnder5', label: 'Under-5 Diarrhoea Deaths (all causes)', unit: 'deaths/year', get: (i) => i.health.diarrheaDeathsUnder5 },
   { section: 'Health', key: 'diarrheaIncidenceOver5', label: 'Over-5 Diarrhoea Incidence', unit: 'cases/person/year', get: (i) => i.health.diarrheaIncidenceOver5 },
   { section: 'Health', key: 'diarrheaDeathsOver5', label: 'Over-5 Diarrhoea Deaths (all causes)', unit: 'deaths/year', get: (i) => i.health.diarrheaDeathsOver5 },
+  { section: 'Health', key: 'diarrheaDalys', label: 'Diarrhoea DALYs (all causes)', unit: 'DALYs/year', get: (i) => i.health.diarrheaDalys },
   { section: 'Health', key: 'ageAtDeathOver5', label: 'Average Age at Death (5+)', unit: 'years', get: (i) => i.health.ageAtDeathOver5 },
   { section: 'Health', key: 'treatmentSeekingRate', label: 'Treatment Seeking Rate', unit: '%', get: (i) => pct(i.health.treatmentSeekingRate) },
   { section: 'Health', key: 'costOutpatient', label: 'Outpatient Case Cost', unit: 'USD/case', get: (i) => i.health.costOutpatient },
@@ -41,6 +43,9 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Access', key: 'openDefecationRural', label: 'Open Defecation, Rural', unit: '%', get: (i) => pct(i.access.openDefecationRural) },
   { section: 'Access', key: 'dailyTimeForODUrban', label: 'Extra Time for OD, Urban', unit: 'minutes/day', get: (i) => i.access.dailyTimeForODUrban * 60 },
   { section: 'Access', key: 'dailyTimeForODRural', label: 'Extra Time for OD, Rural', unit: 'minutes/day', get: (i) => i.access.dailyTimeForODRural * 60 },
+  { section: 'Access', key: 'sharedUrban', label: 'Sharing a Toilet, Urban', unit: '%', get: (i) => pct(i.access.sharedUrban) },
+  { section: 'Access', key: 'sharedRural', label: 'Sharing a Toilet, Rural', unit: '%', get: (i) => pct(i.access.sharedRural) },
+  { section: 'Access', key: 'dailyTimeForShared', label: 'Extra Time at Shared Toilets', unit: 'minutes/day', get: (i) => i.access.dailyTimeForShared * 60 },
   { section: 'Access', key: 'valueOfTimeAdult', label: 'Value of Time, Adults 15+', unit: '% of wage', get: (i) => pct(i.access.valueOfTimeAdult) },
   { section: 'Access', key: 'valueOfTimeChild', label: 'Value of Time, Children 5-14', unit: '% of wage', get: (i) => pct(i.access.valueOfTimeChild) },
   { section: 'Cholera', key: 'choleraCasesPerYear', label: 'Cholera Cases per Year', unit: 'cases/year', get: (i) => i.other.choleraCasesPerYear },
@@ -147,10 +152,11 @@ export const downloadAnalysisCsv = (
   out('Total Annual Cost (USD)', outputs.totalCostUSD);
   out('Total Annual Cost (Local Currency)', outputs.totalCostLocal, 'local/year');
   out('Impact on GDP', outputs.percentGDP, '%');
-  costEntries(outputs).forEach(([key, value]) => out(COST_LABELS[key] ?? key, value));
-  excludedEntries(outputs).forEach(([key, value]) => out(`${COST_LABELS[key] ?? key} (not in total)`, value));
+  costEntries(outputs).forEach(([key, value]) => out(costLabel(key, outputs), value));
+  excludedEntries(outputs).forEach(([key, value]) => out(`${costLabel(key, outputs)} (not in total)`, value));
   out('Deaths valued by human capital', outputs.mortalityHumanCapitalUSD, 'USD/year', 'Lost output over the remaining working life, by age at death');
   out('Deaths valued by VSL', outputs.mortalityVslUSD, 'USD/year', `Value of statistical life ${formatCurrency(outputs.vslPerDeathUSD)} per death (Robinson et al. 2019)`);
+  out('Deaths and illness valued per DALY', outputs.mortalityDalyUSD, 'USD/year', `${Math.round(outputs.attributableDalys)} DALYs × ${inputs.macro.dalyValueMultiple} × GDP per person`);
   out('Deaths avoided at the benchmark', outputs.attributableDeaths, 'deaths/year');
   out('Share of diarrhoea counted', pct(outputs.sanitationShare), '%', inputs.macro.benchmark === 'safelyManaged' ? 'WHO attributable fraction' : 'WHO attributable fraction × share removed by basic sanitation');
   const other = calculateModelOutputs({ ...inputs, macro: { ...inputs.macro, benchmark: inputs.macro.benchmark === 'safelyManaged' ? 'basic' : 'safelyManaged' } });
@@ -183,17 +189,30 @@ export const COST_LABELS: Record<string, string> = {
   productivity: 'Days lost to illness',
   mortality: 'Premature deaths',
   nutrition: 'Stunting (future earnings)',
-  accessTime: 'Time lost to open defecation',
+  accessTime: 'Time lost (open defecation, shared toilets)',
   carbon: 'Greenhouse gas emissions',
   choleraAndFunerals: 'Cholera and funerals',
   tourism: 'Tourism losses',
 };
 
+/** How the health loss is valued, as a phrase ("valued by …"). */
+export const MORTALITY_LABELS: Record<MortalityMethod, string> = {
+  humanCapital: 'human capital (lost output by age at death)',
+  vsl: 'the value of a statistical life (Robinson et al. 2019)',
+  daly: 'healthy years lost (DALYs × GDP per person)',
+};
+
+/** Label for a cost line; the mortality line covers illness too when valued per DALY. */
+export const costLabel = (key: string, outputs?: Pick<ModelOutputs, 'mortalityMethod'>): string =>
+  key === 'mortality' && outputs?.mortalityMethod === 'daly'
+    ? 'Healthy years lost (deaths and illness)'
+    : COST_LABELS[key] ?? key;
+
 export const getAdvocacySummary = (outputs: ModelOutputs) => {
   const breakdown = costEntries(outputs)
     .map(([key, value]) => ({
       key,
-      label: COST_LABELS[key] ?? key,
+      label: costLabel(key, outputs),
       value,
       share: outputs.totalCostUSD > 0 ? (value / outputs.totalCostUSD) * 100 : 0,
     }))

@@ -2,7 +2,8 @@ import React from 'react';
 import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import { DataSourceMap, DataSourceInfo, ModelInputs, ModelOutputs, YearExplanation } from '../types';
 import { calculateModelOutputs, costEntries, excludedEntries, formatNumber } from '../utils/calculations';
-import { COST_LABELS } from '../utils/export';
+import { costLabel } from '../utils/export';
+import { beyondMoney, UNPRICED_IMPACTS } from '../utils/beyondMoney';
 import { runSimulation } from '../utils/monteCarlo';
 import { runSensitivity } from '../utils/uncertainty';
 import { runBenefitCost } from '../utils/benefitCost';
@@ -113,6 +114,7 @@ const rangeParts = (low: number, high: number) => {
 };
 
 const pct = (fraction: number) => `${formatNumber(fraction * 100)}%`;
+const people = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} million` : Math.round(n).toLocaleString('en-US'));
 
 const sourceText = (src?: DataSourceInfo) => {
   if (!src) return 'Model input';
@@ -142,15 +144,19 @@ const Footer = ({ version }: { version: string }) => (
 export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName, inputs, outputs, sources, yearExplanation, dataYear, version }) => {
   const sim = runSimulation(inputs, 3000);
   const sens = runSensitivity(inputs);
-  const drivers = sens.rows.slice(0, 5);
+  const drivers = sens.rows.slice(0, 4);
   const range = rangeParts(sim.p5, sim.p95);
   const excluded = excludedEntries(outputs);
   const bc = runBenefitCost(inputs);
-  const otherMortality = inputs.macro.mortalityMethod === 'vsl'
-    ? { label: 'human capital (lost output)', value: outputs.mortalityHumanCapitalUSD }
-    : { label: `the value of a statistical life (${money(outputs.vslPerDeathUSD)} per death)`, value: outputs.mortalityVslUSD };
+  const method = inputs.macro.mortalityMethod;
+  const otherValuations = [
+    { m: 'humanCapital', text: `human capital ${money(outputs.mortalityHumanCapitalUSD)}` },
+    { m: 'vsl', text: `value of a statistical life ${money(outputs.mortalityVslUSD)}` },
+    { m: 'daly', text: `healthy years lost, with illness, ${money(outputs.mortalityDalyUSD)}` },
+  ].filter((v) => v.m !== method).map((v) => v.text);
+  const beyond = beyondMoney(inputs);
   const breakdown = costEntries(outputs)
-    .map(([key, value]) => ({ key, label: COST_LABELS[key] ?? key, value, share: outputs.totalCostUSD > 0 ? value / outputs.totalCostUSD : 0 }))
+    .map(([key, value]) => ({ key, label: costLabel(key, outputs), value, share: outputs.totalCostUSD > 0 ? value / outputs.totalCostUSD : 0 }))
     .sort((a, b) => b.value - a.value);
   const maxShare = Math.max(...breakdown.map((b) => b.share), 0.0001);
   const top = breakdown.slice(0, 3).map((b) => b.label.toLowerCase());
@@ -171,7 +177,11 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
     ['Outpatient case / admission', `US$${inputs.health.costOutpatient.toFixed(2)} / US$${inputs.health.costInpatient.toFixed(2)}`, sources.costOutpatient],
     ['Open defecation (urban / rural)', `${pct(inputs.access.openDefecationUrban)} / ${pct(inputs.access.openDefecationRural)}`, sources.openDefecationRural],
     ['Cholera cases a year', Math.round(inputs.other.choleraCasesPerYear).toLocaleString('en-US'), sources.choleraCasesPerYear],
-    ['Deaths valued by', inputs.macro.mortalityMethod === 'vsl' ? `Value of statistical life (Robinson et al. 2019)` : `Human capital by age at death (${pct(inputs.macro.discountRate)} discount rate)`, undefined],
+    ['Health loss valued by', method === 'vsl'
+      ? 'Value of statistical life (Robinson et al. 2019)'
+      : method === 'daly'
+        ? `Healthy years lost: DALYs × ${formatNumber(inputs.macro.dalyValueMultiple)} × GDP per person`
+        : `Human capital by age at death (${pct(inputs.macro.discountRate)} discount rate)`, undefined],
   ];
 
   return (
@@ -233,11 +243,11 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
               </View>
             ))}
             <Text style={[s.small, { marginTop: 5 }]}>
-              Valuing deaths by {otherMortality.label} instead would put the deaths line at {money(otherMortality.value)}.
+              Valued other ways, the {method === 'daly' ? 'healthy years' : 'deaths'} line would be: {otherValuations.join('; ')}.
             </Text>
             {excluded.length > 0 && (
               <Text style={[s.small, { marginTop: 3 }]}>
-                Shown separately, not in the total: {excluded.map(([key, value]) => `${inSentence(COST_LABELS[key] ?? key)} ${money(value)}`).join('; ')}.
+                Shown separately, not in the total: {excluded.map(([key, value]) => `${inSentence(costLabel(key, outputs))} ${money(value)}`).join('; ')}.
                 {' '}Stunting is left out because large trials found household sanitation did not improve child growth; tourism because there is no published estimate; carbon because it is worldwide climate damage and basic pit latrines emit as much methane as unimproved ones.
               </Text>
             )}
@@ -294,26 +304,30 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
           )}
 
           <View style={s.section} wrap={false}>
-            <Text style={s.h2}>Which year the data are from</Text>
-            <Text style={s.para}>
-              The estimate uses {dataYear} data.{' '}
-              {yearExplanation
-                ? `${yearExplanation.rule}${yearExplanation.limiting.length ? ` For ${countryName}, ${listJoin(yearExplanation.limiting.map(inSentence))} ${yearExplanation.limiting.length > 1 ? 'have' : 'has'} no data after ${dataYear}.` : ''}`
-                : 'Live World Bank data were not available, so default values were used.'}
+            <Text style={s.h2}>Beyond the money</Text>
+            <View style={[s.statsRow, { marginBottom: 6 }]}>
+              {[
+                [people(beyond.womenAndGirls), 'women and girls without a private, decent toilet'],
+                [people(beyond.schoolAgeChildren), 'children aged 5–14 without basic sanitation at home'],
+                [people(beyond.sharing), 'people sharing a toilet with other households'],
+                [people(beyond.withoutSafelyManaged), 'people whose excreta are not safely managed'],
+              ].map(([value, label], n) => (
+                <React.Fragment key={label}>
+                  {n > 0 && <View style={s.statGap} />}
+                  <View style={[s.stat, { padding: 8 }]}>
+                    <Text style={[s.statValue, { fontSize: 13, marginTop: 0 }]}>{value}</Text>
+                    <Text style={s.statSub}>{label}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
+            </View>
+            <Text style={s.small}>
+              Some of the most important effects have no fair money value and are not in the total: {UNPRICED_IMPACTS.map((item, n) => (
+                <React.Fragment key={item.title}>
+                  {n > 0 ? '; ' : ''}<Text style={{ fontFamily: BOLD, color: C.body }}>{item.title.toLowerCase()}</Text>, {item.short}
+                </React.Fragment>
+              ))}.
             </Text>
-            {yearExplanation && yearExplanation.core.some((c) => c.latestYear === null) && (
-              <Text style={[s.para, { color: C.amber }]}>
-                Some core World Bank series could not be loaded when this brief was generated ({yearExplanation.core.filter((c) => c.latestYear === null).map((c) => inSentence(c.label)).join(', ')}), so model estimates were used for them.
-              </Text>
-            )}
-            {yearExplanation && yearExplanation.olderOrMissing.length > 0 && (
-              <View style={s.note}>
-                <Text style={s.noteText}>
-                  <Text style={{ fontFamily: BOLD }}>Older or missing inputs: </Text>
-                  {yearExplanation.olderOrMissing.map((o) => `${o.label} (${o.usedYear ?? 'no data, estimated'})`).join(', ')}.
-                </Text>
-              </View>
-            )}
           </View>
 
           <View style={s.section} wrap={false}>
@@ -332,22 +346,34 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
                 </Text>
               </View>
             ))}
+            <Text style={[s.small, { marginTop: 5 }]}>
+              <Text style={{ fontFamily: BOLD, color: C.body }}>Data year {dataYear}: </Text>
+              {yearExplanation
+                ? `the latest year with World Bank data for all core indicators${yearExplanation.limiting.length ? ` (${listJoin(yearExplanation.limiting.map(inSentence))} ${yearExplanation.limiting.length > 1 ? 'have' : 'has'} no later data)` : ''}; other inputs use their latest value up to then.`
+                : 'live World Bank data were not available, so default values were used.'}
+              {yearExplanation && yearExplanation.olderOrMissing.length > 0
+                ? ` Older or missing inputs: ${yearExplanation.olderOrMissing.map((o) => `${o.label} (${o.usedYear ?? 'no data, estimated'})`).join(', ')}.`
+                : ''}
+            </Text>
+            {yearExplanation && yearExplanation.core.some((c) => c.latestYear === null) && (
+              <Text style={[s.small, { color: C.amber, marginTop: 3 }]}>
+                Some core World Bank series could not be loaded when this brief was generated ({yearExplanation.core.filter((c) => c.latestYear === null).map((c) => inSentence(c.label)).join(', ')}), so model estimates were used for them.
+              </Text>
+            )}
           </View>
 
           <View style={[s.section, { marginBottom: 0 }]} wrap={false}>
             <Text style={s.h2}>Method and caveats</Text>
-            <Text style={s.para}>
-              These losses recur every year, so comparing them with the cost of extending and maintaining sanitation services frames investment as a growth and fiscal decision.
-              The losses are measured against everyone having {level} sanitation. Bottom-up cost-of-illness and human-capital approach, modelled on the World Bank Water and Sanitation Program economic studies.
-              Health figures are WHO's 2026 country estimates of diarrhoea from unsafe sanitation, which WHO measures against basic sanitation connected to a sewer.
+            <Text style={[s.small, { color: C.body, marginBottom: 3 }]}>
+              Losses are measured against everyone having {level} sanitation, using the cost-of-illness and human-capital approach of the World Bank Water and Sanitation Program studies.
+              Health figures are WHO's 2026 country estimates of diarrhoea from unsafe sanitation, measured against basic sanitation connected to a sewer;
               {sm
-                ? ' WHO does not estimate a separate effect for safely managed sanitation, so its full sanitation burden is used.'
-                : ` Only the part that basic sanitation alone would remove (${pct(inputs.health.basicShareOfSanitationBurden)}, from WHO's coverage figures and relative risks) is counted; the health effect of basic sanitation without a sewer is uncertain.`}
-              {' '}Treatment costs are WHO-CHOICE unit costs, and other inputs come from World Bank Open Data, published studies or stated assumptions, all of which can be changed in the tool.
+                ? ' WHO gives no separate effect for safely managed sanitation, so its full sanitation burden is used.'
+                : ` only the part basic sanitation alone would remove (${pct(inputs.health.basicShareOfSanitationBurden)}, from WHO's coverage figures and relative risks) is counted, and that effect is uncertain.`}
+              {' '}Treatment costs are WHO-CHOICE unit costs; other inputs come from World Bank Open Data, published studies or stated assumptions, all editable in the tool.
             </Text>
             <Text style={s.small}>
-              Earlier World Bank studies reported larger losses (for example about 6.4% of GDP for India in 2006 and about 2% for four South-East Asian countries) mainly because they attributed most diarrhoea (88%) to water, sanitation and hygiene combined, and counted water-related costs. This tool counts sanitation only, using WHO's 2026 country estimates.
-              It is an indicative estimate for advocacy and planning, not an official statistic. The CSV export lists every input with its source, data year and notes.
+              Earlier World Bank studies found larger losses (about 6.4% of GDP for India in 2006) mainly because they attributed 88% of diarrhoea to water, sanitation and hygiene combined and counted water-related costs. The CSV export lists every input with its source, data year and notes.
             </Text>
           </View>
         </View>
