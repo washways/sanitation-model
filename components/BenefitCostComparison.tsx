@@ -6,6 +6,7 @@ import { SCENARIO_KEYS } from '../utils/benefitCost';
 import { SCENARIO_LABELS } from '../utils/programme';
 import ldcList from '../data/ldcList.json';
 import { SUPPORTED_COUNTRIES } from '../constants';
+import { useMediaQuery } from '../utils/useMediaQuery';
 
 const TEAL = '#0B6E80';
 const INK_MUTED = '#64748b';
@@ -20,6 +21,7 @@ const ldcMeta = (code: string): LdcEntry | undefined => {
 export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[]; benchmark: Benchmark }> = ({ results, benchmark }) => {
   const [scenario, setScenario] = useState<ScenarioKey>('reference');
   const [showTable, setShowTable] = useState(false);
+  const wide = useMediaQuery('(min-width: 640px)');
   const level = benchmark === 'basic' ? 'basic' : 'safely managed';
 
   const data = useMemo(
@@ -43,7 +45,7 @@ export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[
   const above = data.filter((d) => d.ratio >= 1).length;
 
   return (
-    <div className="bg-white p-6 rounded-xl border border-line">
+    <div className="bg-white p-3 sm:p-6 rounded-xl border border-line">
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-2">
         <div>
           <h3 className="font-bold text-slate-700">Benefit-cost ratio of {level} sanitation for everyone</h3>
@@ -111,13 +113,43 @@ export const BenefitCostComparison: React.FC<{ results: CountryComparisonResult[
             </tbody>
           </table>
         </div>
+      ) : !wide ? (
+        // Phone: HTML rows, name and ratio on one line and a full-width bar below, so names are never clipped.
+        (() => {
+          const max = Math.max(2, Math.ceil(Math.max(...data.map((d) => d.ratio))));
+          const pct = (v: number) => `${(Math.max(0, Math.min(v, max)) / max) * 100}%`;
+          return (
+            <div>
+              <div className="relative h-4 text-[10px] text-slate-500 font-medium mb-1">
+                <span className="absolute left-0">0</span>
+                <span className="absolute -translate-x-1/2 font-bold text-slate-700" style={{ left: pct(1) }}>1 = break-even</span>
+                <span className="absolute right-0">{max}</span>
+              </div>
+              <ol>
+                {data.map((d, i) => (
+                  <li key={d.code} className="py-1.5 border-b border-slate-100">
+                    <span className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="font-semibold text-slate-700 truncate">{i + 1}. {d.name}</span>
+                      <span className="font-mono text-slate-800 shrink-0">{d.ratio.toFixed(2)}</span>
+                    </span>
+                    <span className="relative block h-2.5 mt-1 bg-slate-50" aria-hidden="true">
+                      <span className="absolute inset-y-0 left-0 rounded-r" style={{ width: pct(d.ratio), backgroundColor: TEAL }} />
+                      <span className="absolute -top-1 -bottom-1 border-l border-dashed border-slate-700" style={{ left: pct(1) }} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          );
+        })()
       ) : (
         <div style={{ height: Math.max(400, data.length * 24) }} className="w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart layout="vertical" data={data} margin={{ top: 20, right: 30, left: 10, bottom: 5 }} barSize={14}>
+            <BarChart layout="vertical" data={data} margin={wide ? { top: 20, right: 30, left: 10, bottom: 5 } : { top: 20, right: 12, left: 0, bottom: 5 }} barSize={wide ? 14 : 12}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={GRID} />
-              <XAxis type="number" orientation="top" fontSize={11} stroke={INK_MUTED} tickFormatter={(v) => `${v}`} />
-              <YAxis type="category" dataKey="name" fontSize={11} width={150} stroke="#475569" interval={0} />
+              <XAxis type="number" orientation="top" fontSize={wide ? 11 : 10} stroke={INK_MUTED} tickFormatter={(v) => `${v}`} />
+              <YAxis type="category" dataKey="name" fontSize={wide ? 11 : 10} width={wide ? 150 : 92} stroke="#475569" interval={0}
+                tickFormatter={(v: string) => (!wide && v.length > 16 ? `${v.slice(0, 15)}…` : v)} />
               <Tooltip
                 cursor={{ fill: '#f1f5f9' }}
                 content={({ active, payload }) => {

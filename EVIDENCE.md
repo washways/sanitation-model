@@ -1,6 +1,6 @@
 # Evidence and parameter registry
 
-Registry version 3.1.0, studies checked 2026-12-13. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
+Registry version 3.4.0, studies checked 2026-12-13. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
 
 Each study was checked against its primary text or abstract (Europe PMC, PMC, Crossref, WHO). 'Not verified' means the figure could not be read in the source. Edit this file, then run `node scripts/build-evidence-md.mjs` to regenerate EVIDENCE.md.
 
@@ -51,7 +51,7 @@ Modelling scenarios, not pooled causal estimates. Community effects apply from z
 
 #### WHO 2026 burden estimates
 
-WHO (2026). Burden of disease attributable to unsafe drinking-water, sanitation and hygiene, 2000–2023. Web annex. https://www.who.int/publications
+WHO (2026). Burden of disease from unsafe drinking-water, sanitation and hygiene: levels and trends 2000–2023 (report and web annex). https://www.who.int/publications/m/item/burden-of-disease-from-unsafe-drinking-water--sanitation-and-hygiene--levels-and-trends-2000-2023
 
 - **Evidence type:** modelled. Modelled estimate (comparative risk assessment); All countries over 90,000 people, 2023.
 - **Intervention:** Sanitation at least basic, connected to a sewer, vs current exposure. **Outcome:** Diarrhoea deaths, DALYs, population attributable fraction.
@@ -121,7 +121,7 @@ Masset E, Sharma Waddington H. Effectiveness of stand-alone and multi-component 
 
 #### Hutton & Varughese 2016 (World Bank)
 
-Hutton G, Varughese M. The costs of meeting the 2030 Sustainable Development Goal targets on drinking water, sanitation, and hygiene. World Bank WSP, 2016. https://www.fsmtoolbox.com/assets/pdf/45._The_costs_of_meeting_the_SDG_targets.pdf
+Hutton G, Varughese M. The costs of meeting the 2030 Sustainable Development Goal targets on drinking water, sanitation, and hygiene. World Bank WSP, 2016. https://openknowledge.worldbank.org/handle/10986/23681
 
 - **Evidence type:** costing. Costing study; 140 countries.
 - **Intervention:** Basic and safely managed sanitation. **Outcome:** Capital, capital maintenance and operating costs.
@@ -211,7 +211,7 @@ BenYishay A, Fraker A, Guiteras R, et al. Microcredit and willingness to pay for
 
 #### Nancy et al. 2024
 
-Nancy et al. (2024). Bioinformation 20(5):502–507. https://doi.org/10.6026/973206300200502
+Nancy et al. (2024). Psychological and socio-cultural factors affecting latrine ownership and usage in rural South India. Bioinformation 20(5):502–507. https://doi.org/10.6026/973206300200502
 
 - **Evidence type:** observational. Cross-sectional survey of 231 latrine owners; Tamil Nadu, India.
 - **Intervention:** –. **Outcome:** Stated reasons for owning a latrine (several allowed).
@@ -221,7 +221,7 @@ Nancy et al. (2024). Bioinformation 20(5):502–507. https://doi.org/10.6026/973
 
 #### Katana et al. 2025 (SanQoL-5)
 
-Katana et al. (2025). SanQoL-5 index weights. Value Health Reg Issues 47:101087. https://doi.org/10.1016/j.vhri.2025.101087
+Katana et al. (2025). Valuing an index of sanitation-related quality of life in urban Mozambique: a discrete choice experiment. Value Health Reg Issues 47:101087. https://doi.org/10.1016/j.vhri.2025.101087
 
 - **Evidence type:** observational. Discrete choice experiment and survey; Mozambique.
 - **Intervention:** –. **Outcome:** SanQoL-5 index (privacy, shame, safety, disgust, disease worry).
@@ -261,7 +261,7 @@ McCollister KE, French MT, Fang H. The cost of crime to society: new crime-speci
 
 #### Sardinha et al. 2024
 
-Sardinha et al. Prevalence estimates of non-partner sexual violence against women (WHO). Bull World Health Organ 2024;102:582–87. https://doi.org/10.2471/BLT.23.290420
+Sardinha et al. Global prevalence of non-partner sexual violence against women. Bull World Health Organ 2024;102:582–87. https://doi.org/10.2471/BLT.23.290420
 
 - **Evidence type:** modelled. Modelled prevalence estimates (WHO); Global.
 - **Intervention:** –. **Outcome:** Lifetime non-partner sexual violence.
@@ -271,7 +271,7 @@ Sardinha et al. Prevalence estimates of non-partner sexual violence against wome
 
 #### Wang & Zou 2023
 
-Wang & Zou (2023). Household toilets and schooling in rural China. ADBI Working Paper 1396, Asian Development Bank Institute. https://doi.org/10.56506/UKRN9179
+Wang D, Zou E (2023). Public WASH programs, long-run child development, and intergenerational mobility: new evidence from rural People's Republic of China. ADBI Working Paper 1396, Asian Development Bank Institute (water plants and household toilet subsidies). https://doi.org/10.56506/UKRN9179
 
 - **Evidence type:** quasi-experimental. Quasi-experimental (toilet subsidy programme); Rural China.
 - **Intervention:** Household toilet subsidies. **Outcome:** Years of schooling.
@@ -311,7 +311,7 @@ Graham JP, Polizzotto ML. Pit latrines and their impacts on groundwater quality:
 
 #### Cheng et al. 2022
 
-Cheng et al. Greenhouse gas emissions from non-sewered sanitation systems: a meta-analysis. Environ Res 2022;212:113468. https://doi.org/10.1016/j.envres.2022.113468
+Cheng et al. Non-negligible greenhouse gas emissions from non-sewered sanitation systems: a meta-analysis. Environ Res 2022;212:113468. https://doi.org/10.1016/j.envres.2022.113468
 
 - **Evidence type:** modelled. Meta-analysis and IPCC-method modelling; Global.
 - **Intervention:** Non-sewered sanitation vs open defecation. **Outcome:** Greenhouse gas emissions.
@@ -321,7 +321,7 @@ Cheng et al. Greenhouse gas emissions from non-sewered sanitation systems: a met
 
 #### Camargo-Valero et al. 2026
 
-Camargo-Valero et al. (2026). Field measurements of methane from onsite sanitation containment. EngrXiv preprint (not peer reviewed). https://doi.org/10.31224/6369
+Camargo-Valero et al. (2026). What drives methane emissions from sanitation containment systems? EngrXiv preprint (not peer reviewed). https://doi.org/10.31224/6369
 
 - **Evidence type:** observational. Field measurement, 146 containment units; Senegal, Ethiopia, Uganda, Nepal.
 - **Intervention:** Pits and tanks. **Outcome:** Methane emissions.
@@ -465,7 +465,7 @@ Guiteras R, Levinsohn J, Mobarak AM. Encouraging sanitation investment in the de
 
 #### Akter et al. 2025
 
-Akter et al. (2025). Nature Water 3:571–79. https://doi.org/10.1038/s44221-025-00434-7
+Akter et al. (2025). Validity and reliability of the Sanitation-related Quality of Life index (SanQoL-5) in six countries. Nature Water 3:571–79. https://doi.org/10.1038/s44221-025-00434-7
 
 - **Evidence type:** observational. Multi-country survey validation; Six low- and middle-income countries.
 - **Intervention:** –. **Outcome:** SanQoL-5 by service level.
@@ -525,7 +525,7 @@ Adukia A. Sanitation and education. Am Econ J Appl Econ 2017;9(2):23–59. https
 
 #### Johnson et al. 2022 (Kampala)
 
-Johnson et al. (2022). Citywide sanitation greenhouse gas emissions, Kampala. Commun Earth Environ 3:80. https://doi.org/10.1038/s43247-022-00413-w
+Johnson et al. (2022). Whole-system analysis reveals high greenhouse-gas emissions from citywide sanitation in Kampala, Uganda. Commun Earth Environ 3:80. https://doi.org/10.1038/s43247-022-00413-w
 
 - **Evidence type:** modelled. City-scale emissions inventory; Kampala, Uganda.
 - **Intervention:** Citywide sanitation chain. **Outcome:** Greenhouse gas emissions.
@@ -535,7 +535,7 @@ Johnson et al. (2022). Citywide sanitation greenhouse gas emissions, Kampala. Co
 
 #### Dendup & Tshering 2018
 
-Dendup N, Tshering K. (2018). Environ Econ Policy Stud 20(3):681–703. https://doi.org/10.1007/s10018-018-0211-3
+Dendup N, Tshering K. (2018). Demand for piped drinking water and a formal sewer system in Bhutan. Environ Econ Policy Stud 20(3):681–703. https://doi.org/10.1007/s10018-018-0211-3
 
 - **Evidence type:** observational. Hedonic price model; Thimphu, Bhutan.
 - **Intervention:** Sewer connection. **Outcome:** Rent premium.
@@ -545,7 +545,7 @@ Dendup N, Tshering K. (2018). Environ Econ Policy Stud 20(3):681–703. https://
 
 #### Diener et al. 2014
 
-Diener S, et al. (2014). Resour Conserv Recycl 88:32–38. https://doi.org/10.1016/j.resconrec.2014.04.005
+Diener S, et al. (2014). A value proposition: resource recovery from faecal sludge. Can it be the driver for improved sanitation? Resour Conserv Recycl 88:32–38. https://doi.org/10.1016/j.resconrec.2014.04.005
 
 - **Evidence type:** costing. Market and value assessment of faecal sludge products; Accra, Dakar, Kampala.
 - **Intervention:** Resource recovery from faecal sludge. **Outcome:** Gross revenue.

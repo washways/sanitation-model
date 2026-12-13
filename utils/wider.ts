@@ -24,6 +24,112 @@ export interface WiderMeta {
   sources: string[]; // evidence registry ids
 }
 
+/** A suggested study to move an illustrative or hypothetical item up to evidence-based. */
+export interface ResearchProposal {
+  question: string;
+  design: string; // study design that would answer it
+  measure: string; // outcomes and instruments
+  upgrade: string; // what result would make the item evidence-based
+  priority: 'High' | 'Medium' | 'Lower';
+  why: string; // reason for the priority (share of the LDC loss it could move, policy weight)
+}
+
+/**
+ * Research agenda (v3.4.0). Priority reflects how much each item could move the LDC results (WIDER_BENEFITS.md,
+ * results table: value as a share of the core loss) and how cheaply it could be measured.
+ */
+export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
+  dignityQoL: {
+    question: 'What is a gain on the sanitation quality-of-life index (SanQoL-5) worth, in money or in wellbeing?',
+    design: 'Add a choice experiment with a price attribute, or a life-satisfaction question, to SanQoL-5 surveys before and after households gain a toilet, in at least three LDCs (one urban, two rural).',
+    measure: 'SanQoL-5 score; willingness to pay per index point; life satisfaction (0–10) for a WELLBY conversion.',
+    upgrade: 'A published money or wellbeing value per index point from LDC samples replaces the assumed disability weight; the item becomes evidence-based.',
+    priority: 'High',
+    why: 'The largest optional line: about as large as the whole core loss across the LDCs, and 11–14 times what households reveal they pay, so the value is the most uncertain number in the tool.',
+  },
+  cognition: {
+    question: 'Does better sanitation in early childhood raise skills and earnings in adulthood?',
+    design: 'Follow the WASH Benefits (Bangladesh, Kenya) and SHINE (Zimbabwe) children into adolescence; add child development tests to a community-wide sanitation trial in another setting.',
+    measure: 'Standardised cognitive and school tests at 10–15 years, pre-registered and adjusted for multiple outcomes, with at least 80% follow-up; returns to skills from LMIC labour surveys (e.g. World Bank STEP).',
+    upgrade: 'The ability gain replicated in a second setting and a low-income return per SD; then both effect and value are published for this kind of setting.',
+    priority: 'High',
+    why: 'About a third of the core loss across the LDCs; rests on one trial arm.',
+  },
+  schooling: {
+    question: 'Does a toilet at home keep girls in school longer in LDCs?',
+    design: 'Report school attendance, progression and completion by sex in sanitation trials, or in staggered national rollouts (difference-in-differences), in sub-Saharan Africa and South Asia.',
+    measure: 'Attendance from registers and spot checks; grade progression; lower secondary completion; separately for girls and boys.',
+    upgrade: 'An LDC estimate of extra years of schooling for girls (beyond any health effect) replaces the transfer from rural China.',
+    priority: 'High',
+    why: 'Nearly 30% of the core loss across the LDCs; the only estimate is one working paper from a middle-income country.',
+  },
+  amenity: {
+    question: 'What is a neighbourhood free of open defecation worth to the people who live there, including those who already have a toilet?',
+    design: 'Hedonic rent or property-price studies around open-defecation-free certification, or a choice experiment that separates neighbourhood status from a household\'s own toilet, in LDC towns and villages.',
+    measure: 'Rents or prices by neighbourhood sanitation status; willingness to pay for an ODF neighbourhood; smell, fly and visible-faeces scores.',
+    upgrade: 'A measured neighbourhood value replaces the assumed tenth of the Bhutan sewer premium.',
+    priority: 'High',
+    why: 'About a fifth of the core loss across the LDCs, set by a single assumption.',
+  },
+  menstrual: {
+    question: 'How much does a private household toilet improve the experience of managing menstruation?',
+    design: 'Measure menstrual-practice needs (e.g. the MPNS-36 scale) before and after toilets in a trial or stepped-wedge rollout; value the change with the same choice experiment as SanQoL.',
+    measure: 'MPNS-36 or similar validated scale; days of restricted activity; willingness to pay.',
+    upgrade: 'A measured change and its value replace the assumed extra weight on menstruation days.',
+    priority: 'Medium',
+    why: 'About an eighth of the core loss across the LDCs; cheap to add to SanQoL surveys.',
+  },
+  safety: {
+    question: 'Does gaining a household toilet reduce sexual violence and harassment of women and girls?',
+    design: 'Add safety and violence modules, with WHO ethical safeguards, to sanitation trials or rollout evaluations; national surveys reporting non-partner violence by sanitation access.',
+    measure: 'Past-year non-partner sexual violence and harassment; fear when going to defecate; LMIC costs per case (health, lost work, trauma).',
+    upgrade: 'An effect from a sanitation intervention (not a cross-section) and an LMIC cost per case replace the Indian association and the US cost transfer.',
+    priority: 'Medium',
+    why: 'Small in money (under 2% of the core loss) because US costs fall steeply with income, but central to the policy case.',
+  },
+  waterTreatment: {
+    question: 'Does safely managed sanitation reduce what households spend treating, boiling or buying water?',
+    design: 'Household spending surveys and water-source testing before and after sewer or faecal sludge services, in African and South Asian cities.',
+    measure: 'Spending and time on water treatment and purchase; E. coli at sources and in stored water.',
+    upgrade: 'Measured savings in LDC cities replace the Southeast Asian figures from 2008.',
+    priority: 'Medium',
+    why: 'Zero at the basic benchmark, but larger than the core loss in dense LDCs at the safely managed benchmark (Bangladesh).',
+  },
+  anaemia: {
+    question: 'Does community-wide sanitation reduce anaemia in young children?',
+    design: 'Measure haemoglobin in community-wide sanitation trials, analysed by community coverage.',
+    measure: 'Haemoglobin (HemoCue) at 6–59 months; worm and inflammation markers.',
+    upgrade: 'A trial effect at high coverage replaces the midpoint between null trials and an observational estimate.',
+    priority: 'Lower',
+    why: 'About 3% of the core loss across the LDCs; cheap to add where blood is already drawn.',
+  },
+  antibiotics: {
+    question: 'How many antibiotic courses does sanitation avert, and what does each cost in resistance in low-income settings?',
+    design: 'Record antibiotic use in diarrhoea trials (caregiver recall, facility records); use DHS country data on antibiotics for child diarrhoea; estimate resistance costs per dose for low-income health systems.',
+    measure: 'Courses per diarrhoea episode; resistance cost per standard dose.',
+    upgrade: 'Country antibiotic shares and a low-income resistance cost replace the 30% assumption and the Thai estimates.',
+    priority: 'Lower',
+    why: 'About 2% of the core loss across the LDCs.',
+  },
+  communityProtection: {
+    question: 'How much extra diarrhoea protection does a household get when its neighbours stop open defecation?',
+    design: 'In cluster trials, measure diarrhoea in households with and without a toilet, by cluster coverage (spillover analysis).',
+    measure: 'Caregiver-reported and confirmed diarrhoea; pathogen detection; community coverage.',
+    upgrade: 'A measured spillover replaces the assumed 10%; it would also test whether the core household effect is understated.',
+    priority: 'Lower',
+    why: 'Under 1% of the core loss across the LDCs, but it informs the core diarrhoea estimate too.',
+  },
+};
+
+/** Studies that would move several items at once. */
+export const RESEARCH_CROSS_CUTTING: string[] = [
+  'A standard "wider benefits module" for sanitation trials and rollout evaluations: SanQoL-5 with a price attribute, a menstrual-practice scale, safety questions with ethical safeguards, school attendance by sex, antibiotic use and, where blood is drawn, haemoglobin. Cheap to add to studies already in the field.',
+  'Report every outcome by community coverage, not only by household access, so community-wide effects (and spillovers to households that already have a toilet) can be estimated.',
+  'Long-term follow-up of the existing trial cohorts (WASH Benefits, SHINE, Cameron et al. villages) into adolescence and adulthood: schooling, skills and earnings.',
+  'LDC valuation studies the model currently transfers from rich countries: the value of time, costs of violence, and returns to skills.',
+  'Publish effect sizes with confidence intervals, coverage before and after, and setting, so they can replace the assumptions here directly.',
+];
+
 export const TIER_LABELS: Record<EvidenceTier, string> = {
   evidence: 'Evidence-based',
   illustrative: 'Illustrative',

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { EvidenceTier, ModelInputs, ModelOutputs, WiderInputs } from '../types';
 import { formatCurrency } from '../utils/calculations';
 import { TIER_DESCRIPTIONS, TIER_LABELS, WIDER_BY_KEY, WIDER_ITEMS, widerWarnings } from '../utils/wider';
+import { REPO, sourceLinks } from '../utils/costInfo';
 
 const TIER_ORDER: EvidenceTier[] = ['evidence', 'illustrative', 'hypothetical'];
 
@@ -123,7 +124,14 @@ export const WiderBenefitsPanel: React.FC<{
                         <p><span className="font-bold text-slate-700">Double counting.</span> {m.overlap}</p>
                         <p><span className="font-bold text-slate-700">What varies by country.</span> {m.drivers}</p>
                         <p><span className="font-bold text-slate-700">Research that would settle it.</span> {m.research}</p>
-                        <p className="text-slate-500">Parameters: Inputs, section 10. Full write-up: WIDER_BENEFITS.md and the Evidence tab.</p>
+                        {m.sources.length > 0 && (
+                          <p><span className="font-bold text-slate-700">Evidence.</span>{' '}
+                            {sourceLinks(m.sources).map((s, i) => (
+                              <React.Fragment key={s.id}>{i > 0 && '; '}<a href={s.link} target="_blank" rel="noreferrer" className="text-brand-primary underline">{s.short}</a></React.Fragment>
+                            ))}
+                          </p>
+                        )}
+                        <p className="text-slate-500">Parameters: Inputs, section 10. Full write-up: <a href={`${REPO}WIDER_BENEFITS.md`} target="_blank" rel="noreferrer" className="text-brand-primary underline">WIDER_BENEFITS.md</a> and the Evidence tab.</p>
                       </td>
                     </tr>
                   )}

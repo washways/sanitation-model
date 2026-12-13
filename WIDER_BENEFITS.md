@@ -1,4 +1,4 @@
-# Wider and intangible benefits (v3.2.0)
+# Wider and intangible benefits (v3.4.0)
 
 The headline total counts what the evidence can carry: health care, days lost, deaths, child growth, time and cholera. Many benefits people care most about (dignity, safety, menstrual health, schooling) are left out of most sanitation appraisals because they are hard to price. This version gives every one of them a money value, so users can see what each could be worth and add it if they accept the reasoning. Nothing here is in the total unless the user switches it on.
 
@@ -220,21 +220,31 @@ What this shows:
 - The quality-of-life value is about 14 times what households reveal they pay for privacy (US$4.7bn against US$0.3bn). Treat it as an upper illustration until the index is valued directly.
 - Items overlap (see the rules above), so the rows should not simply be added.
 
-## Research agenda
+## Research to turn illustrative and hypothetical benefits into evidence (v3.4.0)
 
-Each hypothetical item sets a question that would let it move up a tier:
+Ten of the twelve items are illustrative or hypothetical. Each has a study that would move it up a tier. Priority reflects how much the item could move the LDC results (table above) and how cheaply it could be measured. The same text is in the Evidence tab (`RESEARCH` in `utils/wider.ts`).
 
-1. **Dignity and wellbeing:** add a price attribute, or a life-satisfaction question, to SanQoL surveys, so the index can be valued in money.
-2. **Menstrual health:** measure menstrual-practice wellbeing before and after household toilets.
-3. **Girls' schooling:** report attendance and completion by sex in sanitation trials in LDCs.
-4. **Community-wide protection:** report diarrhoea by community coverage in cluster trials, including households without a toilet.
-5. **Anaemia:** measure haemoglobin in community-wide sanitation trials.
-6. **Cleaner neighbourhood:** hedonic or choice-experiment studies separating the neighbourhood value of open-defecation-free status from a household's own toilet.
-7. **Water treatment:** measure household water-treatment spending and source contamination before and after safely managed sanitation, especially in Africa.
-8. **Cognition** (illustrative): follow the WASH Benefits and SHINE children into adolescence.
-9. **Safety** (illustrative): measure violence outcomes in sanitation trials, and costs per case in LDCs; publish non-partner violence rates by country.
-10. **Antibiotic resistance** (illustrative): resistance costs per dose for low-income settings, and country data on antibiotic use for diarrhoea.
+| Benefit | Tier | Priority | Question and study | Result that would upgrade it |
+|---|---|---|---|---|
+| Dignity and wellbeing | Hypothetical | High (98% of core loss; 11–14× revealed WTP) | What is a SanQoL-5 point worth? Add a choice experiment with a price attribute, or a life-satisfaction question, to SanQoL-5 surveys before and after toilets, in three LDCs. | A published money or wellbeing (WELLBY) value per index point from LDC samples replaces the assumed disability weight. |
+| Child cognition | Illustrative | High (34%) | Does early-childhood sanitation raise adult skills and earnings? Follow WASH Benefits and SHINE children into adolescence; add child development tests to a community-wide trial elsewhere. Pre-register, adjust for multiple outcomes, ≥80% follow-up. | The ability gain replicated in a second setting, plus a low-income return per SD (e.g. World Bank STEP surveys). |
+| Girls' schooling | Hypothetical | High (29%) | Does a home toilet keep girls in school longer in LDCs? Attendance, progression and completion by sex in trials or staggered rollouts (difference-in-differences). | An LDC estimate of extra school years for girls replaces the transfer from rural China. |
+| Cleaner neighbourhood | Hypothetical | High (21%) | What is an ODF neighbourhood worth, including to households that already have a toilet? Hedonic rent studies around ODF certification, or a choice experiment separating neighbourhood status from the household's own toilet. | A measured neighbourhood value replaces the assumed tenth of the Bhutan sewer premium. |
+| Menstrual health | Hypothetical | Medium (13.5%) | How much does a private toilet improve managing menstruation? MPNS-36 (or similar) before and after toilets, valued with the same choice experiment as SanQoL. | A measured change and its value replace the assumed extra weight on menstruation days. |
+| Safety of women and girls | Illustrative | Medium (1.5%, but central to policy) | Does a household toilet reduce sexual violence and harassment? Violence modules with WHO ethical safeguards in sanitation trials or rollout evaluations. | An intervention effect (not a cross-section) and an LMIC cost per case replace the Indian association and the US cost transfer. |
+| Household water treatment avoided | Hypothetical | Medium (0 at basic; more than the core loss in Bangladesh at safely managed) | Does safely managed sanitation cut household spending on treating, boiling or buying water? Spending surveys and source testing before and after sewer or FSM services in African and South Asian cities. | Measured savings in LDC cities replace Southeast Asian figures from 2008. |
+| Child anaemia | Hypothetical | Lower (3.2%) | Does community-wide sanitation reduce anaemia? Haemoglobin in community-wide trials, analysed by coverage. | A trial effect at high coverage replaces the midpoint between null trials and an observational estimate. |
+| Antibiotic resistance | Illustrative | Lower (1.8%) | How many antibiotic courses does sanitation avert, and what does each cost in resistance in low-income settings? Antibiotic use in diarrhoea trials; DHS country data; low-income resistance cost per dose. | Country antibiotic shares and a low-income resistance cost replace the 30% assumption and the Thai estimates. |
+| Community-wide protection | Hypothetical | Lower (0.8%) | How much extra protection does a household get when neighbours stop open defecation? Spillover analysis in cluster trials, by coverage. | A measured spillover replaces the assumed 10%; it also tests whether the core household effect is understated. |
+
+Studies that would move several items at once:
+
+- A standard **wider benefits module** for sanitation trials and rollout evaluations: SanQoL-5 with a price attribute, a menstrual-practice scale, safety questions with ethical safeguards, school attendance by sex, antibiotic use and, where blood is drawn, haemoglobin. Cheap to add to studies already in the field.
+- Report every outcome **by community coverage**, not only by household access, so community effects and spillovers can be estimated.
+- **Long-term follow-up** of existing trial cohorts (WASH Benefits, SHINE, Cameron et al. villages) into adolescence and adulthood.
+- **LDC valuation studies** for values the model transfers from rich countries: time, costs of violence, returns to skills.
+- Publish effect sizes with confidence intervals, coverage before and after, and setting, so they can replace the assumptions here directly.
 
 ## Sources
 
-All studies, with DOIs, designs and caveats, are in `data/evidenceRegistry.json` and [EVIDENCE.md](EVIDENCE.md).
+All studies, with links to the documents (DOI or report page), designs and caveats, are in `data/evidenceRegistry.json` and [EVIDENCE.md](EVIDENCE.md). In the app, every source name in the Evidence tab and in the chart detail panels opens the document.

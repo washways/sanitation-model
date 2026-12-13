@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import registry from '../data/evidenceRegistry.json';
 import { ModelInputs } from '../types';
 import { calculateModelOutputs, formatCurrency, formatNumber } from '../utils/calculations';
 import { runBenefitCost } from '../utils/benefitCost';
 import { SCENARIO_LABELS } from '../utils/programme';
-import { TIER_LABELS, WIDER_ITEMS } from '../utils/wider';
+import { RESEARCH, RESEARCH_CROSS_CUTTING, TIER_LABELS, WIDER_ITEMS } from '../utils/wider';
+import { REPO, sourceLinks } from '../utils/costInfo';
 
 type Study = (typeof registry.studies)[number];
 type Use = 'used' | 'considered' | 'null-retained' | 'unmonetised' | 'benchmark';
@@ -16,8 +17,18 @@ const USE_LABELS: Record<Use, string> = {
   unmonetised: 'Unmonetised benefit',
   benchmark: 'Benchmark only',
 };
-const REPO = 'https://github.com/washways/sanitation-model/blob/main/';
-const studyById = new Map(registry.studies.map((s) => [s.id, s]));
+
+/** Source names linked to the documents themselves (journal, DOI or report page). */
+const Sources = ({ ids, className = '' }: { ids: string[]; className?: string }) => (
+  <span className={className}>
+    {sourceLinks(ids).map((s, i) => (
+      <React.Fragment key={s.id}>
+        {i > 0 && '; '}
+        <a href={s.link} target="_blank" rel="noreferrer" className="text-brand-primary underline decoration-slate-300 hover:decoration-brand-primary">{s.short}</a>
+      </React.Fragment>
+    ))}
+  </span>
+);
 
 const Card = ({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) => (
   <section id={id} className="bg-white rounded-xl border border-line p-6">
@@ -105,12 +116,38 @@ const Decomposition = ({ inputs, countryName }: { inputs: ModelInputs; countryNa
   );
 };
 
-export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }> = ({ inputs, countryName }) => {
+export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string; anchor?: { id: string; at: number } | null }> = ({ inputs, countryName, anchor }) => {
   const [filter, setFilter] = useState<Use | 'all'>('all');
   const studies = registry.studies.filter((s) => filter === 'all' || s.use === filter);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // Opened from a chart: scroll to the item and outline it briefly.
+  useEffect(() => {
+    if (!anchor) return;
+    setFilter('all');
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(anchor.id);
+      if (!el) return;
+      // Scroll only the nearest container that really scrolls (scrollIntoView would also move the page under the
+      // top bar).
+      let box: HTMLElement | null = scroller.current;
+      while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
+      if (!box) return;
+      if (box === document.documentElement || box === document.body) {
+        // The page itself scrolls (the top bar stays pinned): leave room for the bar.
+        const bar = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
+        window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - bar - 16 });
+      } else {
+        box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16 });
+      }
+      el.classList.add('ring-2', 'ring-brand-primary');
+      window.setTimeout(() => el.classList.remove('ring-2', 'ring-brand-primary'), 2500);
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [anchor]);
 
   return (
-    <div className="h-full overflow-y-auto custom-scrollbar">
+    <div ref={scroller} className="h-full overflow-y-auto custom-scrollbar">
       <div className="max-w-6xl mx-auto p-4 lg:p-8 space-y-6 pb-[calc(2rem+var(--bottom-inset,0px))]">
         <div>
           <h1 className="text-2xl font-extrabold text-brand-dark">Evidence behind the model</h1>
@@ -119,7 +156,7 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
           </p>
         </div>
 
-        <Card title="Causal framework">
+        <Card title="Causal framework" id="causal">
           <CausalFramework />
           <div className="overflow-x-auto mt-5">
             <table className="w-full text-xs">
@@ -147,7 +184,7 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
           </div>
         </Card>
 
-        <Card title="Effect sizes by scenario">
+        <Card title="Effect sizes by scenario" id="effects">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
@@ -168,7 +205,7 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
                     <td className="py-2 px-2 font-mono">{p.reference}</td>
                     <td className="py-2 px-2 font-mono">{p.high}</td>
                     <td className="py-2 px-2 font-mono">{p.threshold}</td>
-                    <td className="py-2 pl-2 text-slate-600">{p.sources.map((id) => studyById.get(id)?.short ?? id).join('; ')}</td>
+                    <td className="py-2 pl-2 text-slate-600"><Sources ids={p.sources} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -220,11 +257,12 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
           </div>
           <div className="space-y-3">
             {studies.map((s: Study) => (
-              <article key={s.id} className="border border-line rounded-lg p-4">
+              <article key={s.id} id={`study-${s.id}`} className="border border-line rounded-lg p-4 scroll-mt-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-bold text-brand-dark text-sm">
                     <a href={s.link} target="_blank" rel="noreferrer" className="hover:underline">{s.short}</a>
                   </h3>
+                  <a href={s.link} target="_blank" rel="noreferrer" className="text-[11px] text-brand-primary underline">Open the document ↗</a>
                   <span className="text-[10px] font-bold uppercase text-slate-500">{s.evidenceType} · {USE_LABELS[s.use as Use]}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1">{s.citation}</p>
@@ -256,11 +294,11 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
               </thead>
               <tbody>
                 {WIDER_ITEMS.map((m) => (
-                  <tr key={m.key} className="border-b border-slate-100 align-top">
+                  <tr key={m.key} id={`wider-${m.key}`} className="border-b border-slate-100 align-top scroll-mt-4">
                     <td className="py-2 pr-2 font-semibold text-slate-700">
                       {m.label}
                       <p className="font-normal text-[10px] uppercase tracking-wide text-slate-500 mt-0.5">{TIER_LABELS[m.tier]}</p>
-                      <p className="font-normal text-slate-400 mt-0.5">{m.sources.map((id) => studyById.get(id)?.short ?? id).join('; ')}</p>
+                      <p className="font-normal mt-0.5"><Sources ids={m.sources} /></p>
                     </td>
                     <td className="py-2 px-2 text-slate-600"><p className="text-slate-700">{m.method}</p><p className="mt-1">{m.rationale}</p><p className="mt-1"><span className="font-semibold text-slate-700">Varies by country: </span>{m.drivers}</p></td>
                     <td className="py-2 px-2 text-slate-600">{m.overlap}</td>
@@ -272,7 +310,46 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
           </div>
         </Card>
 
-        <Card title="Not valued in money">
+        <Card title="Research to turn illustrative and hypothetical benefits into evidence" id="research">
+          <p className="text-sm text-slate-600 mb-3 max-w-4xl leading-relaxed">
+            Ten of the twelve wider benefits are illustrative or hypothetical. Each line below is a study that would let it be moved up a tier. Priority reflects how much the item could move the results across the LDCs and how cheaply it could be measured; several could be answered by adding a short module to sanitation trials that are already running.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-[11px] uppercase text-slate-500 border-b border-line">
+                  <th className="py-2 pr-2 font-bold">Benefit</th>
+                  <th className="py-2 px-2 font-bold">Question and study</th>
+                  <th className="py-2 px-2 font-bold">Measure</th>
+                  <th className="py-2 pl-2 font-bold">Result that would upgrade it</th>
+                </tr>
+              </thead>
+              <tbody>
+                {WIDER_ITEMS.filter((m) => RESEARCH[m.key]).map((m) => {
+                  const r = RESEARCH[m.key]!;
+                  return (
+                    <tr key={m.key} className="border-b border-slate-100 align-top">
+                      <td className="py-2 pr-2 font-semibold text-slate-700">
+                        {m.label}
+                        <p className="font-normal text-[10px] uppercase tracking-wide text-slate-500 mt-0.5">{TIER_LABELS[m.tier]}</p>
+                        <p className="font-normal mt-1"><span className="font-semibold">{r.priority} priority.</span> <span className="text-slate-500">{r.why}</span></p>
+                      </td>
+                      <td className="py-2 px-2 text-slate-600"><p className="text-slate-700 font-semibold">{r.question}</p><p className="mt-1">{r.design}</p></td>
+                      <td className="py-2 px-2 text-slate-600">{r.measure}</td>
+                      <td className="py-2 pl-2 text-slate-600">{r.upgrade}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <h3 className="font-bold text-brand-dark text-sm mt-5 mb-2">Studies that would move several items at once</h3>
+          <ul className="list-disc pl-5 space-y-1 text-sm text-slate-700">
+            {RESEARCH_CROSS_CUTTING.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+        </Card>
+
+        <Card title="Not valued in money" id="unvalued">
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-[11px] uppercase text-slate-500 border-b border-line">
@@ -285,7 +362,7 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
               {registry.unmonetised.map((u) => (
                 <tr key={u.item} className="border-b border-slate-100 align-top">
                   <td className="py-2 pr-2 text-slate-700">{u.item}</td>
-                  <td className="py-2 px-2 text-slate-600">{u.status}{u.sources.length > 0 && <span className="text-slate-400"> ({u.sources.map((id) => studyById.get(id)?.short ?? id).join('; ')})</span>}</td>
+                  <td className="py-2 px-2 text-slate-600">{u.status}{u.sources.length > 0 && <span> (<Sources ids={u.sources} />)</span>}</td>
                   <td className="py-2 pl-2 text-slate-600">{u.why}</td>
                 </tr>
               ))}

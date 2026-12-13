@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { DEFAULT_INPUTS, SUPPORTED_COUNTRIES } from './constants';
 import { Benchmark, ModelInputs, DataSourceMap, ScenarioKey, YearExplanation } from './types';
 import { SCENARIO_KEYS } from './utils/benefitCost';
@@ -242,6 +242,14 @@ const linkedCountry = countryCodeFromPath(window.location.pathname, import.meta.
 const App = () => {
   const [showIntro, setShowIntro] = useState(!linkedCountry);
   const [activeTab, setActiveTab] = useState<'analysis' | 'comparison' | 'evidence'>('analysis');
+  // Chart drawers link into the Evidence tab: switch tab, then EvidenceView scrolls to the anchor.
+  const [evidenceAnchor, setEvidenceAnchor] = useState<{ id: string; at: number } | null>(null);
+  const [comparisonOpened, setComparisonOpened] = useState(false);
+  useEffect(() => { if (activeTab === 'comparison') setComparisonOpened(true); }, [activeTab]);
+  const openEvidence = useCallback((id: string) => {
+    setEvidenceAnchor({ id, at: Date.now() });
+    setActiveTab('evidence');
+  }, []);
   const [selectedCountry, setSelectedCountry] = useState(linkedCountry || 'MW'); // Default Malawi
   const [inputs, setInputs] = useState<ModelInputs>(DEFAULT_INPUTS);
   // The country's estimated inputs, before any user changes (for the shareable scenario link).
@@ -442,7 +450,7 @@ const App = () => {
                                 <p className="text-[11px] text-slate-400 mt-1 mb-2">
                                     Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation; {SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()} scenario. Change these and see the details under Results, below the inputs.
                                 </p>
-                                <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} height={220} compact /></Suspense>
+                                <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} height={220} compact onOpenEvidence={openEvidence} /></Suspense>
                                 <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
                             </div>
                         )}
@@ -522,7 +530,7 @@ const App = () => {
                                      <h3 className="font-bold text-brand-dark">Cost Breakdown by Category</h3>
                                      <span className="text-[11px] text-slate-400">Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation</span>
                                  </div>
-                                 <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} /></Suspense>
+                                 <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} onOpenEvidence={openEvidence} /></Suspense>
                                  <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
                             </div>
                         )}
@@ -599,13 +607,15 @@ const App = () => {
 
                 <MobileStickyFooter outputs={outputs} currency={inputs.macro.currencyCode} />
              </div>
-        ) : activeTab === 'comparison' ? (
+        ) : activeTab === 'evidence' ? (
             <div className="h-full overflow-hidden">
-                <Suspense fallback={<PanelFallback />}><ComparisonView /></Suspense>
+                <Suspense fallback={<PanelFallback />}><EvidenceView inputs={inputs} countryName={selectedCountryName} anchor={evidenceAnchor} /></Suspense>
             </div>
-        ) : (
-            <div className="h-full overflow-hidden">
-                <Suspense fallback={<PanelFallback />}><EvidenceView inputs={inputs} countryName={selectedCountryName} /></Suspense>
+        ) : null}
+        {/* Kept mounted once opened, so its results survive a visit to another tab (e.g. a link to the evidence). */}
+        {comparisonOpened && (
+            <div className={activeTab === 'comparison' ? 'h-full overflow-hidden' : 'hidden'}>
+                <Suspense fallback={<PanelFallback />}><ComparisonView onOpenEvidence={openEvidence} /></Suspense>
             </div>
         )}
 
