@@ -6,9 +6,15 @@ import COUNTRIES from './data/countries.json';
 // The list lives in data/countries.json so scripts/build-evidence.mjs can read it too.
 export const SUPPORTED_COUNTRIES: { code: string; iso3: string; name: string; currency: string }[] = COUNTRIES;
 
+/**
+ * Extra emissions when a person moves from open defecation (about 2.7 kg CO2e a year, nitrous oxide only) to a pit
+ * latrine (v3.1.0). Measured: 80 kg CO2e a year, geometric mean of 146 containment units in Senegal, Ethiopia, Uganda
+ * and Nepal (Camargo-Valero et al. 2026, preprint), minus 2.7 = 77. IPCC 2019 method: 114 − 2.7 ≈ 111 (Cheng et al.
+ * 2022). Methane GWP 28.
+ */
 export const EMISSION_PRESETS = {
-  IPCC: 35, // kg CO2e/person/year (Typical Pit Latrine/Septic in warm climate - IPCC 2019)
-  SCARE: 52, // kg CO2e/person/year (Higher estimates from SCARE tool for containment + emptying)
+  Measured: 77,
+  IPCC: 111,
 };
 
 /**
@@ -39,8 +45,63 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   functionality: { low: 0.8, high: 1.1, basis: '±10–20%: functioning and service continuity' },
   emptyingCost: { low: 0.5, high: 2, basis: 'Half to double: few cost studies for emptying and treatment' },
   tourismLossPercentage: { low: 0, high: 2, basis: '0 to 10%: no published estimate' },
-  emissionFactor: { low: 0.06, high: 2.7, basis: 'Cheng et al. 2022 range (22–1,003 around 377 Mt CO2e)' },
+  emissionFactor: { low: 0.22, high: 1.44, basis: '17 to 111 kg CO2e extra per person moving off open defecation (Camargo-Valero et al. 2026 measurements; Cheng et al. 2022, IPCC method)' },
   socialCostOfCarbon: { low: 0.5, high: 1.9, basis: 'US$50–190 per tonne (Rennert et al. 2022)' },
+  // Wider benefits (v3.1.0): see WIDER_BENEFITS.md
+  sthReduction: { low: 0, high: 2.43, basis: '0 to 34% fewer infections (Cochrane 2022 trials OR 0.86, 0.74–1.01; Strunz et al. 2014 observational OR 0.66)' },
+  anaemiaReduction: { low: 0, high: 2.7, basis: '0 (SHINE trial) to 27% (Larsen et al. 2017, observational aOR 0.73), around 10% (assumption)' },
+  cognitionGain: { low: 0.08, high: 1.9, basis: '0.01 to 0.23 SD (95% interval, WASH Benefits Bangladesh sanitation arm at age 7)' },
+  amrCost: { low: 0.25, high: 1.75, basis: 'US$0.1 to 0.7 per dose (Shrestha et al. 2018, Thailand)' },
+  privacyWtp: { low: 0.5, high: 2, basis: '0.02% to 0.08% of GDP per person (credit constraints, share of motives; BenYishay et al. 2017)' },
+  sanqolWeight: { low: 0.33, high: 2, basis: 'Hypothetical: complete deprivation weighted 0.01 to 0.06 (GBD mild anxiety 0.030)' },
+  menstrualWeight: { low: 0.25, high: 2.5, basis: 'Hypothetical: extra weight 0.005 to 0.05 on menstruation days' },
+  violenceRate: { low: 0.3, high: 3, basis: '0.15% to 1.5% a year (surveys under-report; WHO lifetime 5% in LDCs)' },
+  girlsSchooling: { low: 0, high: 2.7, basis: 'Hypothetical: 0 to 0.27 years (girls-minus-boys gap, Wang & Zou 2023, China)' },
+  communityDiarrhoeaExtra: { low: 0, high: 3, basis: 'Hypothetical: 0 to 30% further reduction at full coverage' },
+  waterTreatment: { low: 0, high: 2, basis: 'Hypothetical: 0% to 100% of the water costs avoided (Hutton et al. 2008 low case 50%, base case 100%)' },
+};
+
+/**
+ * Wider and intangible benefits (v3.1.0). All off by default; each value and its source is in WIDER_BENEFITS.md.
+ * Country values (worm DALYs, anaemia prevalence, women 15–49) are set in utils/estimators.ts.
+ */
+export const DEFAULT_WIDER: ModelInputs['wider'] = {
+  includeHelminths: false,
+  includeAnaemia: false,
+  includeCognition: false,
+  includeAntibiotics: false,
+  includePrivacyWtp: false,
+  includeDignityQoL: false,
+  includeMenstrual: false,
+  includeSafety: false,
+  includeSchooling: false,
+  includeCommunityProtection: false,
+  includeWaterTreatment: false,
+  sthDalys: 0,
+  sthReduction: 0.14,
+  anaemiaPrevalence: 0.5,
+  anaemiaDisabilityWeight: 0.035,
+  anaemiaReduction: 0.1,
+  cognitionGainSD: 0.12,
+  cognitionPersistence: 0.5,
+  earningsPerSD: 0.1,
+  antibioticShare: 0.3,
+  antibioticUnitsPerCourse: 7,
+  amrCostPerUnit: 0.4,
+  privacyWtpShareOfGdp: 0.0004,
+  sanqolWeight: 0.03,
+  womenReproductiveShare: 0.23,
+  menstrualDaysPerYear: 60,
+  menstrualWeight: 0.02,
+  violenceRate: 0.005,
+  violenceOddsRatio: 2.25,
+  violenceCostMultipleUS: 4.98, // US$240,894 (2008) ÷ US GDP per person 2008 (US$48,383)
+  girlsExtraSchoolYears: 0.1,
+  returnPerSchoolYear: 0.093,
+  communityDiarrhoeaExtra: 0.1,
+  waterTreatmentShareOfGdp: 0.005, // ESI Southeast Asia (Hutton et al. 2008): water costs attributed to sanitation, median of 4 countries
+  waterTreatmentAvoidable: 0.5, // the study's low case
+  // safely managed benchmark only (pits can contaminate shallow wells)
 };
 
 /**
@@ -233,9 +294,9 @@ export const DEFAULT_INPUTS: ModelInputs = {
     valueOfTimeChild: 0.25,
   },
   carbon: {
-    percentWithPoorSanitation: 0.50, // without at least basic sanitation
-    emissionFactor: EMISSION_PRESETS.IPCC,
-    emissionFactorSource: 'IPCC',
+    percentWithPoorSanitation: 0.1, // open defecation (moving onto pits adds methane)
+    emissionFactor: EMISSION_PRESETS.Measured,
+    emissionFactorSource: 'Measured',
     socialCostOfCarbon: 100, // USD per ton
     includeInTotal: false,
   },
@@ -255,6 +316,7 @@ export const DEFAULT_INPUTS: ModelInputs = {
     ...FALLBACK_INVESTMENT_COSTS,
   },
   programme: DEFAULT_PROGRAMME,
+  wider: DEFAULT_WIDER,
   effects: SCENARIO_EFFECTS,
   ranges: DEFAULT_RANGES,
 };
@@ -269,4 +331,5 @@ export const COLOR_PALETTE = {
   choleraAndFunerals: '#80276C', // Purple
   tourism: '#004C97', // Secondary Blue
   carbon: '#475569', // Slate/Dark Grey for Carbon
+  wider: '#6B8E9B', // muted blue-grey: wider and intangible benefits
 };

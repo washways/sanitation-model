@@ -63,6 +63,12 @@ Repo: github.com/washways/sanitation-model. Work directly on `main`; keep local 
 - LDC list: `data/ldcList.json` (version, region, status; Zimbabwe not an LDC).
 - `@types/react` was missing before v3.0.0, so component props were never type-checked; it is now a dev dependency. Keep it.
 
+## Wider benefits (v3.1.0)
+- `utils/wider.ts` (`WIDER_ITEMS` metadata: tier, method, rationale, overlap, research, source ids; `computeWider`), `components/WiderBenefitsPanel.tsx` (results, toggles), InputPanel section 10, Evidence tab table, `WIDER_BENEFITS.md`. All 11 items off by default; `costsUSD.wider` = included sum, `outputs.wider` = per item. Privacy WTP is `replacedBy` dignityQoL when both on. Every wider source id must exist in `data/evidenceRegistry.json`.
+- Country data: WHO worm DALYs (`sthDalys` in `data/whoBurden.json`), anaemia SH.ANM.CHLD.ZS (sparse, not a CORE_KEY). Water treatment counts only at the safely managed benchmark.
+- Carbon was corrected: at basic it is a COST (negative) = open defecation share × 77 kg (pit − OD) × SCC; zero at safely managed. Don't revert to "methane avoided".
+- Hypothetical items must keep their tier label and research question; don't present them as findings.
+
 ## PDF export (`components/PDFExport.tsx`, @react-pdf/renderer)
 - Set `lineHeight` on every text style; inherited lineHeight makes large text overlap.
 - Use `Helvetica-Bold` as the bold font (fontWeight alone doesn't switch the face).

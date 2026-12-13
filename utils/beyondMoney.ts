@@ -32,31 +32,29 @@ export const beyondMoney = (inputs: ModelInputs): BeyondMoney => {
   };
 };
 
-/** Why each impact is not priced. Kept short: shown in the app and the PDF. */
+/**
+ * Why each impact is not in the default total. Since v3.1.0 most can be added as optional "wider benefit" lines
+ * (utils/wider.ts) with an evidence tier; these notes say why they stay out by default. Kept short: app and PDF.
+ */
 export const UNPRICED_IMPACTS: { title: string; text: string; short: string }[] = [
   {
-    title: 'Dignity, privacy and safety',
-    short: 'harassment and violence faced by women and girls without a private toilet have no credible money value',
-    text: 'Women and girls without a private toilet face harassment and violence when they go out to defecate or use a shared toilet, especially at night. These harms are real but have no credible money value, so they are not in the total.',
+    title: 'Dignity, privacy, safety and menstrual health',
+    short: 'money values rest on transferred or assumed numbers',
+    text: 'Women and girls without a private toilet face fear, shame and violence, and manage menstruation without privacy. Money values for these rest on numbers transferred from other countries or assumed, so they are optional lines, labelled by how strong the evidence is, not part of the default total.',
   },
   {
-    title: "Girls' schooling",
-    short: 'the evidence is for toilets at school (Adukia 2017), not at home',
-    text: 'The best evidence is about toilets at school: separate girls\' latrines raised enrolment of adolescent girls in India (Adukia 2017). There is no clear evidence that household toilets change school attendance, so it is not priced.',
-  },
-  {
-    title: 'Community-wide protection',
-    short: 'benefits look largest once most of a community has a toilet, which household-level estimates miss',
-    text: 'Health benefits appear largest once most households in a community have a toilet, because everyone is then less exposed. The estimates used here are for one household at a time, so they probably understate the benefit of reaching everyone.',
+    title: "Girls' schooling and children's learning",
+    short: 'one study each for home toilets',
+    text: 'One trial found better cognition in children with sanitation (Bangladesh), and one study found more schooling for girls after household toilets (China). Separate girls\' latrines at school raised enrolment in India (Adukia 2017). Optional lines value these.',
   },
   {
     title: 'Environment',
-    short: 'its main harm here, disease, is already counted; other losses lack country data',
-    text: 'Untreated excreta pollute wells, rivers and groundwater. The main harm in these countries is disease, already counted; treatment costs and fisheries losses have too little country data to price.',
+    short: 'disease is counted, but pits can pollute groundwater and add methane',
+    text: 'Untreated excreta pollute wells, rivers and groundwater. The main harm here, disease, is already counted. Pit latrines move excreta underground, where they can reach shallow wells, and emit more methane than open defecation, so the environment does not simply gain from basic sanitation. Water treatment savings are an optional line at the safely managed benchmark.',
   },
   {
-    title: 'Worms and child undernutrition',
-    short: 'WHO attributes them to water, sanitation and hygiene together; about 4% of that burden',
-    text: 'WHO attributes these to water, sanitation and hygiene together, not to sanitation alone. They are about 4% of the WASH disease burden worldwide, so leaving them out changes little.',
+    title: 'Worms, anaemia, antibiotic resistance',
+    short: 'small next to diarrhoea',
+    text: 'Worm infections (WHO country estimates), child anaemia and antibiotic resistance are optional lines. Together they are small next to diarrhoea.',
   },
 ];

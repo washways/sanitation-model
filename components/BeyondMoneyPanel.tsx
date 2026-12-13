@@ -19,7 +19,7 @@ export const BeyondMoneyPanel: React.FC<{ inputs: ModelInputs }> = ({ inputs }) 
     <div className="bg-white p-6 rounded-xl border border-line">
       <h3 className="font-bold text-brand-dark">Beyond the money</h3>
       <p className="text-xs text-slate-500 mt-1 mb-4">
-        Some of the most important effects of poor sanitation cannot be given a fair money value, so they are not in the total. These figures show who is affected.
+        Some of the most important effects of poor sanitation are hard to price fairly, so they are not in the default total (you can add money values for most of them above, labelled by evidence strength). These figures show who is affected.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Stat value={millions(b.womenAndGirls)} label="women and girls without a private, decent toilet (about half of everyone without basic sanitation)" />

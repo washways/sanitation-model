@@ -1,5 +1,5 @@
 import {
-  DEFAULT_PROGRAMME, DEFAULT_RANGES, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
+  DEFAULT_PROGRAMME, DEFAULT_RANGES, DEFAULT_WIDER, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
   SAFE_MANAGEMENT_COSTING, SANITATION_COSTING, SANITATION_RELATIVE_RISK, SCENARIO_EFFECTS,
 } from '../constants';
 import { CountryApiData, DataSourceInfo, DataSourceMap, ModelInputs, UncertaintyRanges } from '../types';
@@ -66,6 +66,8 @@ interface WhoBurdenYear {
   sanitationDeathsUnder5?: Triple;
   sanitationDalys?: Triple;
   sanitationDalysUnder5?: Triple;
+  sthDeaths?: Triple; // soil-transmitted helminths, all attributed to unsafe WASH by WHO
+  sthDalys?: Triple;
   sanitationPaf: Triple;
   basic: Triple; // share of the population with at least basic sanitation (WHO's estimate)
   sewer: Triple; // share with basic sanitation connected to a sewer
@@ -444,6 +446,7 @@ export const estimateInputs = (
   let ageAtDeathOver5 = 45;
   let basicShare = 0;
   let diarrheaDalys = 0;
+  let sthDalys = 0;
   const burden = whoBurdenFor(isoCode, analysisYear);
   const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
   const pct0 = (x: number) => `${Math.round(x * 100)}%`;
@@ -468,6 +471,10 @@ export const estimateInputs = (
     if (w.sanitationDalys && paf > 0) {
       // WHO applies one attributable fraction to all ages, so all diarrhoea DALYs = sanitation DALYs ÷ PAF.
       diarrheaDalys = Math.round((w.sanitationDalys[0] / paf) * scale);
+      if (w.sthDalys) {
+        sthDalys = Math.round(w.sthDalys[0] * scale);
+        sources.sthDalys = src(`Healthy years lost to soil-transmitted helminths (roundworm, whipworm, hookworm) in ${whoYear}: ${fmt(sthDalys)} (95% interval ${fmt(w.sthDalys[1] * scale)}–${fmt(w.sthDalys[2] * scale)}). WHO counts all of them as caused by unsafe water, sanitation and hygiene in low- and middle-income countries; the model counts only the part sanitation would remove.${scaleNote}`);
+      }
       sources.diarrheaDalys = src(`All diarrhoea DALYs (healthy years of life lost to death and illness) in ${whoYear}: ${fmt(diarrheaDalys)}, of which WHO attributes ${fmt(w.sanitationDalys[0] * scale)} to unsafe sanitation (95% interval ${fmt(w.sanitationDalys[1] * scale)}–${fmt(w.sanitationDalys[2] * scale)}). Worked out as sanitation DALYs ÷ the attributable fraction. Used when deaths are valued per DALY.${scaleNote}`);
     }
     const deathsNote = `All diarrhoea deaths in ${whoYear}, WHO Global Health Estimates as used in WHO's 2026 WASH burden report: ${fmt(allDeaths)} (95% interval ${fmt(w.diarrhoeaDeaths[1] * scale)}–${fmt(w.diarrhoeaDeaths[2] * scale)}). WHO attributes ${fmt(sanDeaths)} of them to unsafe sanitation. The model applies the sanitation share for the chosen benchmark.${scaleNote}`;
@@ -701,20 +708,10 @@ export const estimateInputs = (
   const withoutSafelyManagedUrban = withoutSafelyManaged('u', 'urban', withoutBasicUrban);
   const withoutSafelyManagedRural = withoutSafelyManaged('r', 'rural', withoutBasicRural);
 
-  // --- Carbon: people without at least basic sanitation ---
-  let percentPoorSanitation = 0.6;
-  if (has(basicUrbanField?.value) && has(basicRuralField?.value)) {
-    percentPoorSanitation = 1 - (urbanShare * basicUrbanField!.value! + (1 - urbanShare) * basicRuralField!.value!) / 100;
-    sources.percentWithPoorSanitation = derivedFrom(basicRuralField!.source, 'Derived from urban and rural coverage',
-      `People without at least basic sanitation: urban ${(100 - basicUrbanField!.value!).toFixed(1)}%, rural ${(100 - basicRuralField!.value!).toFixed(1)}%, weighted by population.`);
-  } else if (sanitationField?.value) {
-    percentPoorSanitation = 1 - (sanitationField.value / 100);
-    sources.percentWithPoorSanitation = derivedFrom(sanitationField.source, 'Derived from basic sanitation coverage',
-      `Population without at least basic sanitation: 100% minus basic coverage (${sanitationField.value.toFixed(1)}%).`);
-  } else {
-    percentPoorSanitation = Math.min(0.95, nationalOd * 3 + 0.2);
-    sources.percentWithPoorSanitation = estimateSource('Estimated poor sanitation share', 'Estimated from open defecation prevalence.');
-  }
+  // --- Carbon (v3.1.0): people moving off open defecation onto a pit latrine add methane ---
+  const percentPoorSanitation = urbanShare * odUrban + (1 - urbanShare) * odRural;
+  sources.percentWithPoorSanitation = derivedFrom(sources.openDefecationRural ?? sources.withoutBasicRural, 'Derived from open defecation (JMP)',
+    `People who defecate in the open: ${(percentPoorSanitation * 100).toFixed(1)}%, urban and rural weighted. Moving them onto pit latrines adds methane, so carbon is a cost at the basic benchmark. Upgrading an unimproved latrine or ending sharing changes emissions little.`);
 
   // --- Cholera ---
   const cholera = evidence.cholera;
@@ -762,6 +759,56 @@ export const estimateInputs = (
     urbanShare * (1 - withoutBasicUrban + sharedUrban) + (1 - urbanShare) * (1 - withoutBasicRural + sharedRural));
   sources.baselineCoverage = derivedFrom(sources.withoutBasicRural, 'World Bank (JMP)',
     `People using an improved toilet, their own or shared (basic + limited): ${Math.round(baselineCoverage * 100)}%, urban and rural weighted by population. Unimproved latrines and open defecation are counted as not covered, because they keep contaminating the surroundings. Sets where the country sits on the coverage dose-response curve for community effects.`);
+
+  // --- Wider and intangible benefits (v3.1.0): country values; the rest are the defaults in DEFAULT_WIDER ---
+  const anaemiaField = getField(rawData, 'anaemiaChildren');
+  const anaemiaPrevalence = has(anaemiaField?.value) ? anaemiaField!.value! / 100 : DEFAULT_WIDER.anaemiaPrevalence;
+  sources.anaemiaPrevalence = has(anaemiaField?.value)
+    ? withTone(anaemiaField!.source, { notes: `${anaemiaField!.value!.toFixed(1)}% of children aged 6–59 months are anaemic (WHO modelled estimate, via the World Bank; the series ends some years before the analysis year). Used only for the hypothetical anaemia line.` })
+    : estimateSource('Default', 'No World Bank figure; 50% assumed (typical for LDCs). Used only for the hypothetical anaemia line.');
+  // Women 15–49: half of the population aged 15–64 (less about 3% aged 65+), of whom about 82% are under 50 in
+  // young populations (UN WPP age structures). An approximation that avoids seven more World Bank requests.
+  const share0to14 = has(childrenField?.value) ? childrenField!.value! / 100 : under5Share + children5to14Share;
+  const womenReproductiveShare = round(Math.max(0.15, Math.min(0.3, 0.5 * (1 - share0to14 - 0.03) * 0.82)), 3);
+  sources.womenReproductiveShare = derivedFrom(sources.children5to14Share, 'Derived from age structure',
+    `Women aged 15–49 as a share of everyone: half of the population aged 15–64 (100% − ${Math.round(share0to14 * 100)}% aged 0–14 − about 3% aged 65+), of whom about 82% are under 50 in young populations. ${Math.round(womenReproductiveShare * 100)}%. Used for the menstrual health and safety lines.`);
+  sources.sthReduction = assumptionSource('Garn et al. 2022 (Cochrane); Strunz et al. 2014',
+    'Fewer worm infections among people who gain sanitation: 14% (Cochrane review of WASH trials, OR 0.86, 0.74–1.01, used as an upper bound for sanitation alone), up to 34% (observational meta-analysis of sanitation, OR 0.66). The burden is shared between people with and without sanitation using that relative risk, so only the part falling on people without it is reduced.');
+  sources.anaemiaDisabilityWeight = assumptionSource('GBD disability weights',
+    'Average disability weight of an anaemic child, 0.035: GBD weights for mild, moderate and severe anaemia (0.004, 0.052, 0.149) mixed in typical LDC proportions (about 45%, 50% and 5% of anaemic children).');
+  sources.anaemiaReduction = assumptionSource('Hypothetical (Larsen et al. 2017; SHINE)',
+    'Hypothetical: 10% fewer anaemic children at full community coverage, between the SHINE trial (no effect) and the observational estimate (aOR 0.73, Larsen et al. 2017: about 27% lower odds in fully covered communities).');
+  sources.cognitionGainSD = assumptionSource('Tofail et al. 2025 (WASH Benefits Bangladesh)',
+    'General ability at age 7 was 0.12 SD higher (0.01–0.23) for children in the sanitation arm than controls. One trial; no adjustment for multiple outcomes; 69% followed up.');
+  sources.cognitionPersistence = assumptionSource('Assumption', 'Half of the childhood ability gain is assumed to last into adulthood: test-score gains from early-childhood programmes often fade.');
+  sources.earningsPerSD = assumptionSource('Hanushek et al. 2015',
+    'Earnings 10% higher per SD of cognitive skill. Hanushek et al. (2015) find about 18% per SD of numeracy in mostly high-income countries; returns are lower and less certain in low-income labour markets.');
+  sources.antibioticShare = assumptionSource('Assumption (Lewnard et al. 2020)', '30% of diarrhoea episodes treated with antibiotics, often inappropriately. DHS surveys report antibiotic treatment of child diarrhoea; replace with the country figure.');
+  sources.antibioticUnitsPerCourse = assumptionSource('Assumption', 'Seven standard units (doses) per antibiotic course.');
+  sources.amrCostPerUnit = assumptionSource('Shrestha et al. 2018',
+    'Cost of antimicrobial resistance per standard unit of antibiotic: US$0.1 (macrolides) to US$0.7 (quinolones, cephalosporins), Thailand; US$0.4 used. Not adjusted for income: resistance is a shared cost.');
+  sources.privacyWtpShareOfGdp = assumptionSource('BenYishay et al. 2017; Nancy et al. 2024',
+    'What households reveal they will pay for privacy and dignity: 0.04% of GDP per person per person a year. Cambodian households paid about US$40 for a latrine in a randomised pricing trial (US$30 without credit, US$52 with); 45% of owners\' reasons are privacy, safety and dignity; over a 10-year life at 3% for 5 people this is about US$0.42 per person a year, 0.04% of GDP per person. A floor: credit constraints hold payments down.');
+  sources.sanqolWeight = assumptionSource('Hypothetical (Katana et al. 2025; GBD)',
+    'Hypothetical: living with complete sanitation deprivation (SanQoL-5 index of 0: always disgust, fear, shame, no privacy) is weighted like mild anxiety, disability weight 0.030 (range 0.01–0.06). The index itself is measured and validated (Katana et al. 2025; Akter et al. 2025); its money value is not.');
+  sources.menstrualDaysPerYear = assumptionSource('Assumption', 'Five days a month, 60 days a year.');
+  sources.menstrualWeight = assumptionSource('Hypothetical (Sahoo et al. 2015)',
+    'Hypothetical: an extra disability-weight equivalent of 0.02 on menstruation days without a private toilet (range 0.005–0.05), on top of the daily loss. Women describe managing menstruation without a private place as the most stressful sanitation task; no study has measured how much a toilet changes it.');
+  sources.violenceRate = assumptionSource('WHO (Sardinha et al. 2024); DHS',
+    '0.5% of women aged 15–49 experience non-partner sexual violence in a year (range 0.15–1.5%). Lifetime prevalence in LDCs is about 5% (WHO 2018 estimates); survey past-year figures (0.1–0.2% in India) are under-reported.');
+  sources.violenceOddsRatio = assumptionSource('Jadhav et al. 2016',
+    'Women practising open defecation had 2.25 times the odds of non-partner sexual violence (95% CI 1.13–4.50) compared with women with a household toilet (India, NFHS-3, 75,619 women); partner violence, a placebo, was not associated (OR 1.00). India\'s toilet campaign cut reported sexual assaults by about 7% per 10 points of coverage (Hossain et al. 2022).');
+  sources.violenceCostMultipleUS = assumptionSource('McCollister et al. 2010',
+    'Cost of a rape or sexual assault in the US, US$240,894 (2008), including pain and suffering, = 5.0 × US GDP per person; transferred to this country with income elasticity 1.5, as for the value of a statistical life.');
+  sources.girlsExtraSchoolYears = assumptionSource('Hypothetical (Wang & Zou 2023)',
+    'Hypothetical: 0.1 extra years of school for a girl whose household has a toilet (range 0–0.27). In rural China toilet subsidies raised girls\' schooling by 0.61 years and boys\' by 0.34; the 0.27-year gap is taken as the privacy channel, beyond health (health effects are in the growth line).');
+  sources.returnPerSchoolYear = assumptionSource('Psacharopoulos & Patrinos 2018', 'Earnings rise 9.3% per year of schooling in low-income countries (Psacharopoulos & Patrinos 2018, table 2).');
+  sources.communityDiarrhoeaExtra = assumptionSource('Hypothetical',
+    'Hypothetical: once a whole community is covered, a further 10% of sanitation-related diarrhoea cases are avoided beyond what each household\'s own toilet removes (range 0–30%). The diarrhoea effect used comes mostly from household comparisons; community-wide studies show larger effects on growth and child deaths.');
+  sources.waterTreatmentShareOfGdp = assumptionSource('Hutton et al. 2008 (ESI Southeast Asia)',
+    'Water costs attributed to poor sanitation, 0.5% of GDP per person per person a year: household spending on treating, boiling, buying and hauling water in Cambodia, Indonesia, the Philippines and Vietnam (US$3.4–10.8 per person in 2005, about 0.3–2% of GDP per person; median about 0.5%), after the study attributed 33–65% to sanitation by the domestic share of water pollution. Southeast Asian data; the Africa studies dropped this cost for lack of data. Used only at the safely managed benchmark.');
+  sources.waterTreatmentAvoidable = assumptionSource('Hypothetical (Hutton et al. 2008 low case)',
+    'Hypothetical: half of that spending stops with safely managed sanitation (the study assumed all of it in its base case and half in its low case). Households also treat water for taste, habit and unreliable supply.');
 
   const inputs: ModelInputs = {
     macro: {
@@ -818,8 +865,8 @@ export const estimateInputs = (
     },
     carbon: {
       percentWithPoorSanitation: round(percentPoorSanitation, 2),
-      emissionFactorSource: 'IPCC',
-      emissionFactor: EMISSION_PRESETS.IPCC,
+      emissionFactorSource: 'Measured',
+      emissionFactor: EMISSION_PRESETS.Measured,
       socialCostOfCarbon: 100,
       includeInTotal: false,
     },
@@ -839,6 +886,7 @@ export const estimateInputs = (
       ...investment,
     },
     programme: { ...DEFAULT_PROGRAMME, baselineCoverage: round(baselineCoverage, 3) },
+    wider: { ...DEFAULT_WIDER, sthDalys, anaemiaPrevalence: round(anaemiaPrevalence, 3), womenReproductiveShare },
     effects: SCENARIO_EFFECTS,
     ranges,
   };

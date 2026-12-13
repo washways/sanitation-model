@@ -4,6 +4,13 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v3.1.0 — 2026-12-13
+- **New: money values for the benefits usually left out.** A new panel under the results values 11 wider benefits for every country: intestinal worms, child anaemia, child cognition, antibiotic resistance, privacy and dignity (what households pay, or a quality-of-life index), menstrual health, safety of women and girls, girls' schooling, community-wide protection from diarrhoea, and household water treatment (safely managed only). **None is in the total unless you switch it on.**
+- Each carries an evidence tier: **evidence-based** (effect and value both published), **illustrative** (one of them transferred from elsewhere) or **hypothetical** (assumption-driven, with the research question that would settle it). Expand any line for the method, the reasoning, how double counting is avoided and the research needed. Quick buttons switch on each tier.
+- Items you switch on count in the total, the benefit-cost ratio, the uncertainty analysis, the CSV and the PDF. Overlapping pairs are flagged. Assumptions are editable under Inputs, 10. Wider and Intangible Benefits. Full write-up: WIDER_BENEFITS.md in the repository.
+- **Carbon corrected.** Pit latrines emit more methane than open defecation, so moving people off open defecation adds emissions. At the basic benchmark carbon is now shown as a cost, not a loss avoided (DR Congo about −US$98m a year); at safely managed it is set to zero because the sign is uncertain. Still not in the total by default.
+- Evidence tab: new methods table for the wider benefits; the registry now has 56 studies.
+
 ## v3.0.0 — 2026-12-12
 - **Rebuilt around the scientific evidence.** Each effect now follows the route the evidence supports. Diarrhoea falls for the households a programme reaches. Child deaths from all causes and child growth depend on how much of the **community** is covered, and reach households that already had a toilet. The household trials that found no effect on child growth (WASH Benefits, SHINE) are kept, but no longer taken to rule out community-wide effects, which they did not test.
 - **Four evidence scenarios, always shown:** conservative (diarrhoea −5%, no effect on deaths or growth), reference (the default: −14%, child deaths −10%, growth +0.10 SD at full coverage), higher impact (−24%, −21%, +0.18 SD) and coverage threshold (growth +0.30 SD). Pick one above the results; the benefit-cost panel and PDF show all.

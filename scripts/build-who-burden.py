@@ -7,6 +7,8 @@ For each country in data/countries.json and each year from FIRST_YEAR to 2023 (b
 - diarrhoeaDeaths: all diarrhoea deaths (WHO Global Health Estimates), all ages and under 5
 - sanitationDeaths, sanitationDalys: diarrhoea deaths / DALYs attributable to unsafe sanitation, all ages and under 5
 - sanitationPaf: share of diarrhoea attributable to unsafe sanitation (applies to all ages)
+- sthDeaths, sthDalys: soil-transmitted helminth deaths / DALYs, all ages (WHO counts all of them as attributable to
+  unsafe WASH in low- and middle-income countries)
 - basic, sewer: share of the population with basic sanitation, and with basic sanitation connected to a sewer
   (WHO's exposure estimates for SDG 3.9.2, which can differ from JMP)
 Each value is [estimate, lower, upper] (95% uncertainty interval). Countries WHO does not cover are left out.
@@ -68,6 +70,7 @@ for row in country_rows(ws):
     e[f"sanitationDeaths{suffix}"] = triple(row, cols, "Diarrhoea: unsafe sanitation")
     if row[5] == "All ages":
         e["population"] = round(row[cols["Population (thousands)"]] * 1000)
+        e["sthDeaths"] = triple(row, cols, "Soil-transmitted helminth infections: WASH")
 
 ws = wb["DALYs"]
 cols = columns(ws)
@@ -76,6 +79,9 @@ for row in country_rows(ws):
         continue
     suffix = "" if row[5] == "All ages" else "Under5"
     entry(row)[f"sanitationDalys{suffix}"] = triple(row, cols, "Diarrhoea: unsafe sanitation")
+    if row[5] == "All ages":
+        # WHO counts all STH in low- and middle-income countries as attributable to unsafe WASH (PAF 100%).
+        entry(row)["sthDalys"] = triple(row, cols, "Soil-transmitted helminth infections: WASH")
 
 ws = wb["PAF"]
 cols = columns(ws)

@@ -119,6 +119,12 @@ const INDICATORS = {
     shortLabel: 'Government health spending',
     link: 'https://data.worldbank.org/indicator/SH.XPD.GHED.CH.ZS',
   },
+  ANAEMIA_CHILDREN: {
+    code: 'SH.ANM.CHLD.ZS',
+    label: 'Prevalence of anemia among children (% of children ages 6-59 months)',
+    shortLabel: 'Anaemia in children',
+    link: 'https://data.worldbank.org/indicator/SH.ANM.CHLD.ZS',
+  },
   OFFICIAL_FX: {
     code: 'PA.NUS.FCRF',
     label: 'Official exchange rate (LCU per US$, period average)',
@@ -148,6 +154,7 @@ const FIELD_INDICATORS: [keyof CountryApiData['fields'], IndicatorDefinition][] 
   ['exchangeRate', INDICATORS.OFFICIAL_FX],
   ['outOfPocketShare', INDICATORS.OUT_OF_POCKET],
   ['governmentHealthShare', INDICATORS.GOVERNMENT_HEALTH],
+  ['anaemiaChildren', INDICATORS.ANAEMIA_CHILDREN], // sparse modelled series: never sets the analysis year
 ];
 
 interface WBResponseItem {

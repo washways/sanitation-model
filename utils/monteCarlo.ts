@@ -14,6 +14,7 @@ const emptyBreakdown = (): CostBreakdown => ({
   carbon: 0,
   choleraAndFunerals: 0,
   tourism: 0,
+  wider: 0,
 });
 
 /**

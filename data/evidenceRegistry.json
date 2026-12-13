@@ -1,6 +1,6 @@
 {
-  "version": "3.0.0",
-  "checked": "2026-12-12",
+  "version": "3.1.0",
+  "checked": "2026-12-13",
   "note": "Each study was checked against its primary text or abstract (Europe PMC, PMC, Crossref, WHO). 'Not verified' means the figure could not be read in the source. Edit this file, then run `node scripts/build-evidence-md.mjs` to regenerate EVIDENCE.md.",
   "studies": [
     {
@@ -377,6 +377,316 @@
       "use": "used",
       "usedFor": "Supports the 10% earnings penalty per stunted child (range 5–20%). Applied to stunting avoided, not to SD units directly.",
       "caveats": "SD effects are never read as a percentage of income; the HAZ shift is converted to stunting prevalence first."
+    },
+    {
+      "id": "strunz2014", "short": "Strunz et al. 2014",
+      "citation": "Strunz EC, Addiss DG, Stocks ME, et al. Water, sanitation, hygiene, and soil-transmitted helminth infection: a systematic review and meta-analysis. PLoS Med 2014;11(3):e1001620.",
+      "link": "https://doi.org/10.1371/journal.pmed.1001620",
+      "design": "Systematic review and meta-analysis of mostly observational studies", "evidenceType": "meta-analysis",
+      "setting": "Low- and middle-income countries", "intervention": "Access to or use of sanitation", "outcome": "Any soil-transmitted helminth infection",
+      "estimate": "Sanitation: OR 0.66 (about 34% lower odds of infection).",
+      "use": "used", "usedFor": "Wider benefit 'Intestinal worms': high end of the reduction range, and the relative risk used to share the WHO burden between people with and without sanitation.",
+      "caveats": "Observational; confounding by wealth likely inflates the effect. Trials (Garn 2022) find less."
+    },
+    {
+      "id": "pickering2019sth", "short": "Pickering et al. 2019 (Kenya worms)",
+      "citation": "Pickering AJ, Njenga SM, Steinbaum L, et al. Effects of single and integrated water, sanitation, handwashing, and nutrition interventions on child soil-transmitted helminth and Giardia infections: a cluster-randomized controlled trial in rural Kenya. PLoS Med 2019;16(6):e1002841.",
+      "link": "https://doi.org/10.1371/journal.pmed.1002841",
+      "design": "Cluster RCT (WASH Benefits Kenya)", "evidenceType": "cluster RCT",
+      "setting": "Rural Kenya", "intervention": "Sanitation, water, handwashing, nutrition arms", "outcome": "Child helminth and Giardia infection",
+      "estimate": "Not verified figure by figure for this registry; household sanitation alone had at most modest effects on worm infection.",
+      "use": "considered", "usedFor": "Context for the trial end of the worm reduction range.",
+      "caveats": "Household-level intervention; reinfection from the wider environment continues."
+    },
+    {
+      "id": "ercumen2019", "short": "Ercumen et al. 2019 (Bangladesh worms)",
+      "citation": "Ercumen A, Benjamin-Chung J, Arnold BF, et al. Effects of water, sanitation, handwashing and nutritional interventions on soil-transmitted helminth infections in young children: a cluster-randomized controlled trial in rural Bangladesh. PLoS Negl Trop Dis 2019;13(5):e0007323.",
+      "link": "https://doi.org/10.1371/journal.pntd.0007323",
+      "design": "Cluster RCT (WASH Benefits Bangladesh)", "evidenceType": "cluster RCT",
+      "setting": "Rural Bangladesh", "intervention": "Sanitation, water, handwashing, nutrition arms", "outcome": "Child helminth infection",
+      "estimate": "Not verified figure by figure for this registry.",
+      "use": "considered", "usedFor": "Context for the trial end of the worm reduction range.",
+      "caveats": "Household-level intervention."
+    },
+    {
+      "id": "stewart2019anaemia", "short": "Stewart et al. 2019 (anaemia)",
+      "citation": "Stewart CP, Dewey KG, Lin A, et al. Effects of lipid-based nutrient supplements and infant and young child feeding counseling with or without improved water, sanitation, and hygiene (WASH) on anemia and micronutrient status: results from 2 cluster-randomized trials in Kenya and Bangladesh. Am J Clin Nutr 2019;109(1):148–64.",
+      "link": "https://doi.org/10.1093/ajcn/nqy239",
+      "design": "Two cluster RCTs (WASH Benefits)", "evidenceType": "cluster RCT",
+      "setting": "Rural Kenya and Bangladesh", "intervention": "WASH with or without nutrition", "outcome": "Anaemia and micronutrient status",
+      "estimate": "Not verified figure by figure for this registry; WASH alone did not clearly reduce anaemia.",
+      "use": "null-retained", "usedFor": "Low end of the hypothetical anaemia line (zero effect possible).",
+      "caveats": "Household WASH, not community-wide coverage."
+    },
+    {
+      "id": "hanushek2015", "short": "Hanushek et al. 2015",
+      "citation": "Hanushek EA, Schwerdt G, Wiederhold S, Woessmann L. Returns to skills around the world: evidence from PIAAC. Eur Econ Rev 2015;73:103–30.",
+      "link": "https://doi.org/10.1016/j.euroecorev.2014.10.006",
+      "design": "Wage regressions on adult skill tests, 23 countries", "evidenceType": "observational",
+      "setting": "Mostly high-income countries", "intervention": "–", "outcome": "Earnings per SD of numeracy",
+      "estimate": "About 18% higher earnings per SD of numeracy (pooled).",
+      "use": "used", "usedFor": "Wider benefit 'Child cognition': 10% per SD used for LDC labour markets.",
+      "caveats": "Rich-country labour markets; returns in low-income settings are lower and less certain."
+    },
+    {
+      "id": "shrestha2018", "short": "Shrestha et al. 2018",
+      "citation": "Shrestha P, Cooper BS, Coast J, et al. Enumerating the economic cost of antimicrobial resistance per antibiotic consumed to inform the evaluation of interventions affecting their use. Antimicrob Resist Infect Control 2018;7:98.",
+      "link": "https://doi.org/10.1186/s13756-018-0384-3",
+      "design": "Economic modelling", "evidenceType": "modelled",
+      "setting": "Thailand and the US", "intervention": "One standard unit of antibiotic", "outcome": "Cost of resistance per unit",
+      "estimate": "Thailand: about US$0.1 (macrolides) to US$0.7 (quinolones, cephalosporins) per standard unit.",
+      "use": "used", "usedFor": "Wider benefit 'Antibiotic resistance': US$0.40 per dose (range US$0.10–0.70).",
+      "caveats": "Middle-income setting; not transferred by income because resistance is a shared cost."
+    },
+    {
+      "id": "lewnard2020", "short": "Lewnard et al. 2020",
+      "citation": "Lewnard JA, Lo NC, Arinaminpathy N, Frost I, Laxminarayan R. Childhood vaccines and antibiotic use in low- and middle-income countries. Nature 2020;581:94–99.",
+      "link": "https://doi.org/10.1038/s41586-020-2238-4",
+      "design": "Analysis of DHS surveys", "evidenceType": "observational",
+      "setting": "Low- and middle-income countries", "intervention": "–", "outcome": "Antibiotic treatment of childhood illness, including diarrhoea",
+      "estimate": "Antibiotics are commonly given for child diarrhoea in LDCs.",
+      "use": "used", "usedFor": "Supports the 30% share of diarrhoea episodes given antibiotics (assumption; DHS country figures would replace it).",
+      "caveats": "Share varies widely by country."
+    },
+    {
+      "id": "benyishay2017", "short": "BenYishay et al. 2017",
+      "citation": "BenYishay A, Fraker A, Guiteras R, et al. Microcredit and willingness to pay for environmental quality: evidence from a randomized-controlled trial of finance for sanitation in rural Cambodia. J Environ Econ Manage 2017;86:121–40.",
+      "link": "https://doi.org/10.1016/j.jeem.2016.11.004",
+      "design": "Randomised pricing and credit trial", "evidenceType": "cluster RCT",
+      "setting": "Rural Cambodia", "intervention": "Latrine offers at varying prices, with or without credit", "outcome": "Revealed willingness to pay for a latrine",
+      "estimate": "Mean WTP about US$30 without credit and US$52 with credit.",
+      "use": "used", "usedFor": "Wider benefit 'Privacy and dignity (what households pay)': about US$40 per latrine, of which the privacy/dignity share is taken.",
+      "caveats": "One country; credit constraints hold payments below value, so this is a floor."
+    },
+    {
+      "id": "nancy2024", "short": "Nancy et al. 2024",
+      "citation": "Nancy et al. (2024). Bioinformation 20(5):502–507.",
+      "link": "https://doi.org/10.6026/973206300200502",
+      "design": "Cross-sectional survey of 231 latrine owners", "evidenceType": "observational",
+      "setting": "Tamil Nadu, India", "intervention": "–", "outcome": "Stated reasons for owning a latrine (several allowed)",
+      "estimate": "Convenience 29.9%, safety 20.3%, dignity/status 19.5%, privacy 18.6%, emergency use 16.9%, disease prevention 5.6% of owners (table 2). Privacy, safety and dignity are about half of all reasons given.",
+      "use": "used", "usedFor": "Share of what households pay attributed to privacy, safety and dignity: 45% (range 30–70%), excluding convenience (partly time, counted elsewhere) and disease.",
+      "caveats": "Small survey in a low-impact journal; consistent with Jenkins & Curtis 2005, which found non-health motives dominate."
+    },
+    {
+      "id": "jenkins2005", "short": "Jenkins & Curtis 2005",
+      "citation": "Jenkins MW, Curtis V. Achieving the 'good life': why some people want latrines in rural Benin. Soc Sci Med 2005;61:2446–59.",
+      "link": "https://doi.org/10.1016/j.socscimed.2005.04.036",
+      "design": "Qualitative and survey study", "evidenceType": "observational",
+      "setting": "Rural Benin", "intervention": "–", "outcome": "Motives for latrine adoption",
+      "estimate": "Prestige, comfort, safety and privacy drove adoption; health was rarely a motive.",
+      "use": "considered", "usedFor": "Supports valuing privacy and dignity separately from health.",
+      "caveats": "Qualitative; no money values."
+    },
+    {
+      "id": "guiteras2015", "short": "Guiteras et al. 2015",
+      "citation": "Guiteras R, Levinsohn J, Mobarak AM. Encouraging sanitation investment in the developing world: a cluster-randomized trial. Science 2015;348:903–06.",
+      "link": "https://doi.org/10.1126/science.aaa0491",
+      "design": "Cluster RCT", "evidenceType": "cluster RCT",
+      "setting": "Rural Bangladesh", "intervention": "Latrine subsidies, supply and community motivation", "outcome": "Latrine ownership, open defecation",
+      "estimate": "Subsidies raised latrine ownership, including among neighbours who were not subsidised (spillovers).",
+      "use": "considered", "usedFor": "Context for community spillovers and for willingness to pay below cost.",
+      "caveats": "Ownership, not health, outcomes."
+    },
+    {
+      "id": "katana2025", "short": "Katana et al. 2025 (SanQoL-5)",
+      "citation": "Katana et al. (2025). SanQoL-5 index weights. Value Health Reg Issues 47:101087.",
+      "link": "https://doi.org/10.1016/j.vhri.2025.101087",
+      "design": "Discrete choice experiment and survey", "evidenceType": "observational",
+      "setting": "Mozambique", "intervention": "–", "outcome": "SanQoL-5 index (privacy, shame, safety, disgust, disease worry)",
+      "estimate": "Item weights; mean index about 0.30 with open defecation, 0.45 unimproved, 0.60 shared, 0.70 at least basic. Disease worry about 19% of the index.",
+      "use": "used", "usedFor": "Wider benefit 'Dignity and wellbeing': gain by starting point, non-health share (81%).",
+      "caveats": "Index has no price attribute: its money value is hypothetical. Mean scores by service level read from the paper's descriptive results."
+    },
+    {
+      "id": "akter2025", "short": "Akter et al. 2025",
+      "citation": "Akter et al. (2025). Nature Water 3:571–79.",
+      "link": "https://doi.org/10.1038/s44221-025-00434-7",
+      "design": "Multi-country survey validation", "evidenceType": "observational",
+      "setting": "Six low- and middle-income countries", "intervention": "–", "outcome": "SanQoL-5 by service level",
+      "estimate": "Index validated across countries; higher service levels score higher.",
+      "use": "considered", "usedFor": "Supports applying SanQoL-5 beyond Mozambique.",
+      "caveats": "Cross-sectional."
+    },
+    {
+      "id": "sclar2018", "short": "Sclar et al. 2018",
+      "citation": "Sclar GD, Penakalapati G, Caruso BA, et al. Exploring the relationship between sanitation and mental and social well-being: a systematic review and qualitative synthesis. Soc Sci Med 2018;217:121–34.",
+      "link": "https://doi.org/10.1016/j.socscimed.2018.09.016",
+      "design": "Systematic review, qualitative synthesis", "evidenceType": "meta-analysis",
+      "setting": "Global", "intervention": "Sanitation access", "outcome": "Mental and social well-being",
+      "estimate": "Consistent associations between poor sanitation and stress, fear, shame and lost dignity; no pooled effect size.",
+      "use": "considered", "usedFor": "Rationale for the dignity and wellbeing line.",
+      "caveats": "Mostly qualitative and cross-sectional."
+    },
+    {
+      "id": "caruso2018", "short": "Caruso et al. 2018",
+      "citation": "Caruso BA, Cooper HLF, Haardörfer R, et al. The association between women's sanitation experiences and mental health: a cross-sectional study in rural Odisha, India. SSM Popul Health 2018;5:257–66.",
+      "link": "https://doi.org/10.1016/j.ssmph.2018.06.005",
+      "design": "Cross-sectional survey", "evidenceType": "observational",
+      "setting": "Rural Odisha, India", "intervention": "–", "outcome": "Women's sanitation insecurity and mental health",
+      "estimate": "Sanitation insecurity associated with worse mental health (distress, anxiety).",
+      "use": "considered", "usedFor": "Rationale for weighting sanitation deprivation like mild anxiety.",
+      "caveats": "Cross-sectional; not causal."
+    },
+    {
+      "id": "sahoo2015", "short": "Sahoo et al. 2015",
+      "citation": "Sahoo KC, Hulland KRS, Caruso BA, et al. Sanitation-related psychosocial stress: a grounded theory study of women across the life-course in Odisha, India. Soc Sci Med 2015;139:80–89.",
+      "link": "https://doi.org/10.1016/j.socscimed.2015.06.031",
+      "design": "Qualitative (grounded theory)", "evidenceType": "observational",
+      "setting": "Odisha, India", "intervention": "–", "outcome": "Sanitation-related psychosocial stress",
+      "estimate": "Menstrual management without privacy among the most stressful sanitation tasks.",
+      "use": "used", "usedFor": "Rationale for the hypothetical menstrual health line.",
+      "caveats": "Qualitative; no effect size."
+    },
+    {
+      "id": "hennegan2019", "short": "Hennegan et al. 2019",
+      "citation": "Hennegan J, Shannon AK, Rubli J, Schwab KJ, Melendez-Torres GJ. Women's and girls' experiences of menstruation in low- and middle-income countries: a systematic review and qualitative metasynthesis. PLoS Med 2019;16(5):e1002803.",
+      "link": "https://doi.org/10.1371/journal.pmed.1002803",
+      "design": "Systematic review, qualitative metasynthesis", "evidenceType": "meta-analysis",
+      "setting": "Low- and middle-income countries", "intervention": "–", "outcome": "Menstrual experience",
+      "estimate": "Lack of private, safe facilities is a recurring source of shame and distress.",
+      "use": "considered", "usedFor": "Rationale for the menstrual health line.",
+      "caveats": "No quantified effect of household toilets."
+    },
+    {
+      "id": "jadhav2016", "short": "Jadhav et al. 2016",
+      "citation": "Jadhav A, Weitzman A, Smith-Greenaway E. Household sanitation facilities and women's risk of non-partner sexual violence in India. BMC Public Health 2016;16:1139.",
+      "link": "https://doi.org/10.1186/s12889-016-3797-z",
+      "design": "Cross-sectional (NFHS-3, 75,619 women)", "evidenceType": "observational",
+      "setting": "India", "intervention": "Open defecation vs household toilet", "outcome": "Non-partner sexual violence",
+      "estimate": "OR 2.25 (95% CI 1.13–4.50) for women practising open defecation; placebo outcome (partner violence) OR 1.00.",
+      "use": "used", "usedFor": "Wider benefit 'Safety of women and girls': share of violence attributable to open defecation (1 − 1/OR).",
+      "caveats": "Cross-sectional; placebo test supports but does not prove causality."
+    },
+    {
+      "id": "hossain2022", "short": "Hossain et al. 2022",
+      "citation": "Hossain MM, Mahajan K, Sekhri S. Access to toilets and violence against women. J Environ Econ Manage 2022;114:102695.",
+      "link": "https://doi.org/10.1016/j.jeem.2022.102695",
+      "design": "Difference-in-differences (Swachh Bharat)", "evidenceType": "quasi-experimental",
+      "setting": "India, district level", "intervention": "Toilet construction campaign", "outcome": "Reported sexual assaults",
+      "estimate": "About 7% fewer reported sexual assaults per 10 percentage points more toilet coverage.",
+      "use": "considered", "usedFor": "Corroborates the direction and rough size of the safety effect.",
+      "caveats": "Reported crimes; reporting may change too."
+    },
+    {
+      "id": "mccollister2010", "short": "McCollister et al. 2010",
+      "citation": "McCollister KE, French MT, Fang H. The cost of crime to society: new crime-specific estimates for policy and program evaluation. Drug Alcohol Depend 2010;108:98–109.",
+      "link": "https://doi.org/10.1016/j.drugalcdep.2009.12.002",
+      "design": "Cost-of-crime estimation", "evidenceType": "costing",
+      "setting": "United States", "intervention": "–", "outcome": "Cost per rape or sexual assault",
+      "estimate": "US$240,894 per case (2008 dollars), of which US$199,642 intangible (pain, suffering, risk of death).",
+      "use": "used", "usedFor": "Cost per case = 5 × US GDP per person, transferred by income with elasticity 1.5.",
+      "caveats": "US estimate; transfer to LDCs is uncertain. Includes trauma, so mental-health harms are not added."
+    },
+    {
+      "id": "sardinha2024", "short": "Sardinha et al. 2024",
+      "citation": "Sardinha et al. Prevalence estimates of non-partner sexual violence against women (WHO). Bull World Health Organ 2024;102:582–87.",
+      "link": "https://doi.org/10.2471/BLT.23.290420",
+      "design": "Modelled prevalence estimates (WHO)", "evidenceType": "modelled",
+      "setting": "Global", "intervention": "–", "outcome": "Lifetime non-partner sexual violence",
+      "estimate": "Lifetime prevalence in LDCs about 5%.",
+      "use": "used", "usedFor": "Basis for the 0.5% yearly rate (range 0.15–1.5%), allowing for under-reporting.",
+      "caveats": "Lifetime, not yearly, prevalence; surveys under-report."
+    },
+    {
+      "id": "wang2023", "short": "Wang & Zou 2023",
+      "citation": "Wang & Zou (2023). Household toilets and schooling in rural China. ADBI Working Paper 1396, Asian Development Bank Institute.",
+      "link": "https://doi.org/10.56506/UKRN9179",
+      "design": "Quasi-experimental (toilet subsidy programme)", "evidenceType": "quasi-experimental",
+      "setting": "Rural China", "intervention": "Household toilet subsidies", "outcome": "Years of schooling",
+      "estimate": "Girls +0.61 years, boys +0.34 years.",
+      "use": "used", "usedFor": "Wider benefit 'Girls' schooling': the 0.27-year girls-minus-boys gap is the top of the range; 0.1 years used.",
+      "caveats": "Working paper, not peer reviewed; one middle-income setting."
+    },
+    {
+      "id": "psacharopoulos2018", "short": "Psacharopoulos & Patrinos 2018",
+      "citation": "Psacharopoulos G, Patrinos HA. Returns to investment in education: a decennial review of the global literature. Educ Econ 2018;26:445–58.",
+      "link": "https://doi.org/10.1080/09645292.2018.1484426",
+      "design": "Review of Mincerian returns", "evidenceType": "meta-analysis",
+      "setting": "Global", "intervention": "One more year of schooling", "outcome": "Earnings",
+      "estimate": "Low-income countries: 9.3% per year of schooling.",
+      "use": "used", "usedFor": "Earnings gain per year of school in the girls' schooling line.",
+      "caveats": "Observational returns; not all causal."
+    },
+    {
+      "id": "adukia2017", "short": "Adukia 2017",
+      "citation": "Adukia A. Sanitation and education. Am Econ J Appl Econ 2017;9(2):23–59.",
+      "link": "https://doi.org/10.1257/app.20150083",
+      "design": "Quasi-experimental (school latrine construction)", "evidenceType": "quasi-experimental",
+      "setting": "India", "intervention": "Latrines at school, sex-specific", "outcome": "Enrolment",
+      "estimate": "Sex-specific school latrines raised enrolment of adolescent girls.",
+      "use": "considered", "usedFor": "Not used: school toilets, not household toilets.",
+      "caveats": "Institutional sanitation."
+    },
+    {
+      "id": "hutton2008esi", "short": "Hutton et al. 2008 (ESI Southeast Asia)",
+      "citation": "Hutton G, Rodriguez UE, Napitupulu L, Thang P, Kov P. Economic impacts of sanitation in Southeast Asia: a four-country study conducted in Cambodia, Indonesia, the Philippines and Vietnam under the Economics of Sanitation Initiative. World Bank WSP, 2008.",
+      "link": "https://www.susana.org/en/knowledge-hub/resources-and-publications/library/details/1140",
+      "design": "Economic costing study", "evidenceType": "costing",
+      "setting": "Cambodia, Indonesia, Philippines, Vietnam (2005)", "intervention": "–", "outcome": "Economic losses from poor sanitation, including water resources",
+      "estimate": "Water costs attributed to poor sanitation US$3.4–10.8 per person a year (2005), about 25% of economic losses; attributed by the domestic share of water pollution (33–65%). Base case assumed all averted, low case 50%.",
+      "use": "used", "usedFor": "Wider benefit 'Household water treatment avoided' (safely managed only): 0.5% of GDP per person × 50% avoided.",
+      "caveats": "Attribution by pollution share is crude; households treat water for other reasons too. The Africa ESI studies did not cost water for lack of data."
+    },
+    {
+      "id": "graham2013", "short": "Graham & Polizzotto 2013",
+      "citation": "Graham JP, Polizzotto ML. Pit latrines and their impacts on groundwater quality: a systematic review. Environ Health Perspect 2013;121(5):521–30.",
+      "link": "https://doi.org/10.1289/ehp.1206028",
+      "design": "Systematic review", "evidenceType": "meta-analysis",
+      "setting": "Global", "intervention": "Pit latrines", "outcome": "Groundwater contamination",
+      "estimate": "Microbial transport about 1–25 m from pits; nitrate often about 5 m. Siting guidelines vary (15–75 m).",
+      "use": "used", "usedFor": "Reason no water-quality benefit is counted at the basic benchmark.",
+      "caveats": "Does not compare pits with open defecation."
+    },
+    {
+      "id": "cheng2022", "short": "Cheng et al. 2022",
+      "citation": "Cheng et al. Greenhouse gas emissions from non-sewered sanitation systems: a meta-analysis. Environ Res 2022;212:113468.",
+      "link": "https://doi.org/10.1016/j.envres.2022.113468",
+      "design": "Meta-analysis and IPCC-method modelling", "evidenceType": "modelled",
+      "setting": "Global", "intervention": "Non-sewered sanitation vs open defecation", "outcome": "Greenhouse gas emissions",
+      "estimate": "Non-sewered systems 114 kg CO2e per person a year; open defecation 2.7 kg (nitrous oxide only). Moving off open defecation onto non-sewered sanitation adds about 111 kg.",
+      "use": "used", "usedFor": "Carbon (corrected in v3.1.0): a cost at the basic benchmark; IPCC option 111 kg.",
+      "caveats": "IPCC factors exceed field measurements (Camargo-Valero 2026)."
+    },
+    {
+      "id": "camargovalero2026", "short": "Camargo-Valero et al. 2026",
+      "citation": "Camargo-Valero et al. (2026). Field measurements of methane from onsite sanitation containment. EngrXiv preprint (not peer reviewed).",
+      "link": "https://doi.org/10.31224/6369",
+      "design": "Field measurement, 146 containment units", "evidenceType": "observational",
+      "setting": "Senegal, Ethiopia, Uganda, Nepal", "intervention": "Pits and tanks", "outcome": "Methane emissions",
+      "estimate": "Geometric mean 7.9 g CH4 per person a day, about 80 kg CO2e a year (middle 90%: 20–670 kg). Open pits 32.1, lined 8.7, sealed 5.8 g/day.",
+      "use": "used", "usedFor": "Carbon default: 80 − 2.7 ≈ 77 kg CO2e extra per person moving off open defecation.",
+      "caveats": "Preprint, not peer reviewed."
+    },
+    {
+      "id": "johnson2022", "short": "Johnson et al. 2022 (Kampala)",
+      "citation": "Johnson et al. (2022). Citywide sanitation greenhouse gas emissions, Kampala. Commun Earth Environ 3:80.",
+      "link": "https://doi.org/10.1038/s43247-022-00413-w",
+      "design": "City-scale emissions inventory", "evidenceType": "modelled",
+      "setting": "Kampala, Uganda", "intervention": "Citywide sanitation chain", "outcome": "Greenhouse gas emissions",
+      "estimate": "About 189 kt CO2e a year; containment methane about 59 kg CO2e per person a year; long storage in sealed tanks and treatment plants are major sources (read from secondary reporting).",
+      "use": "considered", "usedFor": "Reason the carbon change at the safely managed benchmark is set to zero (sign uncertain).",
+      "caveats": "One city; figures not read in the full text."
+    },
+    {
+      "id": "dendup2018", "short": "Dendup & Tshering 2018",
+      "citation": "Dendup N, Tshering K. (2018). Environ Econ Policy Stud 20(3):681–703.",
+      "link": "https://doi.org/10.1007/s10018-018-0211-3",
+      "design": "Hedonic price model", "evidenceType": "observational",
+      "setting": "Thimphu, Bhutan", "intervention": "Sewer connection", "outcome": "Rent premium",
+      "estimate": "About US$2 a month (about 2% of spending) for a sewer connection (abstract).",
+      "use": "considered", "usedFor": "Not used: property premiums overlap with time, health and convenience.",
+      "caveats": "Urban, sewer only; one LDC estimate."
+    },
+    {
+      "id": "diener2014", "short": "Diener et al. 2014",
+      "citation": "Diener S, et al. (2014). Resour Conserv Recycl 88:32–38.",
+      "link": "https://doi.org/10.1016/j.resconrec.2014.04.005",
+      "design": "Market and value assessment of faecal sludge products", "evidenceType": "costing",
+      "setting": "Accra, Dakar, Kampala", "intervention": "Resource recovery from faecal sludge", "outcome": "Gross revenue",
+      "estimate": "Kampala, 16 t a day: biogas about US$159,000 and soil conditioner about US$81,000 a year (gross), about US$0.1 per resident.",
+      "use": "considered", "usedFor": "Not used: small, offsets sludge management costs, unproven at scale.",
+      "caveats": "Gross values, costs not deducted."
     }
   ],
   "parameters": [
@@ -406,20 +716,23 @@
     { "name": "All-cause child deaths", "level": "community", "mechanism": "Less environmental contamination: respiratory infection, undernutrition, enteric infection", "driver": "Community coverage (dose-response), reaches households that already had a toilet", "monetised": "Deaths beyond diarrhoea (same valuation)", "overlap": "Counted = max(diarrhoea, all-cause) − diarrhoea" },
     { "name": "Child growth", "level": "community", "mechanism": "Less environmental enteropathy and infection", "driver": "Community coverage (dose-response)", "monetised": "Lifetime earnings of children no longer stunted, discounted", "overlap": "Captures part of cognition; cognition not valued separately" },
     { "name": "Time", "level": "household", "mechanism": "No walking to open defecation sites or queuing at shared toilets", "driver": "People reached", "monetised": "Time valued at 50% (adults) / 25% (children) of the wage", "overlap": "None" },
-    { "name": "Environment and climate", "level": "community", "mechanism": "Methane; contamination of water sources", "driver": "Containment and treatment", "monetised": "Carbon shown separately; water quality not valued", "overlap": "Global damage, not national" }
+    { "name": "Environment and climate", "level": "community", "mechanism": "Methane; contamination of water sources", "driver": "Moving off open defecation onto pits (methane up); containment and treatment", "monetised": "Carbon shown separately: a cost at the basic benchmark (pits emit more methane than open defecation), zero at safely managed. Water treatment savings optional, safely managed only", "overlap": "Global damage, not national; health effects of water quality are in diarrhoea" },
+    { "name": "Wider and intangible benefits (optional)", "level": "household and community", "mechanism": "Worms, anaemia, cognition, antibiotic resistance, dignity, menstrual health, safety, girls' schooling, community protection, water treatment", "driver": "Each through the route its evidence supports (see WIDER_BENEFITS.md)", "monetised": "Off by default; each can be added. Tiered: evidence-based, illustrative, hypothetical", "overlap": "Overlapping pairs flagged in the app; privacy WTP replaced by the quality-of-life index when both are on" }
   ],
   "unmonetised": [
-    { "item": "Enteric infection (Giardia, helminths)", "status": "evidence of effect", "why": "Valuing it separately would double count diarrhoea and growth", "sources": ["lin2018"] },
-    { "item": "Cognition and schooling", "status": "evidence of effect (one trial)", "why": "Partly captured by the stunting earnings penalty", "sources": ["tofail2025"] },
-    { "item": "Anaemia", "status": "observational association", "why": "Community sanitation aOR 0.73 (observational); SHINE found no WASH effect on anaemia. No causal estimate to value", "sources": ["larsen2017", "humphrey2019"] },
-    { "item": "Soil-transmitted helminths", "status": "uncertain (combined WASH)", "why": "OR 0.86 (0.74–1.01) for combined WASH; not attributable to sanitation alone", "sources": ["garn2022"] },
+    { "item": "Enteric infection (Giardia)", "status": "evidence of effect", "why": "Valuing it separately would double count diarrhoea and growth", "sources": ["lin2018"] },
+    { "item": "Cognition", "status": "evidence of effect (one trial)", "why": "Optional illustrative line since v3.1.0 (0.12 SD, half persisting, 10% earnings per SD); not in the default total", "sources": ["tofail2025", "hanushek2015"] },
+    { "item": "Anaemia", "status": "observational association", "why": "Optional hypothetical line since v3.1.0 (10% fewer anaemic children at full coverage); SHINE and WASH Benefits found no clear effect", "sources": ["larsen2017", "humphrey2019", "stewart2019anaemia"] },
+    { "item": "Soil-transmitted helminths", "status": "evidence of effect (combined WASH)", "why": "Optional evidence-based line since v3.1.0, from WHO country worm DALYs × 14% reduction", "sources": ["garn2022", "strunz2014", "who2026"] },
     { "item": "Persistent diarrhoea and dysentery", "status": "evidence of effect", "why": "Subcategories of diarrhoea, already in the cases counted; not added", "sources": ["cochrane2023"] },
-    { "item": "Education (schooling)", "status": "partly captured", "why": "No school achievement effect at age 7; schooling losses from stunting are part of the earnings penalty", "sources": ["tofail2025", "galasso2019"] },
+    { "item": "Girls' schooling", "status": "one quasi-experimental study (home toilets)", "why": "Optional hypothetical line since v3.1.0 (0.1 extra years for girls); schooling lost to stunting is part of the growth line", "sources": ["wang2023", "psacharopoulos2018", "adukia2017"] },
     { "item": "Environmental enteric dysfunction", "status": "uncertain", "why": "Mechanism for growth; valuing it would double count growth", "sources": [] },
-    { "item": "Antimicrobial resistance", "status": "absence of evidence", "why": "Plausible through fewer infections and antibiotic courses; no quantified estimate", "sources": [] },
-    { "item": "Dignity, safety, privacy (women and girls)", "status": "not quantified", "why": "Shown as counts in 'Beyond the money'", "sources": [] },
-    { "item": "Menstrual health and girls' schooling", "status": "uncertain", "why": "Mixed evidence; shown as counts", "sources": [] },
-    { "item": "Water source contamination and treatment costs", "status": "not quantified", "why": "No country data on downstream treatment costs", "sources": [] },
+    { "item": "Antimicrobial resistance", "status": "modelled cost per dose", "why": "Optional illustrative line since v3.1.0 (US$0.40 per dose avoided)", "sources": ["shrestha2018", "lewnard2020"] },
+    { "item": "Dignity and privacy", "status": "revealed WTP; validated quality-of-life index", "why": "Optional lines since v3.1.0: what households pay (evidence-based floor) or the SanQoL-5 index (hypothetical value)", "sources": ["benyishay2017", "nancy2024", "katana2025"] },
+    { "item": "Safety of women and girls", "status": "observational with placebo test", "why": "Optional illustrative line since v3.1.0 (OR 2.25 for open defecation; US cost per case transferred by income)", "sources": ["jadhav2016", "hossain2022", "mccollister2010"] },
+    { "item": "Menstrual health", "status": "qualitative only", "why": "Optional hypothetical line since v3.1.0; no study measures the effect of household toilets", "sources": ["sahoo2015", "hennegan2019"] },
+    { "item": "Water source contamination and treatment costs", "status": "costed in Southeast Asia only", "why": "Optional hypothetical line since v3.1.0, safely managed only; pits can contaminate shallow wells, so nothing at basic", "sources": ["hutton2008esi", "graham2013"] },
+    { "item": "Fisheries, land value, resource recovery", "status": "weak or no LDC data", "why": "Not valued: crude methods (fish), overlap with time and health (property values), small and unproven revenue (reuse)", "sources": ["hutton2008esi"] },
     { "item": "Climate resilience (avoided flood damage to facilities)", "status": "exploratory", "why": "Modelled only as higher functioning (+5 points) for a 10% higher cost", "sources": ["who2026bcr"] },
     { "item": "Institutional sanitation (schools, health facilities)", "status": "registry only", "why": "No population-level effect sizes; costs vary widely", "sources": [] },
     { "item": "Tourism", "status": "no estimate", "why": "Shown separately; no published estimate of the share lost", "sources": [] }
@@ -427,7 +740,8 @@
   "gaps": [
     "No direct estimate of the health effect of safely managed onsite sanitation (emptying and treatment) beyond basic.",
     "No district or subnational data on coverage, use or functioning; national JMP values are used, with a modelled spread of coverage between communities (DHS cluster data would replace it).",
-    "Cognition at age 7 (WASH Benefits) has sanitation-arm sub-index effects of about 0.12 SD; there is no robust link from these to earnings separate from height, so cognition is not valued.",
+    "Cognition at age 7 (WASH Benefits) has sanitation-arm effects of about 0.12 SD; the link to adult earnings is transferred from rich countries, so cognition is only an optional illustrative line.",
+    "No study has put a money value on sanitation-related quality of life (SanQoL-5), menstrual health or community-wide protection from diarrhoea; the optional lines for them are hypothetical and each names the research that would replace it.",
     "Only one multi-country analysis (Cameron et al.) of the coverage threshold; two of its three trials had null effects.",
     "Masset & Sharma Waddington 2025 odds ratio could not be verified from the full text.",
     "Emptying and treatment costs come from one city (Dakar).",

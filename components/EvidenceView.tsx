@@ -4,6 +4,7 @@ import { ModelInputs } from '../types';
 import { calculateModelOutputs, formatCurrency, formatNumber } from '../utils/calculations';
 import { runBenefitCost } from '../utils/benefitCost';
 import { SCENARIO_LABELS } from '../utils/programme';
+import { TIER_LABELS, WIDER_ITEMS } from '../utils/wider';
 
 type Study = (typeof registry.studies)[number];
 type Use = 'used' | 'considered' | 'null-retained' | 'unmonetised' | 'benchmark';
@@ -55,7 +56,7 @@ const CausalFramework = () => (
       <Box title="Household route" strong>Diarrhoea illness and deaths among people reached (WHO 2026 burden × share removed). Evidence: Wolf 2022, Cochrane 2023.</Box>
       <Box title="Community route" strong>All-cause child deaths and child growth, through coverage (threshold, linear or concave). Reaches households that already had a toilet. Evidence: Sharma Waddington 2023, Cameron 2022.</Box>
       <Box title="Time">Walking to open defecation sites and queuing at shared toilets.</Box>
-      <Box title="Not valued">Enteric infection, cognition, anaemia, AMR, dignity and safety, environment. See the register below.</Box>
+      <Box title="Optional wider benefits">Worms, anaemia, cognition, antibiotic resistance, dignity, menstrual health, safety, girls' schooling, community protection, water treatment. Off by default, tiered by evidence.</Box>
     </div>
     <Arrow />
     <div className="space-y-2">
@@ -236,6 +237,38 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
                 </dl>
               </article>
             ))}
+          </div>
+        </Card>
+
+        <Card title="Wider and intangible benefits (optional)" id="wider">
+          <p className="text-sm text-slate-600 mb-3 max-w-4xl leading-relaxed">
+            Every one of these has a money value in the tool, but none is in the total unless the user switches it on (Single Analysis, below the benefit-cost). Each carries a tier: <strong>evidence-based</strong> (effect and value both published), <strong>illustrative</strong> (one of them transferred from another setting or outcome) or <strong>hypothetical</strong> (assumption-driven, shown to indicate what the benefit could be worth and what research would settle it). Full write-up: <a className="text-brand-primary underline" href={`${REPO}WIDER_BENEFITS.md`} target="_blank" rel="noreferrer">WIDER_BENEFITS.md</a>.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-[11px] uppercase text-slate-500 border-b border-line">
+                  <th className="py-2 pr-2 font-bold">Benefit</th>
+                  <th className="py-2 px-2 font-bold">Method and reasoning</th>
+                  <th className="py-2 px-2 font-bold">Double counting</th>
+                  <th className="py-2 pl-2 font-bold">Research that would settle it</th>
+                </tr>
+              </thead>
+              <tbody>
+                {WIDER_ITEMS.map((m) => (
+                  <tr key={m.key} className="border-b border-slate-100 align-top">
+                    <td className="py-2 pr-2 font-semibold text-slate-700">
+                      {m.label}
+                      <p className="font-normal text-[10px] uppercase tracking-wide text-slate-500 mt-0.5">{TIER_LABELS[m.tier]}</p>
+                      <p className="font-normal text-slate-400 mt-0.5">{m.sources.map((id) => studyById.get(id)?.short ?? id).join('; ')}</p>
+                    </td>
+                    <td className="py-2 px-2 text-slate-600"><p className="text-slate-700">{m.method}</p><p className="mt-1">{m.rationale}</p></td>
+                    <td className="py-2 px-2 text-slate-600">{m.overlap}</td>
+                    <td className="py-2 pl-2 text-slate-600">{m.research}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Card>
 

@@ -18,12 +18,13 @@ WHO's 2026 burden estimates (2023 data) measure the sanitation burden against ev
 - The basic-sanitation relative risk is not statistically significant (its interval includes 1.03). The uncertainty range for the basic share therefore runs from 0 to the value with RR 0.61 (Malawi 75%).
 - Before v2.0.0 the full WHO burden (2019) was counted against basic sanitation, so the health losses at the basic benchmark were about 2.5–6 times too high (Malawi 3 times).
 
-Access time and carbon are the same at both benchmarks (open defecation; people without basic sanitation). Community effects (child deaths, growth) depend on coverage with improved facilities, so they are the same at both benchmarks.
+Access time is the same at both benchmarks; carbon is a cost at basic and zero at safely managed (v3.1.0, see below). Community effects (child deaths, growth) depend on coverage with improved facilities, so they are the same at both benchmarks.
 
 Since v3.0.0 the WHO-based diarrhoea effect is multiplied by the evidence scenario's factor: WHO's figures imply a 21% reduction with basic sanitation, and the scenarios use 5% / 14% / 24% (factor = reduction ÷ 21%). The same factor applies at the safely managed benchmark.
 
 **Headline total:** health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals.
-**Shown separately** (can be added to the total in Inputs): tourism, carbon. See each section for why.
+**Shown separately** (can be added to the total in Inputs): tourism, carbon (a cost at the basic benchmark since v3.1.0). See each section for why.
+**Optional wider benefits** (v3.1.0, all off by default): worms, anaemia, cognition, antibiotic resistance, privacy and dignity (what households pay, or a quality-of-life index), menstrual health, safety of women and girls, girls' schooling, community-wide protection from diarrhoea, household water treatment. See WIDER_BENEFITS.md.
 
 ## Data sources
 ### World Bank (by country, analysis year; one request per country)
@@ -94,15 +95,10 @@ WHO's data service sends no CORS headers, so the browser cannot load it; the fig
 | **Value of time** | **Adults 15+ 50% of the wage, children 5–14 25%** | Radin et al. 2020 (ranges 25–75% and 0–50%). Was 30% for everyone | Reasonable |
 | Wage proxy | GDP per person ÷ 2,080 hours × 0.8 | Proxy | Reasonable |
 | **Shared toilets (v2.1.0)** | People aged 5+ using a toilet shared with other households (JMP "limited", urban and rural, `data/sanitationLadder.json`) lose 5 minutes/day (range 0–10) | Walking and queuing at shared toilets are not well measured; half the open-defecation time is assumed. Malawi: 39% urban and 24% rural share, about US$15m a year | Weak |
-| Not included | Safety and dignity, especially for women and girls | Cannot be fairly given a money value; shown as counts in "Beyond the money" | — |
+| Not in the default total | Safety and dignity, especially for women and girls | Optional tiered lines since v3.1.0 (WIDER_BENEFITS.md); shown as counts in "Beyond the money" | — |
 
-## Not priced: "Beyond the money" (v2.1.0)
-Shown in the app and the PDF as counts, not in the total: women and girls without a private, decent toilet (half of everyone without basic sanitation; no sex split in the data), children 5–14 without basic sanitation at home, people sharing a toilet, people defecating in the open, people without safely managed sanitation, and basic coverage. Reasons for not pricing:
-- **Dignity, privacy and safety**: no credible money value.
-- **Girls' schooling**: the evidence is for school toilets (Adukia 2017, separate latrines raised adolescent girls' enrolment in India), not household toilets.
-- **Community-wide protection**: health benefits appear larger at high community coverage; the WHO relative risks are household-level, so this is probably understated.
-- **Environment**: the main harm in these countries, disease, is already counted; treatment and fisheries losses lack country data.
-- **Worms and undernutrition**: WHO attributes them to WASH combined, not to sanitation alone; about 4% of WASH DALYs worldwide (2023).
+## Not in the default total: "Beyond the money" (v2.1.0, revised v3.1.0)
+Shown in the app and the PDF as counts: women and girls without a private, decent toilet (half of everyone without basic sanitation; no sex split in the data), children 5–14 without basic sanitation at home, people sharing a toilet, people defecating in the open, people without safely managed sanitation, and basic coverage. Since v3.1.0 most of these impacts can be added as optional, tiered money values (below and WIDER_BENEFITS.md); they stay out of the default total because their values rest on transferred or assumed numbers. Community-wide protection from child deaths and growth is in the total since v3.0.0; extra protection from diarrhoea is an optional hypothetical line. Fisheries, land values and resource recovery are not valued (weak methods, no LDC data, overlap with time and health).
 
 ## Cholera and funerals
 | Assumption | Default | Evidence | Rating |
@@ -126,20 +122,24 @@ In the total since v3.0.0. The household trials (WASH Benefits Bangladesh and Ke
 | Future wage penalty (stunted) | 10% | Galasso & Wagstaff 2019 (7–10%) | Reasonable |
 | Cohorts | Each year's birth cohort; survivors only | Standard incidence approach | Reasonable |
 | Real wage growth / working life | 1.5% a year; ages 15–55 | Radin et al. 2020; convention | Reasonable |
-| Cognition | Not valued separately (part of the stunting penalty; a 0.1 SD cognitive gain is not a 10% earnings gain) | Tofail et al. 2025 | n/a |
+| Cognition | Not in the default total; optional illustrative line since v3.1.0 (a 0.12 SD gain is not read as a 12% earnings gain; see WIDER_BENEFITS.md) | Tofail et al. 2025 | n/a |
 
 ## Shown separately: tourism
 | Assumption | Default | Evidence | Rating |
 |---|---|---|---|
 | Tourism loss | 5% of receipts | No published estimate | Weak |
 
-## Shown separately: carbon
-Excluded because (1) basic pit latrines emit as much methane as unimproved ones and open defecation emits little, so reaching basic sanitation does not remove these emissions; (2) the social cost of carbon is worldwide damage; (3) it is priced globally while health losses use local incomes.
+## Shown separately: carbon (corrected in v3.1.0)
+Up to v3.0.0, methane from everyone without basic sanitation was counted as a loss that sanitation would avoid. That had the sign wrong. Open defecation emits little (about 2.7 kg CO2e a person a year, nitrous oxide only) and pit latrines much more (114 kg by the IPCC method, Cheng et al. 2022; about 80 kg measured in 146 pits and tanks, Camargo-Valero et al. 2026). So moving people off open defecation onto pits **adds** emissions: at the basic benchmark carbon is now a cost of the programme (a negative value). Upgrading an unimproved latrine or ending sharing changes emissions little and is not counted. At the safely managed benchmark the net change is uncertain in sign (pit methane avoided by emptying or sewers; treatment plants and sealed tanks still emit) and is set to zero. Still not in the total by default: the social cost of carbon is worldwide damage, priced globally while health losses use local incomes.
 | Assumption | Default | Evidence | Rating |
 |---|---|---|---|
-| Population counted | Everyone without at least basic sanitation (urban and rural) | See point 1 | Weak |
-| Emission factor | 35 kg CO2e/person/year (IPCC); SCARE 52 kg | Cheng et al. 2022: 377 Mt CO2e a year (range 22–1,003) | Reasonable |
+| People counted | People who defecate in the open (JMP), × share reached | Cheng et al. 2022 | Reasonable (sign) |
+| Extra emissions, pit vs open defecation | 77 kg CO2e a person a year (measured 80 − 2.7); IPCC option 111; range 17–111 | Camargo-Valero et al. 2026 (preprint); Cheng et al. 2022 | Weak (size) |
+| Safely managed | 0 (sign uncertain) | Johnson et al. 2022 (Kampala: containment and treatment both emit) | Weak |
 | Social cost of carbon | US$100/t | Recent central estimates about US$185–190/t (Rennert et al. 2022; US EPA 2023) | Reasonable |
+
+## Wider and intangible benefits (optional, v3.1.0)
+Eleven benefits that are usually left out are now valued for every country, each off by default, each with an evidence tier (evidence-based, illustrative, hypothetical). Methods, parameters, reasons, double-counting rules and the research agenda: [WIDER_BENEFITS.md](WIDER_BENEFITS.md). Items switched on enter the total, the benefit-cost ratio, the uncertainty analysis and the PDF.
 
 ## Benefit-cost: the programme over its life (v3.0.0; sourced costs since v1.7.1)
 Since v3.0.0: present values over a 20-year appraisal period at the discount rate. Building is spread evenly over 5 years; facilities are renewed at the end of their life; the value left at the end (straight-line) is credited; upkeep and (safely managed onsite) emptying are paid every year for facilities in service; benefits phase in as facilities are completed. Benefit-cost ratio = PV benefits ÷ PV costs; NPV = PV benefits − PV costs; payback = first year cumulative undiscounted benefits cover cumulative costs. Benefits follow the **programme as specified** (delivery, reach, share improved, use, functioning, water), not the full counterfactual used for the headline loss.

@@ -8,6 +8,7 @@ import { runSimulation } from '../utils/monteCarlo';
 import { runSensitivity } from '../utils/uncertainty';
 import { runBenefitCostScenarios } from '../utils/benefitCost';
 import { SCENARIO_LABELS } from '../utils/programme';
+import { TIER_LABELS, WIDER_BY_KEY } from '../utils/wider';
 import { COLOR_PALETTE } from '../constants';
 
 interface SanitationReportProps {
@@ -149,6 +150,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   const drivers = sens.rows.slice(0, 4);
   const range = rangeParts(sim.p5, sim.p95);
   const excluded = excludedEntries(outputs);
+  const widerIn = outputs.wider.filter((r) => r.included);
   const scen = runBenefitCostScenarios(inputs);
   const bc = scen[inputs.programme.scenario];
   const method = inputs.macro.mortalityMethod;
@@ -251,7 +253,12 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             </Text>
             {excluded.length > 0 && (
               <Text style={[s.small, { marginTop: 3 }]}>
-                Shown separately, not in the total (no published estimate for tourism; carbon is worldwide damage): {excluded.map(([key, value]) => `${inSentence(costLabel(key, outputs))} ${money(value)}`).join('; ')}.
+                Shown separately, not in the total (no published estimate for tourism; carbon is worldwide damage, and a cost at the basic benchmark because pit latrines emit more methane than open defecation): {excluded.map(([key, value]) => `${inSentence(costLabel(key, outputs))} ${money(value)}`).join('; ')}.
+              </Text>
+            )}
+            {widerIn.length > 0 && (
+              <Text style={[s.small, { marginTop: 3 }]}>
+                Wider benefits included at the user's choice: {widerIn.map((r) => `${inSentence(WIDER_BY_KEY[r.key].label)} ${money(r.valueUSD)} (${TIER_LABELS[WIDER_BY_KEY[r.key].tier].toLowerCase()})`).join('; ')}. Methods and evidence tiers: WIDER_BENEFITS.md.
               </Text>
             )}
           </View>
@@ -322,7 +329,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
               ))}
             </View>
             <Text style={s.small}>
-              Some of the most important effects have no fair money value and are not in the total: {UNPRICED_IMPACTS.map((item, n) => (
+              Some of the most important effects are not in the default total (the tool can add them as optional lines, labelled by evidence strength): {UNPRICED_IMPACTS.map((item, n) => (
                 <React.Fragment key={item.title}>
                   {n > 0 ? '; ' : ''}<Text style={{ fontFamily: BOLD, color: C.body }}>{item.title.toLowerCase()}</Text>, {item.short}
                 </React.Fragment>

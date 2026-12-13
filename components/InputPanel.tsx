@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ModelInputs, MacroInputs, HealthInputs, NutritionInputs, AccessTimeInputs, OtherCostsInputs, CarbonInputs, InvestmentInputs, DataSourceInfo, DataSourceMap, ProgrammeInputs, ScenarioEffects, ScenarioKey, Delivery, DoseResponse, CoverageSpread } from '../types';
+import { ModelInputs, MacroInputs, HealthInputs, NutritionInputs, AccessTimeInputs, OtherCostsInputs, CarbonInputs, InvestmentInputs, WiderInputs, DataSourceInfo, DataSourceMap, ProgrammeInputs, ScenarioEffects, ScenarioKey, Delivery, DoseResponse, CoverageSpread } from '../types';
 import { EMISSION_PRESETS } from '../constants';
 import { COVERAGE_SPREAD_LABELS, DELIVERY_LABELS, DELIVERY_PRESETS, DOSE_RESPONSE_LABELS, SCENARIO_LABELS } from '../utils/programme';
 import { getSourceToneClasses, getSourceTooltip, getSourceYearLabel } from '../utils/dataSources';
@@ -70,7 +70,8 @@ const formatForDisplay = (num: number, useSeparators: boolean = true): string =>
     }
     
     // Rule: <= 10, allow decimals (max 2 for inputs typically)
-    return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    // small weights such as 0.035 need a third decimal
+    return num.toLocaleString('en-US', { maximumFractionDigits: Math.abs(num) < 0.1 ? 3 : 2 });
 };
 
 interface NumberFieldProps {
@@ -318,13 +319,13 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
     if (key === 'emissionFactorSource') {
         let newFactor = inputs.carbon.emissionFactor;
         if (val === 'IPCC') newFactor = EMISSION_PRESETS.IPCC;
-        if (val === 'SCARE') newFactor = EMISSION_PRESETS.SCARE;
-        
-        onUpdate({ 
-            ...inputs, 
-            carbon: { 
-                ...inputs.carbon, 
-                emissionFactorSource: val as 'IPCC'|'SCARE'|'Custom',
+        if (val === 'Measured') newFactor = EMISSION_PRESETS.Measured;
+
+        onUpdate({
+            ...inputs,
+            carbon: {
+                ...inputs.carbon,
+                emissionFactorSource: val as 'Measured'|'IPCC'|'Custom',
                 emissionFactor: newFactor
             } 
         });
@@ -335,6 +336,21 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
   const updateOther = (key: keyof OtherCostsInputs, val: number | boolean) => {
     onUpdate({ ...inputs, other: { ...inputs.other, [key]: val } });
   };
+  const updateWider = (key: keyof WiderInputs, val: number) => {
+    onUpdate({ ...inputs, wider: { ...inputs.wider, [key]: val } });
+  };
+  const w = inputs.wider;
+  const pctField = (label: string, key: keyof WiderInputs, step = 0.1) => (
+    <NumberField label={label} value={(w[key] as number) * 100} onChange={(v) => updateWider(key, v / 100)} step={step} unit="%" source={sources[key]} />
+  );
+  const numField = (label: string, key: keyof WiderInputs, step = 0.01, unit?: string) => (
+    <NumberField label={label} value={w[key] as number} onChange={(v) => updateWider(key, v)} step={step} unit={unit} source={sources[key]} />
+  );
+  const WiderHeading = ({ children, on }: { children: React.ReactNode; on: boolean }) => (
+    <h4 className="md:col-span-2 text-xs font-bold text-slate-500 uppercase mt-2">
+      {children} <span className="normal-case font-normal">({on ? 'in total' : 'not in total'})</span>
+    </h4>
+  );
 
   return (
     <div className="w-full">
@@ -554,15 +570,10 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
 
       <InputGroup title="9. Carbon (GHG) Emissions"isOpen={openSection === 'carbon'} onToggle={() => toggle('carbon')}>
          <IncludeToggle checked={!!inputs.carbon.includeInTotal} onChange={(v) => updateCarbon('includeInTotal', v)}>
-            Methane from pit latrines and septic tanks, valued at the social cost of carbon. <strong>Not in the total by default</strong>, for three reasons:
-            <ul className="list-disc pl-4 mt-1 space-y-0.5">
-              <li>Basic pit latrines emit as much methane as unimproved ones (open defecation emits little), so better basic sanitation does not remove these emissions; only treatment does.</li>
-              <li>The social cost of carbon is damage to the whole world, not a cost to this country's economy.</li>
-              <li>It is valued at a global price (US$100/t) while health losses are valued at local incomes, so it looks large next to them in low-income countries.</li>
-            </ul>
+            Methane valued at the social cost of carbon. Corrected in v3.1.0: <strong>at the basic benchmark carbon is a cost, not a loss avoided.</strong> Open defecation emits little (about 3 kg CO2e a person a year), pit latrines much more (about 80 kg measured), so moving people off open defecation onto pits adds emissions. Upgrading an unimproved latrine or ending sharing changes little. At the safely managed benchmark the net effect is uncertain in sign (pit methane avoided, treatment emissions added) and is set to zero. <strong>Not in the total by default</strong>: the social cost of carbon is worldwide damage, valued at a global price, while health losses use local incomes.
          </IncludeToggle>
          <NumberField
-            label="Pop. Without Basic Sanitation"
+            label="Open Defecation (moving to pits)"
             value={inputs.carbon.percentWithPoorSanitation * 100} 
             onChange={(v) => updateCarbon('percentWithPoorSanitation', v/100)} 
             unit="%" 
@@ -571,24 +582,25 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         
         <SelectField
             label="Emission Factor Source"
-            value={inputs.carbon.emissionFactorSource || 'IPCC'}
+            value={inputs.carbon.emissionFactorSource || 'Measured'}
             options={[
-                {label: `IPCC 2019 (~${EMISSION_PRESETS.IPCC}kg)`, value: 'IPCC'},
-                {label: `SCARE Tool (~${EMISSION_PRESETS.SCARE}kg)`, value: 'SCARE'},
+                {label: `Measured in pits (${EMISSION_PRESETS.Measured} kg)`, value: 'Measured'},
+                {label: `IPCC 2019 method (${EMISSION_PRESETS.IPCC} kg)`, value: 'IPCC'},
                 {label: 'Custom Value', value: 'Custom'}
             ]}
             onChange={(v) => updateCarbon('emissionFactorSource', v)}
         />
-         
-         <NumberField 
-            label="Emission Factor (kg CO2e)" 
-            value={inputs.carbon.emissionFactor} 
-            onChange={(v) => updateCarbon('emissionFactor', v)} 
+
+         <NumberField
+            label="Extra Emissions per Person (kg CO2e/yr)"
+            value={inputs.carbon.emissionFactor}
+            onChange={(v) => updateCarbon('emissionFactor', v)}
             unit="kg"
             source={{
-                label: inputs.carbon.emissionFactorSource === 'IPCC' ? 'Ref: IPCC 2019 Refinement' : inputs.carbon.emissionFactorSource === 'SCARE' ? 'Ref: SCARE Tool (Univ. of Leeds)' : 'Custom Estimate',
+                label: inputs.carbon.emissionFactorSource === 'IPCC' ? 'Cheng et al. 2022 (IPCC method)' : inputs.carbon.emissionFactorSource === 'Measured' ? 'Camargo-Valero et al. 2026' : 'Custom Estimate',
                 kind: inputs.carbon.emissionFactorSource === 'Custom' ? 'user' : 'assumption',
                 tone: 'neutral',
+                notes: 'Extra emissions when a person moves from open defecation (about 2.7 kg CO2e a year, Cheng et al. 2022) to a pit latrine: 80 kg measured in 146 pits and tanks in Senegal, Ethiopia, Uganda and Nepal (Camargo-Valero et al. 2026, preprint), or 114 kg by the IPCC 2019 method (Cheng et al. 2022). Methane GWP 28.',
             }}
         />
          <NumberField 
@@ -598,6 +610,47 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
             unit="$"
             source={{ label: 'Ref: Rennert et al. 2022 / EPA', kind: 'assumption', tone: 'neutral' }}
         />
+      </InputGroup>
+
+      <InputGroup title="10. Wider and Intangible Benefits" isOpen={openSection === 'wider'} onToggle={() => toggle('wider')}>
+        <p className="md:col-span-2 text-xs text-slate-500 leading-relaxed">
+          Assumptions behind the optional benefits listed under Results (switch them on there). Each source badge gives the reason for the number. Hypothetical values are there to show what a benefit could be worth and what research would settle it, not as findings.
+        </p>
+        <WiderHeading on={w.includeHelminths}>Intestinal worms (evidence-based)</WiderHeading>
+        {numField('Worm DALYs / Year (WHO)', 'sthDalys', 1)}
+        {pctField('Reduction with Sanitation', 'sthReduction', 1)}
+        <WiderHeading on={w.includeAnaemia}>Child anaemia (hypothetical)</WiderHeading>
+        {pctField('Anaemia, Children 6–59 Months', 'anaemiaPrevalence', 1)}
+        {numField('Disability Weight (avg.)', 'anaemiaDisabilityWeight', 0.005)}
+        {pctField('Reduction at Full Coverage', 'anaemiaReduction', 1)}
+        <WiderHeading on={w.includeCognition}>Child cognition (illustrative)</WiderHeading>
+        {numField('Ability Gain (SD)', 'cognitionGainSD', 0.01)}
+        {pctField('Share Lasting into Adulthood', 'cognitionPersistence', 5)}
+        {pctField('Earnings Gain per SD', 'earningsPerSD', 1)}
+        <WiderHeading on={w.includeAntibiotics}>Antibiotic resistance (illustrative)</WiderHeading>
+        {pctField('Episodes Given Antibiotics', 'antibioticShare', 5)}
+        {numField('Doses per Course', 'antibioticUnitsPerCourse', 1)}
+        {numField('Resistance Cost per Dose', 'amrCostPerUnit', 0.05, '$')}
+        <WiderHeading on={w.includePrivacyWtp}>Privacy and dignity, what households pay (evidence-based)</WiderHeading>
+        {pctField('Value / Person / Year (% of GDP pp)', 'privacyWtpShareOfGdp', 0.01)}
+        <WiderHeading on={w.includeDignityQoL}>Dignity and wellbeing index (hypothetical)</WiderHeading>
+        {numField('Weight of Full Deprivation', 'sanqolWeight', 0.005)}
+        <WiderHeading on={w.includeMenstrual}>Menstrual health (hypothetical)</WiderHeading>
+        {pctField('Women 15–49 (share of all)', 'womenReproductiveShare', 0.5)}
+        {numField('Menstruation Days / Year', 'menstrualDaysPerYear', 1, 'days')}
+        {numField('Extra Weight on Those Days', 'menstrualWeight', 0.005)}
+        <WiderHeading on={w.includeSafety}>Safety of women and girls (illustrative)</WiderHeading>
+        {pctField('Non-Partner Sexual Violence / Year', 'violenceRate', 0.05)}
+        {numField('Odds Ratio, Open Defecation', 'violenceOddsRatio', 0.05)}
+        {numField('Cost per Case (× US GDP pp)', 'violenceCostMultipleUS', 0.1)}
+        <WiderHeading on={w.includeSchooling}>Girls' schooling (hypothetical)</WiderHeading>
+        {numField('Extra Years of School', 'girlsExtraSchoolYears', 0.01, 'yrs')}
+        {pctField('Earnings Gain per Year of School', 'returnPerSchoolYear', 0.1)}
+        <WiderHeading on={w.includeCommunityProtection}>Community-wide protection (hypothetical)</WiderHeading>
+        {pctField('Extra Cases Avoided at Full Coverage', 'communityDiarrhoeaExtra', 1)}
+        <WiderHeading on={w.includeWaterTreatment}>Household water treatment (hypothetical, safely managed only)</WiderHeading>
+        {pctField('Water Costs from Poor Sanitation (% GDP pp)', 'waterTreatmentShareOfGdp', 0.1)}
+        {pctField('Share Avoided', 'waterTreatmentAvoidable', 5)}
       </InputGroup>
     </div>
   );

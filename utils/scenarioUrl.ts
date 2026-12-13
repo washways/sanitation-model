@@ -6,7 +6,7 @@ import { ModelInputs, ScenarioKey } from '../types';
  * Only values that differ from the country's estimated inputs are written. Uncertainty ranges are not.
  */
 type Section = Exclude<keyof ModelInputs, 'ranges' | 'effects'>;
-const SECTIONS: Section[] = ['macro', 'health', 'nutrition', 'access', 'carbon', 'other', 'investment', 'programme'];
+const SECTIONS: Section[] = ['macro', 'health', 'nutrition', 'access', 'carbon', 'other', 'investment', 'programme', 'wider'];
 const SCENARIOS: ScenarioKey[] = ['conservative', 'reference', 'high', 'threshold'];
 
 const same = (a: unknown, b: unknown) =>

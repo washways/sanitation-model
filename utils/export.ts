@@ -2,6 +2,7 @@ import { ModelInputs, ModelOutputs, DataSourceMap, MortalityMethod, ScenarioKey,
 import { DELIVERY_LABELS, DOSE_RESPONSE_LABELS, SCENARIO_LABELS } from './programme';
 import { calculateModelOutputs, calculateProgrammeOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
 import { runSensitivity } from './uncertainty';
+import { TIER_LABELS, WIDER_BY_KEY } from './wider';
 import { runBenefitCost, runBenefitCostScenarios, SCENARIO_KEYS } from './benefitCost';
 
 interface ExportField {
@@ -13,6 +14,35 @@ interface ExportField {
 }
 
 const pct = (v: number) => v * 100;
+
+const wf = (key: keyof ModelInputs['wider'], label: string, unit = '', asPct = false): ExportField =>
+  ({ section: 'Wider benefits', key, label, unit, get: (i) => (asPct ? pct(i.wider[key] as number) : (i.wider[key] as number)) });
+const WIDER_INPUT_FIELDS: ExportField[] = [
+  wf('sthDalys', 'Worm DALYs per year (WHO)', 'DALYs'),
+  wf('sthReduction', 'Worm reduction with sanitation', '%', true),
+  wf('anaemiaPrevalence', 'Anaemia, children 6-59 months', '%', true),
+  wf('anaemiaDisabilityWeight', 'Anaemia disability weight (average)'),
+  wf('anaemiaReduction', 'Anaemia reduction at full community coverage', '%', true),
+  wf('cognitionGainSD', 'Child ability gain', 'SD'),
+  wf('cognitionPersistence', 'Share of ability gain lasting', '%', true),
+  wf('earningsPerSD', 'Earnings gain per SD of ability', '%', true),
+  wf('antibioticShare', 'Diarrhoea episodes given antibiotics', '%', true),
+  wf('antibioticUnitsPerCourse', 'Doses per antibiotic course', 'doses'),
+  wf('amrCostPerUnit', 'Resistance cost per dose', 'USD'),
+  wf('privacyWtpShareOfGdp', 'Privacy and dignity, what households pay', '% of GDP per person', true),
+  wf('sanqolWeight', 'Weight of complete sanitation deprivation (quality-of-life index)'),
+  wf('womenReproductiveShare', 'Women aged 15-49', '% of population', true),
+  wf('menstrualDaysPerYear', 'Menstruation days per year', 'days'),
+  wf('menstrualWeight', 'Extra weight on menstruation days'),
+  wf('violenceRate', 'Non-partner sexual violence per year', '% of women', true),
+  wf('violenceOddsRatio', 'Odds ratio, open defecation'),
+  wf('violenceCostMultipleUS', 'Cost per case of sexual violence', '× US GDP per person'),
+  wf('girlsExtraSchoolYears', "Girls' extra years of school", 'years'),
+  wf('returnPerSchoolYear', 'Earnings gain per year of school', '%', true),
+  wf('communityDiarrhoeaExtra', 'Extra diarrhoea cases avoided at full community coverage', '%', true),
+  wf('waterTreatmentShareOfGdp', 'Water costs from poor sanitation (safely managed only)', '% of GDP per person', true),
+  wf('waterTreatmentAvoidable', 'Share of water costs avoided', '%', true),
+];
 
 const INPUT_FIELDS: ExportField[] = [
   { section: 'Macro', key: 'analysisYear', label: 'Analysis Year', unit: 'year', get: (i) => i.macro.analysisYear },
@@ -85,9 +115,9 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Tourism', key: 'tourismReceipts', label: 'Tourism Receipts', unit: 'USD/year', get: (i) => i.other.tourismReceipts },
   { section: 'Tourism', key: 'tourismLossPercentage', label: 'Tourism Loss Attributable', unit: '%', get: (i) => pct(i.other.tourismLossPercentage) },
   { section: 'Carbon', key: 'carbonIncluded', label: 'Carbon Included in Total', get: (i) => (i.carbon.includeInTotal ? 'Yes' : 'No') },
-  { section: 'Carbon', key: 'percentWithPoorSanitation', label: 'Population Without Basic Sanitation', unit: '%', get: (i) => pct(i.carbon.percentWithPoorSanitation) },
+  { section: 'Carbon', key: 'percentWithPoorSanitation', label: 'Open Defecation (people moving onto pits)', unit: '%', get: (i) => pct(i.carbon.percentWithPoorSanitation) },
   { section: 'Carbon', key: 'emissionFactorSource', label: 'Emission Factor Source', get: (i) => i.carbon.emissionFactorSource },
-  { section: 'Carbon', key: 'emissionFactor', label: 'Emission Factor', unit: 'kg CO2e/person/year', get: (i) => i.carbon.emissionFactor },
+  { section: 'Carbon', key: 'emissionFactor', label: 'Extra Emissions, Pit vs Open Defecation (a cost)', unit: 'kg CO2e/person/year', get: (i) => i.carbon.emissionFactor },
   { section: 'Carbon', key: 'socialCostOfCarbon', label: 'Social Cost of Carbon', unit: 'USD/tCO2e', get: (i) => i.carbon.socialCostOfCarbon },
   { section: 'Benefit-cost', key: 'withoutBasicUrban', label: 'Without Basic Sanitation, Urban', unit: '%', get: (i) => pct(i.investment.withoutBasicUrban) },
   { section: 'Benefit-cost', key: 'withoutBasicRural', label: 'Without Basic Sanitation, Rural', unit: '%', get: (i) => pct(i.investment.withoutBasicRural) },
@@ -108,6 +138,7 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Benefit-cost', key: 'onsiteCostRural', label: 'Onsite Safe Management Capital per Person, Rural', unit: 'USD', get: (i) => i.investment.onsiteCostRural },
   { section: 'Benefit-cost', key: 'safeManagementLifespan', label: 'Safe Management Lifespan', unit: 'years', get: (i) => i.investment.safeManagementLifespan },
   { section: 'Benefit-cost', key: 'safeManagementUpkeepShare', label: 'Safe Management Upkeep per Year', unit: '% of build cost', get: (i) => pct(i.investment.safeManagementUpkeepShare) },
+  ...WIDER_INPUT_FIELDS,
 ];
 
 const csvEscape = (value: string | number | boolean | undefined) => {
@@ -181,6 +212,11 @@ export const downloadAnalysisCsv = (
   out('Impact on GDP', outputs.percentGDP, '%');
   costEntries(outputs).forEach(([key, value]) => out(costLabel(key, outputs), value));
   excludedEntries(outputs).forEach(([key, value]) => out(`${costLabel(key, outputs)} (not in total)`, value));
+  outputs.wider.forEach((r) => {
+    const m = WIDER_BY_KEY[r.key];
+    const status = r.replacedBy ? 'not added, replaced by another method' : r.included ? 'in total' : 'not in total';
+    out(`Wider benefit: ${m.label} (${status})`, r.valueUSD, 'USD/year', `${TIER_LABELS[m.tier]}. ${m.method}`);
+  });
   out('Deaths valued by human capital', outputs.mortalityHumanCapitalUSD, 'USD/year', 'Lost output over the remaining working life, by age at death');
   out('Deaths valued by VSL', outputs.mortalityVslUSD, 'USD/year', `Value of statistical life ${formatCurrency(outputs.vslPerDeathUSD)} per death (Robinson et al. 2019)`);
   out('Deaths and illness valued per DALY', outputs.mortalityDalyUSD, 'USD/year', `${Math.round(outputs.attributableDalys)} DALYs × ${inputs.macro.dalyValueMultiple} × GDP per person`);
@@ -242,6 +278,7 @@ export const COST_LABELS: Record<string, string> = {
   carbon: 'Greenhouse gas emissions',
   choleraAndFunerals: 'Cholera and funerals',
   tourism: 'Tourism losses',
+  wider: 'Wider benefits (chosen by the user)',
 };
 
 /** How the health loss is valued, as a phrase ("valued by …"). */

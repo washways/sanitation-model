@@ -1,6 +1,7 @@
 import { ModelInputs, ModelOutputs, CostBreakdown, ExtendedCostKey } from '../types';
 import { programmeEffect, scenarioEffects } from './programme';
 import { oddsToRiskRatio, stuntingAfterShift } from './stats';
+import { computeWider } from './wider';
 
 /**
  * Counterfactual: the costs are what the country loses each year because people do not have at least basic
@@ -166,9 +167,16 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     (urbanPeople5plus * access.sharedUrban + ruralPeople5plus * access.sharedRural) * access.dailyTimeForShared * 365;
   const accessTimeCostUSD = hoursPerYear * valuePerHour * prog.timeShare;
 
-  // --- 6. Carbon (extended): people without at least basic sanitation ---
-  const totalEmissionsTons = (health.population * carbon.percentWithPoorSanitation * carbon.emissionFactor) / 1000;
-  const carbonCostAll = totalEmissionsTons * carbon.socialCostOfCarbon;
+  // --- 6. Carbon (extended; corrected in v3.1.0) ---
+  // Open defecation emits little methane (about 2.7 kg CO2e a person a year, nitrous oxide only), pit latrines much
+  // more (about 80 kg measured; 114 kg by the IPCC method; Cheng et al. 2022, Camargo-Valero et al. 2026). So moving
+  // people off open defecation onto pits ADDS emissions: at the basic benchmark carbon is a cost of the programme
+  // (negative value). Upgrading an unimproved pit or sharing changes little. At the safely managed benchmark the net
+  // change is uncertain in sign (avoided pit methane vs treatment emissions) and is set to zero.
+  const carbonTons = inputs.macro.benchmark === 'safelyManaged'
+    ? 0
+    : (health.population * carbon.percentWithPoorSanitation * carbon.emissionFactor * prog.timeShare) / 1000;
+  const carbonCostAll = -carbonTons * carbon.socialCostOfCarbon;
 
   // --- 7. Cholera and funerals ---
   // Cholera cases are costed as admissions; the sanitation share of diarrhoea is applied, as for other diarrhoea.
@@ -178,6 +186,22 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
 
   // --- 8. Tourism (extended) ---
   const tourismCostUSD = other.tourismReceipts * other.tourismLossPercentage;
+
+  // --- 9. Wider and intangible benefits (v3.1.0; each off by default, see utils/wider.ts) ---
+  const annualWage = dailyWage * macro.workingDaysPerYear;
+  const wider = computeWider(inputs, {
+    household: prog.household,
+    timeShare: prog.timeShare,
+    community: prog.community,
+    sanitationCases: totalDiarrheaCases * share,
+    attributableCases,
+    costPerCase: health.treatmentSeekingRate * averageTreatmentCost + DAYS_LOST_PER_EPISODE * dailyWage * access.valueOfTimeAdult,
+    annualCohort: populationUnder5 / 5,
+    lifetimeEarnings: stuntingLossPerChild(annualWage, 1, macro.discountRate, nutrition.realWageGrowth),
+    dalyValue: macro.dalyValueMultiple * macro.gdpPerCapita,
+  });
+  const widerAllUSD = wider.reduce((s, r) => s + (r.replacedBy ? 0 : r.valueUSD), 0);
+  const widerIncludedUSD = wider.reduce((s, r) => s + (r.included ? r.valueUSD : 0), 0);
 
   const allCostsUSD: CostBreakdown = {
     healthCare: healthCareCostUSD,
@@ -189,6 +213,7 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     carbon: carbonCostAll,
     choleraAndFunerals: choleraAndFuneralsUSD,
     tourism: tourismCostUSD,
+    wider: widerAllUSD,
   };
 
   const included: Record<ExtendedCostKey, boolean> = {
@@ -202,6 +227,7 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     nutrition: included.nutrition ? nutritionCostUSD : 0,
     tourism: included.tourism ? tourismCostUSD : 0,
     carbon: included.carbon ? carbonCostAll : 0,
+    wider: widerIncludedUSD,
   };
 
   const totalCostUSD = Object.values(costsUSD).reduce((sum, v) => sum + v, 0);
@@ -218,7 +244,9 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     householdSavings: treatmentUSD * health.outOfPocketShare + funeralCostsUSD,
     governmentSavings: treatmentUSD * health.governmentHealthShare,
     gdpProductivity: productivityCostUSD + mortalityHumanCapitalUSD + childDeathsHumanCapitalUSD +
-      (included.nutrition ? nutritionCostUSD : 0),
+      (included.nutrition ? nutritionCostUSD : 0) +
+      // future earnings from cognition and girls' schooling are market output; the other wider benefits are welfare
+      wider.reduce((s, r) => s + (r.included && (r.key === 'cognition' || r.key === 'schooling') ? r.valueUSD : 0), 0),
     welfare: totalCostUSD,
   };
   const percentGDPOutput = totalNationalGDP > 0 ? (perspectives.gdpProductivity / totalNationalGDP) * 100 : 0;
@@ -257,6 +285,7 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     stuntingAfter,
     stuntingAvoidedPerYear,
     perspectives,
+    wider,
   };
 };
 
@@ -265,10 +294,10 @@ export const EXTENDED_COSTS: ExtendedCostKey[] = ['nutrition', 'tourism', 'carbo
 const isExtended = (key: keyof CostBreakdown): key is ExtendedCostKey =>
   (EXTENDED_COSTS as string[]).includes(key);
 
-/** Cost categories that make up the total (extended costs only when included). */
+/** Cost categories that make up the total (extended costs only when included; wider benefits only when some are on). */
 export const costEntries = (outputs: ModelOutputs): [keyof CostBreakdown, number][] =>
   (Object.entries(outputs.costsUSD) as [keyof CostBreakdown, number][])
-    .filter(([key]) => !isExtended(key) || outputs.included[key]);
+    .filter(([key]) => (!isExtended(key) || outputs.included[key]) && (key !== 'wider' || outputs.wider.some((r) => r.included)));
 
 /** Extended costs that are shown separately because they are not in the total. */
 export const excludedEntries = (outputs: ModelOutputs): [ExtendedCostKey, number][] =>

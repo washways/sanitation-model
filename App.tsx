@@ -31,6 +31,7 @@ import { applyScenario, scenarioQuery } from './utils/scenarioUrl';
 import { SensitivityPanel } from './components/SensitivityPanel';
 import { BenefitCostPanel } from './components/BenefitCostPanel';
 import { BeyondMoneyPanel } from './components/BeyondMoneyPanel';
+import { WiderBenefitsPanel } from './components/WiderBenefitsPanel';
 import { estimateInputs } from './utils/estimators';
 
 const MobileStickyFooter = ({ outputs, currency }: { outputs: any, currency: string }) => (
@@ -551,6 +552,11 @@ const App = () => {
                         {/* Benefit-cost */}
                         <div className="mt-6">
                             <BenefitCostPanel inputs={inputs} />
+                        </div>
+
+                        {/* Wider and intangible benefits (optional) */}
+                        <div className="mt-6">
+                            <WiderBenefitsPanel inputs={inputs} outputs={outputs} onUpdate={setInputs} />
                         </div>
 
                         {/* Not priced */}

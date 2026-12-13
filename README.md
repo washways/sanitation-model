@@ -11,12 +11,14 @@ Live: [washways.org/sanitation-model](https://washways.org/sanitation-model). Co
 | [MODEL_REVISION.md](MODEL_REVISION.md) | The version 3 method: causal framework, intervention types, scenarios, double-counting rules, valuation, standardisation across LDCs, what changed and its effect, limitations |
 | [EVIDENCE.md](EVIDENCE.md) | Evidence registry: every study considered (including null and unfavourable findings), the parameters taken from it, benefits not valued, data gaps. Generated from `data/evidenceRegistry.json` |
 | [ASSUMPTIONS.md](ASSUMPTIONS.md) | Every default, its source and a strength rating (strong / reasonable / weak) |
+| [WIDER_BENEFITS.md](WIDER_BENEFITS.md) | Optional money values for benefits usually left out (dignity, safety, menstrual health, schooling, worms, community protection and others): methods, reasoning, evidence tiers, double counting, research agenda, LDC totals |
 | [results/LDC_RESULTS.md](results/LDC_RESULTS.md) | Results for every LDC, by region and for all LDCs: benefit-cost under each scenario, pathways, discount rates, sensitivity, comparison with v2.1.0. Country inputs and results as CSV in `results/` |
 | [CHANGELOG.md](CHANGELOG.md) | Plain-language changes by version (also shown in the app under "What changed") |
 
 ## What it calculates
 
-- **Annual loss** compared with everyone having at least basic sanitation (or safely managed): health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals. Tourism and carbon are shown separately. The loss is shown in US$, local currency, and as a share of GDP (welfare value and market output).
+- **Annual loss** compared with everyone having at least basic sanitation (or safely managed): health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals. Tourism and carbon are shown separately (carbon is a cost at the basic benchmark: pits emit more methane than open defecation).
+- **Wider and intangible benefits (optional)**: 11 benefits usually left out, each valued per country with an evidence tier (evidence-based, illustrative, hypothetical) and off by default. See [WIDER_BENEFITS.md](WIDER_BENEFITS.md). The loss is shown in US$, local currency, and as a share of GDP (welfare value and market output).
 - **Benefit-cost** of a programme over 20 years: building, renewals, upkeep, emptying and treatment, value left at the end; benefit-cost ratio, net present value, payback, and who gains (households, government, economy).
 - **Four evidence scenarios**, always computed: conservative (no effect on child deaths or growth), reference (default), higher impact and coverage threshold.
 - **Uncertainty**: Monte Carlo over published confidence intervals (effect sizes correlated), one-way sensitivity of the loss and of the benefit-cost ratio, results under four dose-response shapes.
@@ -29,7 +31,7 @@ Each effect follows the route the evidence supports (details in [MODEL_REVISION.
 
 - **Household route**: diarrhoea illness and deaths among the people a programme reaches. Built from WHO's 2026 country burden estimates, keeping only the part the chosen level of sanitation removes (relative risks from Wolf et al. 2022), scaled to the scenario's reduction (5% / 14% / 24%) and to use, functioning and water reliability.
 - **Community route**: all-cause child deaths and child growth depend on how much of the community uses improved toilets, through a dose-response curve averaged over a modelled spread of coverage between communities. The household trials that found no growth effect (WASH Benefits, SHINE) set the conservative scenario; the community-wide studies (Cameron et al. 2022, Sharma Waddington et al. 2023) set the others.
-- **No double counting**: child deaths are counted only beyond the diarrhoea deaths already included; deaths are valued one way at a time (human capital by default, VSL or DALYs as alternatives); cognition is not valued on top of stunting; the perspectives overlap and are never added.
+- **No double counting**: child deaths are counted only beyond the diarrhoea deaths already included; deaths are valued one way at a time (human capital by default, VSL or DALYs as alternatives); cognition is not in the default total (an optional illustrative line); overlapping optional lines are flagged; the perspectives overlap and are never added.
 - **Costs**: country unit costs from Hutton & Varughese (2016, World Bank), latrine slab upgrades (Peletz et al. 2017), faecal sludge emptying (Dodane et al. 2012).
 
 ## Development

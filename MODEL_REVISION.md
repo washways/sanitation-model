@@ -2,7 +2,8 @@
 
 December 2026. This document records what changed in version 3, why, and what it does to the results. The model is the same code in the app (washways.org/sanitation-model) and in the batch script for all Least Developed Countries.
 
-- Evidence and parameters: [EVIDENCE.md](EVIDENCE.md) (generated from `data/evidenceRegistry.json`, registry version 3.0.0)
+- Evidence and parameters: [EVIDENCE.md](EVIDENCE.md) (generated from `data/evidenceRegistry.json`; registry version 3.1.0 adds the wider-benefit and carbon studies)
+- v3.1.0 addendum: optional money values for wider and intangible benefits, and the carbon sign correction: [WIDER_BENEFITS.md](WIDER_BENEFITS.md). Neither changes the default total or the results below.
 - Every default, source and strength rating: [ASSUMPTIONS.md](ASSUMPTIONS.md)
 - Results for all LDCs, regions and totals, sensitivity and comparison with v2.1.0: [results/LDC_RESULTS.md](results/LDC_RESULTS.md); country data in `results/ldc-country-inputs.csv` and `results/ldc-results.csv`
 

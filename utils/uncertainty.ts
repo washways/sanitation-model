@@ -151,6 +151,73 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
     apply: (i, f) => { i.carbon.socialCostOfCarbon *= f; },
     active: (i) => i.carbon.includeInTotal,
   },
+  // Wider benefits: only when switched on.
+  {
+    key: 'sthReduction',
+    label: 'Worm reduction with sanitation',
+    apply: (i, f) => { i.wider.sthReduction = clamp(i.wider.sthReduction * f, 0, 1); },
+    active: (i) => i.wider.includeHelminths,
+  },
+  {
+    key: 'anaemiaReduction',
+    label: 'Anaemia reduction (hypothetical)',
+    apply: (i, f) => { i.wider.anaemiaReduction = clamp(i.wider.anaemiaReduction * f, 0, 1); },
+    active: (i) => i.wider.includeAnaemia,
+  },
+  {
+    key: 'cognitionGain',
+    label: 'Child cognition gain',
+    apply: (i, f) => { i.wider.cognitionGainSD *= f; },
+    active: (i) => i.wider.includeCognition,
+  },
+  {
+    key: 'amrCost',
+    label: 'Resistance cost per antibiotic dose',
+    apply: (i, f) => { i.wider.amrCostPerUnit *= f; },
+    active: (i) => i.wider.includeAntibiotics,
+  },
+  {
+    key: 'privacyWtp',
+    label: 'What households pay for privacy',
+    apply: (i, f) => { i.wider.privacyWtpShareOfGdp *= f; },
+    active: (i) => i.wider.includePrivacyWtp && !i.wider.includeDignityQoL,
+  },
+  {
+    key: 'sanqolWeight',
+    label: 'Weight of sanitation deprivation (hypothetical)',
+    apply: (i, f) => { i.wider.sanqolWeight *= f; },
+    active: (i) => i.wider.includeDignityQoL,
+  },
+  {
+    key: 'menstrualWeight',
+    label: 'Menstrual burden without a toilet (hypothetical)',
+    apply: (i, f) => { i.wider.menstrualWeight *= f; },
+    active: (i) => i.wider.includeMenstrual,
+  },
+  {
+    key: 'violenceRate',
+    label: 'Non-partner sexual violence rate',
+    apply: (i, f) => { i.wider.violenceRate = clamp(i.wider.violenceRate * f, 0, 1); },
+    active: (i) => i.wider.includeSafety,
+  },
+  {
+    key: 'girlsSchooling',
+    label: "Girls' extra schooling (hypothetical)",
+    apply: (i, f) => { i.wider.girlsExtraSchoolYears *= f; },
+    active: (i) => i.wider.includeSchooling,
+  },
+  {
+    key: 'communityDiarrhoeaExtra',
+    label: 'Community protection from diarrhoea (hypothetical)',
+    apply: (i, f) => { i.wider.communityDiarrhoeaExtra = clamp(i.wider.communityDiarrhoeaExtra * f, 0, 1); },
+    active: (i) => i.wider.includeCommunityProtection,
+  },
+  {
+    key: 'waterTreatment',
+    label: 'Water treatment spending avoided (hypothetical)',
+    apply: (i, f) => { i.wider.waterTreatmentAvoidable = clamp(i.wider.waterTreatmentAvoidable * f, 0, 1); },
+    active: (i) => i.wider.includeWaterTreatment,
+  },
 ];
 
 export const activeParams = (inputs: ModelInputs) => UNCERTAIN_PARAMS.filter((p) => !p.active || p.active(inputs));
@@ -165,6 +232,7 @@ export const copyInputs = (inputs: ModelInputs): ModelInputs => ({
   other: { ...inputs.other },
   investment: { ...inputs.investment },
   programme: { ...inputs.programme },
+  wider: { ...inputs.wider },
   effects: inputs.effects, // replaced (not mutated) by the parameters that change it
   ranges: inputs.ranges,
 });

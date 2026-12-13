@@ -34,6 +34,7 @@ export const CostChart: React.FC<CostChartProps> = ({ outputs }) => {
     { name: 'Carbon (GHG)', value: outputs.costsUSD.carbon, color: COLOR_PALETTE.carbon },
     { name: 'Cholera & Funerals', value: outputs.costsUSD.choleraAndFunerals, color: COLOR_PALETTE.choleraAndFunerals },
     { name: 'Tourism', value: outputs.costsUSD.tourism, color: COLOR_PALETTE.tourism },
+    { name: 'Wider Benefits', value: outputs.costsUSD.wider, color: COLOR_PALETTE.wider },
   ];
 
   // Child growth, tourism and carbon are only charted when they are part of the total.

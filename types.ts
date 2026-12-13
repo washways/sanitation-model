@@ -96,6 +96,7 @@ export interface CountryApiData {
     children0to14Share: CountryIndicatorValue;
     outOfPocketShare: CountryIndicatorValue;
     governmentHealthShare: CountryIndicatorValue;
+    anaemiaChildren: CountryIndicatorValue;
   };
   usGdpPerCapita: number | null; // same year, for transferring the value of a statistical life
   usDeflatorRatio: number | null; // US GDP deflator, analysis year ÷ 2010 (inflates WHO-CHOICE 2010 costs)
@@ -189,9 +190,9 @@ export interface AccessTimeInputs {
 }
 
 export interface CarbonInputs {
-  percentWithPoorSanitation: number; // 0.0 - 1.0 (population without at least basic sanitation)
-  emissionFactor: number; // kg CO2e per person per year
-  emissionFactorSource: 'IPCC' | 'SCARE' | 'Custom'; // Source of the factor
+  percentWithPoorSanitation: number; // 0.0 - 1.0 people who defecate in the open (v3.1.0; name kept for shared links)
+  emissionFactor: number; // extra kg CO2e per person a year moving from open defecation to a pit latrine
+  emissionFactorSource: 'Measured' | 'IPCC' | 'Custom'; // Source of the factor
   socialCostOfCarbon: number; // USD per ton CO2e
   includeInTotal: boolean; // Off by default: global climate damage, not a national cost of poor sanitation
 }
@@ -203,6 +204,85 @@ export interface OtherCostsInputs {
   tourismLossPercentage: number; // Percentage of receipts
   tourismReceipts: number; // USD
   includeTourismInTotal: boolean; // Off by default: no published evidence
+}
+
+/**
+ * Wider and intangible benefits (v3.1.0). Each can be added to the total; all are off by default and shown separately.
+ * Tiers: 'evidence' = effect and value both from published sources; 'illustrative' = effect or value transferred from
+ * another setting or outcome; 'hypothetical' = assumption-driven, to show what research would need to measure.
+ * See WIDER_BENEFITS.md.
+ */
+export type WiderKey =
+  | 'helminths'
+  | 'anaemia'
+  | 'cognition'
+  | 'antibiotics'
+  | 'privacyWtp'
+  | 'dignityQoL'
+  | 'menstrual'
+  | 'safety'
+  | 'schooling'
+  | 'communityProtection'
+  | 'waterTreatment';
+
+export type EvidenceTier = 'evidence' | 'illustrative' | 'hypothetical';
+
+export interface WiderInputs {
+  // Include flags (all false by default).
+  includeHelminths: boolean;
+  includeAnaemia: boolean;
+  includeCognition: boolean;
+  includeAntibiotics: boolean;
+  includePrivacyWtp: boolean;
+  includeDignityQoL: boolean; // replaces privacyWtp when both are on (same benefit valued two ways)
+  includeMenstrual: boolean;
+  includeSafety: boolean;
+  includeSchooling: boolean;
+  includeCommunityProtection: boolean;
+  includeWaterTreatment: boolean;
+  // Worms (soil-transmitted helminths)
+  sthDalys: number; // WHO 2026: STH DALYs a year, all attributed to unsafe WASH
+  sthReduction: number; // 0-1 fewer infections with sanitation among people without it
+  // Anaemia (children 6-59 months)
+  anaemiaPrevalence: number; // 0-1 (World Bank / WHO)
+  anaemiaDisabilityWeight: number; // average disability weight of an anaemic child
+  anaemiaReduction: number; // 0-1 fewer anaemic children at full community coverage
+  // Cognition (children reached)
+  cognitionGainSD: number; // child ability gain, SD (WASH Benefits Bangladesh sanitation arm)
+  cognitionPersistence: number; // 0-1 share of the gain still there in adulthood
+  earningsPerSD: number; // 0-1 earnings gain per SD of cognitive skill
+  // Antibiotics (resistance)
+  antibioticShare: number; // 0-1 diarrhoea episodes treated with antibiotics
+  antibioticUnitsPerCourse: number; // standard units (doses) per course
+  amrCostPerUnit: number; // USD resistance cost per standard unit
+  // Privacy and dignity: what households pay
+  privacyWtpShareOfGdp: number; // per person gaining basic, per year, as a share of GDP per person
+  // Dignity and quality of life (SanQoL)
+  sanqolWeight: number; // disability-weight equivalent of complete sanitation deprivation
+  // Menstrual health
+  womenReproductiveShare: number; // 0-1 of the population: women aged 15-49
+  menstrualDaysPerYear: number;
+  menstrualWeight: number; // extra disability-weight equivalent on menstruation days without a private toilet
+  // Safety (non-partner sexual violence)
+  violenceRate: number; // 0-1 women 15-49 experiencing non-partner sexual violence a year
+  violenceOddsRatio: number; // open defecation vs a household toilet
+  violenceCostMultipleUS: number; // cost per case as a multiple of US GDP per person (transferred by income)
+  // Girls' schooling
+  girlsExtraSchoolYears: number; // years of schooling gained by a girl with a toilet at home
+  returnPerSchoolYear: number; // 0-1 earnings gain per year of schooling
+  // Community-wide protection
+  communityDiarrhoeaExtra: number; // 0-1 further share of sanitation-related diarrhoea cases removed at full coverage
+  // Water treatment (household averting spending)
+  waterTreatmentShareOfGdp: number; // household spending on treating or buying water because of faecal contamination, per person, share of GDP per person
+  waterTreatmentAvoidable: number; // 0-1 of that spending avoided with safe sanitation
+}
+
+/** One wider benefit, always computed (value) and whether it counts in the total. */
+export interface WiderResult {
+  key: WiderKey;
+  valueUSD: number;
+  included: boolean; // switched on (and not replaced by another method)
+  replacedBy?: WiderKey;
 }
 
 /** Relative uncertainty for one input: the low and high values as multiples of the current value. */
@@ -237,7 +317,19 @@ export type UncertaintyKey =
   | 'emptyingCost'
   | 'tourismLossPercentage'
   | 'emissionFactor'
-  | 'socialCostOfCarbon';
+  | 'socialCostOfCarbon'
+  // Wider benefits (active only when included)
+  | 'sthReduction'
+  | 'anaemiaReduction'
+  | 'cognitionGain'
+  | 'amrCost'
+  | 'privacyWtp'
+  | 'sanqolWeight'
+  | 'menstrualWeight'
+  | 'violenceRate'
+  | 'girlsSchooling'
+  | 'communityDiarrhoeaExtra'
+  | 'waterTreatment';
 
 export type UncertaintyRanges = Record<UncertaintyKey, UncertaintyRange>;
 
@@ -274,6 +366,7 @@ export interface ModelInputs {
   other: OtherCostsInputs;
   investment: InvestmentInputs;
   programme: ProgrammeInputs;
+  wider: WiderInputs;
   effects: Record<ScenarioKey, ScenarioEffects>;
   ranges: UncertaintyRanges;
 }
@@ -288,6 +381,7 @@ export interface CostBreakdown {
   choleraAndFunerals: number;
   tourism: number;
   carbon: number;
+  wider: number; // wider and intangible benefits switched on (costsUSD) / all of them (allCostsUSD)
 }
 
 /** Costs that can be left out of the headline total (shown separately). */
@@ -330,6 +424,7 @@ export interface ModelOutputs {
   stuntingAfter: number;
   stuntingAvoidedPerYear: number; // children per birth cohort
   perspectives: Perspectives;
+  wider: WiderResult[]; // every wider benefit, valued whether or not it is in the total
 }
 
 /** Who gains (v3.0.0). Overlapping views of the same benefits, not additive. */
