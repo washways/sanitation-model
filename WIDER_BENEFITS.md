@@ -1,4 +1,4 @@
-# Wider and intangible benefits (v3.1.0)
+# Wider and intangible benefits (v3.2.0)
 
 The headline total counts what the evidence can carry: health care, days lost, deaths, child growth, time and cholera. Many benefits people care most about (dignity, safety, menstrual health, schooling) are left out of most sanitation appraisals because they are hard to price. This version gives every one of them a money value, so users can see what each could be worth and add it if they accept the reasoning. Nothing here is in the total unless the user switches it on.
 
@@ -33,6 +33,32 @@ These come from the core model, so each quantity has one source:
   - *community effect*: the coverage dose-response (anaemia, community protection).
 - **Loss view and programme view.** The results panel shows the value if everyone gained the benchmark sanitation. In the benefit-cost, items switched on are counted for the programme as specified, so a programme reaching half the people gets about half.
 - **Income transfer.** Money values taken from one country are moved to another either as a share of GDP per person (income elasticity 1), or, for the US cost of violence, with elasticity 1.5, as the model does for the value of a statistical life (Robinson et al. 2019).
+
+## What varies by country (cost drivers)
+
+Every item is computed from the country's own data where an open source exists, fetched live from the World Bank API (and WHO's 2026 burden estimates bundled in the app). Where no API carries a country figure, a global assumption is used and the source badge in Inputs, section 10, says so. Each line in the app has a "What varies by country" note with the same information.
+
+| Item | Country data (source) | Global assumptions |
+|---|---|---|
+| Worms | WHO worm DALYs (WHO 2026); people without basic sanitation (JMP via World Bank); GDP per person | 14% reduction |
+| Anaemia | Child anaemia prevalence (SH.ANM.CHLD.ZS); under-5s; community coverage today (JMP); GDP per person | Disability weight; 10% reduction |
+| Cognition | Births (SP.DYN.CBRT.IN); people without basic sanitation; lifetime earnings from GDP per person | Ability gain; persistence; return per SD |
+| Antibiotics | Diarrhoea episodes avoided (WHO burden) | Share given antibiotics; cost per dose (global by nature) |
+| Privacy (what households pay) | People without basic sanitation; GDP per person | 0.04% of GDP per person |
+| Dignity (quality-of-life index) | Open defecation, unimproved and shared shares (JMP service ladder); GDP per person | Index scores; weight of full deprivation |
+| Menstrual health | **Women aged 15–49** (SP.POP.TOTL.FE.ZS × SP.POP.1564.FE.ZS × 0.82); people without basic sanitation; GDP per person | Days a year; extra weight |
+| Safety | Women 15–49; open defecation; **level of violence against women** (SG.VAW.1549.ZS); GDP per person (cost per case, elasticity 1.5) | Odds ratio; US cost per case |
+| Schooling | Births; people without basic sanitation; lifetime earnings; **girls' lower secondary completion** (SE.SEC.CMPT.LO.FE.ZS) | Return per year of school |
+| Community protection | Diarrhoea cases (WHO); community coverage; treatment costs (WHO-CHOICE); wages | 10% extra reduction |
+| Water treatment | People without safely managed sanitation (JMP); GDP per person | 0.5% of GDP per person; 50% avoided |
+| Cleaner neighbourhood | Population; community coverage; GDP per person | 0.2% of GDP per person |
+
+The three drivers in bold were added in v3.2.0:
+- **Women aged 15–49** = female share of the population × share of women aged 15–64 × 82% (the share of 15–64-year-old women under 50 in young populations, UN age structures). Before v3.2.0 this was derived from the share of children alone. Available for all 44 LDCs.
+- **Violence against women.** No API carries non-partner sexual violence by country, so the past-year rate of partner violence (DHS-type surveys, 31 of 44 LDCs) is used as a proxy for the general level of violence. Yearly non-partner rate = 0.5% × country value ÷ LDC median (24.3%), kept within 0.25–2.5 times. DR Congo 36.8% → 0.76% a year; Nepal 11.2% (2016) → 0.23%. This proxy is a judgement: Jadhav et al. found partner violence unrelated to open defecation, so it scales how common violence is, not the toilet effect.
+- **Girls' lower secondary completion** (41 of 44 LDCs). There is more room for a toilet to keep girls in school where many leave early. Extra years = 0.1 × share of girls not completing ÷ LDC median (52.9%), kept within 0.2–1.8 times; completion above 100% (over-age pupils) is read as 100%. Niger (12%) gets 0.16 years, Nepal (101%) 0.02.
+
+Survey series are measured only every 5–10 years, so these two are fetched back to 2000 (the core indicators use 2015 onwards). The year of each survey is shown in its source badge. Countries without one use the LDC median value.
 
 ## The items
 
@@ -89,20 +115,20 @@ These come from the core model, so each quantity has one source:
 
 ### 7. Menstrual health (hypothetical)
 - **Formula:** women aged 15–49 without a basic toilet × menstruation days (60 a year) ÷ 365 × extra disability-weight equivalent on those days (0.02, range 0.005–0.05) × value of a healthy year.
-- **Women 15–49:** half of the population aged 15–64, of whom about 82% are under 50 in young populations (World Bank age structure). Malawi 23%, Bangladesh 28%.
+- **Women 15–49:** female share of the population × share of women aged 15–64 × about 82% under 50 in young populations (World Bank female age structure). Malawi 23.8%, Niger 20.3%, Bangladesh 27.8%.
 - **Reasoning:** women describe managing menstruation without a private place as the most stressful sanitation task (Sahoo et al. 2015; Hennegan et al. 2019). No study measures how much a household toilet changes it, so the extra burden on those days is assumed to be two-thirds of the mild-anxiety weight, on top of the daily loss.
 - **Research:** measure menstrual-practice wellbeing (e.g. the MPNS-36 scale) before and after household toilets.
 
 ### 8. Safety of women and girls (illustrative)
 - **Formula:** women aged 15–49 who defecate in the open × yearly rate of non-partner sexual violence × share attributable to open defecation × cost per case.
-- **Rate:** 0.5% a year (range 0.15–1.5%). Lifetime non-partner sexual violence in LDCs is about 5% (WHO; Sardinha et al. 2024). Surveys report 0.1–0.2% a year in India but under-report heavily.
+- **Rate:** 0.5% a year in a typical LDC (range 0.15–1.5%). Lifetime non-partner sexual violence in LDCs is about 5% (WHO; Sardinha et al. 2024). Surveys report 0.1–0.2% a year in India but under-report heavily. Since v3.2.0 the rate is scaled by the country's past-year partner violence relative to the LDC median (see "What varies by country").
 - **Attributable share:** 1 − 1/2.25 = 56%. Women practising open defecation had 2.25 times the odds of non-partner sexual violence (95% CI 1.13–4.50; India, 75,619 women; Jadhav et al. 2016). Partner violence, used as a placebo outcome, showed no association (OR 1.00), which supports a causal reading. India's toilet campaign cut reported sexual assaults by about 7% per 10 points of coverage (Hossain et al. 2022).
 - **Cost per case:** US$240,894 (2008) in the US, including pain and suffering (McCollister et al. 2010). That is 5.0 × US GDP per person, transferred with income elasticity 1.5, so it is small in poor countries (Malawi a few hundred US dollars).
 - **Double counting:** the cost includes trauma, so mental-health harms of violence are not added. Only open defecation counts, so the line is zero where almost nobody defecates in the open (Bangladesh).
 - **Research:** violence and safety outcomes in sanitation trials; LDC costs per case.
 
 ### 9. Girls' schooling (hypothetical)
-- **Formula:** girls born each year in households without a basic toilet × extra years of school (0.1, range 0–0.27) × earnings gain per year of school (9.3%) × lifetime earnings.
+- **Formula:** girls born each year in households without a basic toilet × extra years of school (0.1 in a typical LDC, range 0–0.27, scaled by the share of girls not completing lower secondary school) × earnings gain per year of school (9.3%) × lifetime earnings.
 - **Reasoning:** household toilet subsidies in rural China raised girls' schooling by 0.61 years and boys' by 0.34 (Wang & Zou 2023, a working paper). The girls-minus-boys gap, 0.27 years, is taken as the privacy channel beyond health, and a cautious 0.1 years is used. The return per year is the low-income-country average (Psacharopoulos & Patrinos 2018). The better-known evidence is about toilets at school (Adukia 2017) and is not used.
 - **Double counting:** the health route to schooling is in the growth line, so only the extra effect for girls is counted. Switching on schooling and cognition together is flagged.
 - **Research:** attendance and completion of girls in sanitation trials in LDCs.
@@ -128,6 +154,13 @@ These come from the core model, so each quantity has one source:
 - **Double counting:** health effects of cleaner water are in the diarrhoea line. Water collection time is not in the access time line.
 - **Research:** water-treatment spending and source contamination before and after safely managed sanitation; data for Africa.
 
+### 12. Cleaner neighbourhood: smell, flies, visible faeces (hypothetical, v3.2.0)
+- **Formula:** everyone in the community × value of a neighbourhood free of open defecation and open pits (0.2% of GDP per person a year, range 0–0.5%) × community effect achieved.
+- **Reasoning:** open defecation and open pits impose smell, flies and the sight of faeces on everyone nearby, including households that already have a toilet. It is a public bad, so no household-level estimate (what a household pays, the quality-of-life index) captures it. The only LDC price signal is a rent premium of about US$2 a month, roughly 2% of household spending, for a sewer connection in Thimphu, Bhutan (Dendup & Tshering 2018). That premium is mostly the household's own convenience, so a tenth of it is taken as the neighbourhood part.
+- **Route:** it runs through community coverage, like child deaths and growth, so countries that already have high coverage gain little (Nepal US$0.05 a person a year, Niger US$1.06).
+- **Double counting:** disgust about one's own facility is in the quality-of-life index; this line is only the neighbourhood. Switching both on is flagged. Health effects of a cleaner environment are in the child-death and growth lines.
+- **Research:** hedonic or choice-experiment studies that separate the neighbourhood value of open-defecation-free status from a household's own toilet.
+
 ## Carbon: sign corrected
 
 The environment review found an error in the existing carbon line, which up to v3.0.0 counted methane from everyone without basic sanitation as a loss avoided.
@@ -142,7 +175,7 @@ The environment review found an error in the existing carbon line, which up to v
 | Benefit | Why not |
 |---|---|
 | Fisheries | The ESI oxygen-to-catch method is crude (US$0.1–0.8 per person in Southeast Asia). Little open defecation reaches watercourses, so basic sanitation barely changes it. No LDC data. |
-| Land and property values | Hedonic premiums mostly capitalise convenience, time and health, which are already counted. One LDC estimate (Bhutan sewer connections, about US$2 a month; Dendup & Tshering 2018). |
+| Land and property values | Hedonic premiums mostly capitalise convenience, time and health, which are already counted. One LDC estimate (Bhutan sewer connections, about US$2 a month; Dendup & Tshering 2018); a tenth of it is used for the neighbourhood item. |
 | Resource recovery (biogas, soil conditioner) | Small (about US$0.1 per city resident a year in Kampala, gross; Diener et al. 2014). It offsets faecal sludge costs rather than adding benefit. Unproven at scale. |
 | Groundwater | No net benefit at basic (see water treatment). A risk, not a benefit. |
 | Schistosomiasis, trachoma | Weak or no sanitation-specific effect estimates. |
@@ -154,6 +187,7 @@ The environment review found an error in the existing carbon line, which up to v
 - **Worms and anaemia:** WHO worm DALYs include worm anaemia. Flagged when both are on.
 - **Quality-of-life index with menstrual health or safety:** partly overlapping. Flagged.
 - **Cognition and schooling:** both feed earnings. Flagged.
+- **Quality-of-life index and cleaner neighbourhood:** the index includes disgust. Flagged.
 - **Every health-related line excludes deaths and diarrhoea illness**, which are in the core total. Community protection counts cases only.
 - **Cognition and schooling** are counted in the "GDP and earnings" perspective; the other wider items count only in welfare.
 
@@ -163,26 +197,27 @@ Each item switched on adds its main parameter to the Monte Carlo and the tornado
 
 ## Results for the LDCs
 
-All 44 LDCs, basic benchmark, reference scenario, World Bank data for 2023 (generated with the app's own model). Each item is switched on by itself. Core loss: US$4.49bn a year; group benefit-cost ratio 0.78 (Σ PV benefits ÷ Σ PV costs). Carbon, shown separately, is now a cost of US$1.26bn a year at US$100/t.
+All 44 LDCs, basic benchmark, reference scenario, latest World Bank data (v3.2.0, generated with the app's own model, constant 2025 US$). Each item is switched on by itself. Core loss: US$4.76bn a year; group benefit-cost ratio 0.78 (Σ PV benefits ÷ Σ PV costs). Carbon, shown separately, is a cost of about US$1.3bn a year at US$100/t.
 
 | Benefit | Tier | Value a year, all LDCs (US$ million) | % of core loss | Group benefit-cost with it added |
 |---|---|---|---|---|
-| Intestinal worms | Evidence-based | 77 | 1.7% | 0.79 |
-| Privacy and dignity (what households pay) | Evidence-based | 309 | 6.9% | 0.83 |
-| Child cognition | Illustrative | 1,508 | 33.6% | 1.04 |
-| Antibiotic resistance | Illustrative | 81 | 1.8% | 0.79 |
-| Safety of women and girls | Illustrative | 71 | 1.6% | 0.79 |
-| Child anaemia | Hypothetical | 146 | 3.2% | 0.80 |
-| Dignity and wellbeing (quality-of-life index) | Hypothetical | 4,418 | 98.5% | 1.54 |
-| Menstrual health | Hypothetical | 605 | 13.5% | 0.88 |
-| Girls' schooling | Hypothetical | 1,169 | 26.1% | 0.98 |
-| Community-wide protection from diarrhoea | Hypothetical | 34 | 0.8% | 0.78 |
+| Intestinal worms | Evidence-based | 81 | 1.7% | 0.79 |
+| Privacy and dignity (what households pay) | Evidence-based | 327 | 6.9% | 0.83 |
+| Child cognition | Illustrative | 1,601 | 33.6% | 1.04 |
+| Antibiotic resistance | Illustrative | 86 | 1.8% | 0.79 |
+| Safety of women and girls | Illustrative | 71 | 1.5% | 0.79 |
+| Child anaemia | Hypothetical | 155 | 3.2% | 0.80 |
+| Dignity and wellbeing (quality-of-life index) | Hypothetical | 4,689 | 98.4% | 1.55 |
+| Menstrual health | Hypothetical | 643 | 13.5% | 0.88 |
+| Girls' schooling | Hypothetical | 1,367 | 28.7% | 1.00 |
+| Community-wide protection from diarrhoea | Hypothetical | 36 | 0.8% | 0.78 |
 | Household water treatment avoided | Hypothetical | 0 (basic) | – | 0.78 |
+| Cleaner neighbourhood | Hypothetical | 1,016 | 21.3% | 0.94 |
 
 What this shows:
 - The two **evidence-based** items add little (the group ratio moves from 0.78 to 0.83 at most).
-- What could change the case for sanitation is the items the evidence cannot yet price: dignity and wellbeing, child cognition and girls' schooling. They are also where research would pay off most.
-- The quality-of-life value is about 14 times what households reveal they pay for privacy (US$4.4bn against US$0.3bn). Treat it as an upper illustration until the index is valued directly.
+- What could change the case for sanitation is the items the evidence cannot yet price: dignity and wellbeing, child cognition, girls' schooling and a cleaner neighbourhood. They are also where research would pay off most.
+- The quality-of-life value is about 14 times what households reveal they pay for privacy (US$4.7bn against US$0.3bn). Treat it as an upper illustration until the index is valued directly.
 - Items overlap (see the rules above), so the rows should not simply be added.
 
 ## Research agenda
@@ -194,10 +229,11 @@ Each hypothetical item sets a question that would let it move up a tier:
 3. **Girls' schooling:** report attendance and completion by sex in sanitation trials in LDCs.
 4. **Community-wide protection:** report diarrhoea by community coverage in cluster trials, including households without a toilet.
 5. **Anaemia:** measure haemoglobin in community-wide sanitation trials.
-6. **Water treatment:** measure household water-treatment spending and source contamination before and after safely managed sanitation, especially in Africa.
-7. **Cognition** (illustrative): follow the WASH Benefits and SHINE children into adolescence.
-8. **Safety** (illustrative): measure violence outcomes in sanitation trials, and costs per case in LDCs.
-9. **Antibiotic resistance** (illustrative): resistance costs per dose for low-income settings, and country data on antibiotic use for diarrhoea.
+6. **Cleaner neighbourhood:** hedonic or choice-experiment studies separating the neighbourhood value of open-defecation-free status from a household's own toilet.
+7. **Water treatment:** measure household water-treatment spending and source contamination before and after safely managed sanitation, especially in Africa.
+8. **Cognition** (illustrative): follow the WASH Benefits and SHINE children into adolescence.
+9. **Safety** (illustrative): measure violence outcomes in sanitation trials, and costs per case in LDCs; publish non-partner violence rates by country.
+10. **Antibiotic resistance** (illustrative): resistance costs per dose for low-income settings, and country data on antibiotic use for diarrhoea.
 
 ## Sources
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Document, Font, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
-import { DataSourceMap, DataSourceInfo, ModelInputs, ModelOutputs, YearExplanation } from '../types';
+import { DataSourceMap, DataSourceInfo, EvidenceTier, ModelInputs, ModelOutputs, YearExplanation } from '../types';
 import { calculateModelOutputs, costEntries, excludedEntries, formatNumber } from '../utils/calculations';
 import { costLabel } from '../utils/export';
 import { beyondMoney, UNPRICED_IMPACTS } from '../utils/beyondMoney';
@@ -8,7 +8,7 @@ import { runSimulation } from '../utils/monteCarlo';
 import { runSensitivity } from '../utils/uncertainty';
 import { runBenefitCostScenarios } from '../utils/benefitCost';
 import { SCENARIO_LABELS } from '../utils/programme';
-import { TIER_LABELS, WIDER_BY_KEY } from '../utils/wider';
+import { TIER_LABELS, WIDER_BY_KEY, WIDER_SHORT } from '../utils/wider';
 import { COLOR_PALETTE } from '../constants';
 
 interface SanitationReportProps {
@@ -258,7 +258,11 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             )}
             {widerIn.length > 0 && (
               <Text style={[s.small, { marginTop: 3 }]}>
-                Wider benefits included at the user's choice: {widerIn.map((r) => `${inSentence(WIDER_BY_KEY[r.key].label)} ${money(r.valueUSD)} (${TIER_LABELS[WIDER_BY_KEY[r.key].tier].toLowerCase()})`).join('; ')}. Methods and evidence tiers: WIDER_BENEFITS.md.
+                Wider benefits included at the user's choice. {(Object.keys(TIER_LABELS) as EvidenceTier[])
+                  .map((tier) => [tier, widerIn.filter((r) => WIDER_BY_KEY[r.key].tier === tier)] as const)
+                  .filter(([, rows]) => rows.length > 0)
+                  .map(([tier, rows]) => `${TIER_LABELS[tier]}: ${rows.map((r) => `${inSentence(WIDER_SHORT[r.key])} ${money(r.valueUSD)}`).join(', ')}.`)
+                  .join(' ')} Methods: WIDER_BENEFITS.md.
               </Text>
             )}
           </View>

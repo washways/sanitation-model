@@ -11,7 +11,12 @@ Repo: github.com/washways/sanitation-model. Work directly on `main`; keep local 
 
 ## Deploy
 - Site is served from the `gh-pages` branch (`npm run deploy` → `gh-pages -d dist`). Other commits to `main` are also pushed by an external "Manager" tool (SEO, analytics, social preview, licence) — always `git fetch` / rebase before pushing.
-- There is no GitHub Actions deploy workflow (one was proposed locally and discarded).
+- No deploy-on-push workflow. Since v3.2.0 `.github/workflows/refresh-data.yml` runs weekly (Mondays 03:00 UTC, or by hand): refreshes the World Bank snapshot, commits it to main if changed, builds and deploys gh-pages.
+
+## World Bank snapshot (v3.2.0)
+- `data/worldBankSnapshot.json` (written by `node scripts/build-wb-snapshot.mjs`): every FIELD_INDICATORS series per country keyed by indicator code, US GDP/deflator, open.er-api rates, `fetchedAt`. Loaded by dynamic import in `services/worldBank.ts` (`loadSnapshot`, its own chunk); a country goes live only if it or any indicator code is missing. SSR scripts (results, checks) use it too, so they no longer depend on the API.
+- After adding or changing an indicator, re-run the snapshot script, otherwise every country silently falls back to the live API.
+- The script keeps last week's entry for a country that fails, treats "a series that had data is now empty" as a failure (API error page), and exits 1. Eritrea has no WB GDP per capita, which is genuine.
 - washways.github.io/sanitation-model now 301-redirects to washways.org/sanitation-model; use `curl -sL` when checking which bundle is live.
 
 ## Git push gotcha
@@ -64,10 +69,12 @@ Repo: github.com/washways/sanitation-model. Work directly on `main`; keep local 
 - `@types/react` was missing before v3.0.0, so component props were never type-checked; it is now a dev dependency. Keep it.
 
 ## Wider benefits (v3.1.0)
-- `utils/wider.ts` (`WIDER_ITEMS` metadata: tier, method, rationale, overlap, research, source ids; `computeWider`), `components/WiderBenefitsPanel.tsx` (results, toggles), InputPanel section 10, Evidence tab table, `WIDER_BENEFITS.md`. All 11 items off by default; `costsUSD.wider` = included sum, `outputs.wider` = per item. Privacy WTP is `replacedBy` dignityQoL when both on. Every wider source id must exist in `data/evidenceRegistry.json`.
-- Country data: WHO worm DALYs (`sthDalys` in `data/whoBurden.json`), anaemia SH.ANM.CHLD.ZS (sparse, not a CORE_KEY). Water treatment counts only at the safely managed benchmark.
+- `utils/wider.ts` (`WIDER_ITEMS` metadata: tier, method, rationale, overlap, research, drivers, source ids; `computeWider`), `components/WiderBenefitsPanel.tsx` (results, toggles), InputPanel section 10, Evidence tab table, `WIDER_BENEFITS.md`. All 12 items off by default (v3.2.0 added `amenity`, cleaner neighbourhood); `costsUSD.wider` = included sum, `outputs.wider` = per item. Privacy WTP is `replacedBy` dignityQoL when both on. Every wider source id must exist in `data/evidenceRegistry.json`.
+- Country data: WHO worm DALYs (`sthDalys` in `data/whoBurden.json`), anaemia SH.ANM.CHLD.ZS (sparse, not a CORE_KEY).
+- v3.2.0 country drivers (`WIDER_ONLY_KEYS` in worldBank.ts, kept out of the year notice): women 15–49 from SP.POP.TOTL.FE.ZS × SP.POP.1564.FE.ZS × 0.82; safety rate scaled by SG.VAW.1549.ZS ÷ `LDC_MEDIANS` (constants); girls' school years scaled by (1 − SE.SEC.CMPT.LO.FE.ZS, capped at 100%) ÷ LDC median. Those two survey series come from a second request back to 2000 (`fetchSurveySeries`). Each item's `drivers` text must name what is country data vs global; keep it in step with the estimators. Water treatment counts only at the safely managed benchmark.
 - Carbon was corrected: at basic it is a COST (negative) = open defecation share × 77 kg (pit − OD) × SCC; zero at safely managed. Don't revert to "methane avoided".
 - Hypothetical items must keep their tier label and research question; don't present them as findings.
+- v3.1.1: below lg (1024px) App renders a result card (total, compact `CostChart`, `WiderToggles` chips) above the inputs and omits the results-column chart; `utils/useMediaQuery.ts` decides (render only one CostChart so Recharts never measures a hidden box). Keep the result first on phones.
 
 ## PDF export (`components/PDFExport.tsx`, @react-pdf/renderer)
 - Set `lineHeight` on every text style; inherited lineHeight makes large text overlap.

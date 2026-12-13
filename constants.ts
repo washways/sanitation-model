@@ -59,6 +59,17 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   girlsSchooling: { low: 0, high: 2.7, basis: 'Hypothetical: 0 to 0.27 years (girls-minus-boys gap, Wang & Zou 2023, China)' },
   communityDiarrhoeaExtra: { low: 0, high: 3, basis: 'Hypothetical: 0 to 30% further reduction at full coverage' },
   waterTreatment: { low: 0, high: 2, basis: 'Hypothetical: 0% to 100% of the water costs avoided (Hutton et al. 2008 low case 50%, base case 100%)' },
+  amenity: { low: 0, high: 2.5, basis: 'Hypothetical: none to 0.5% of GDP per person (a quarter of the Bhutan sewer-connection rent premium)' },
+};
+
+/**
+ * LDC medians of World Bank series used to vary wider benefits by country (latest value per country, computed
+ * 2026-12-13 from api.worldbank.org). Each country is scaled relative to the typical LDC, so the evidence-based
+ * central value applies to a median country.
+ */
+export const LDC_MEDIANS = {
+  violenceAgainstWomen: 24.3, // SG.VAW.1549.ZS, % of ever-partnered women 15-49, past year (31 of 44 LDCs)
+  girlsLowerSecondaryCompletion: 47.1, // SE.SEC.CMPT.LO.FE.ZS, % (42 of 44 LDCs)
 };
 
 /**
@@ -77,6 +88,7 @@ export const DEFAULT_WIDER: ModelInputs['wider'] = {
   includeSchooling: false,
   includeCommunityProtection: false,
   includeWaterTreatment: false,
+  includeAmenity: false,
   sthDalys: 0,
   sthReduction: 0.14,
   anaemiaPrevalence: 0.5,
@@ -102,6 +114,7 @@ export const DEFAULT_WIDER: ModelInputs['wider'] = {
   waterTreatmentShareOfGdp: 0.005, // ESI Southeast Asia (Hutton et al. 2008): water costs attributed to sanitation, median of 4 countries
   waterTreatmentAvoidable: 0.5, // the study's low case
   // safely managed benchmark only (pits can contaminate shallow wells)
+  amenityShareOfGdp: 0.002, // hypothetical: a tenth of the Bhutan sewer rent premium (about 2% of spending)
 };
 
 /**

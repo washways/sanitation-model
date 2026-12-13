@@ -651,6 +651,8 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <WiderHeading on={w.includeWaterTreatment}>Household water treatment (hypothetical, safely managed only)</WiderHeading>
         {pctField('Water Costs from Poor Sanitation (% GDP pp)', 'waterTreatmentShareOfGdp', 0.1)}
         {pctField('Share Avoided', 'waterTreatmentAvoidable', 5)}
+        <WiderHeading on={w.includeAmenity}>Cleaner neighbourhood (hypothetical)</WiderHeading>
+        {pctField('Value / Person / Year (% of GDP pp)', 'amenityShareOfGdp', 0.05)}
       </InputGroup>
     </div>
   );

@@ -125,6 +125,30 @@ const INDICATORS = {
     shortLabel: 'Anaemia in children',
     link: 'https://data.worldbank.org/indicator/SH.ANM.CHLD.ZS',
   },
+  FEMALE_SHARE: {
+    code: 'SP.POP.TOTL.FE.ZS',
+    label: 'Population, female (% of total population)',
+    shortLabel: 'Female share of population',
+    link: 'https://data.worldbank.org/indicator/SP.POP.TOTL.FE.ZS',
+  },
+  FEMALE_15_64: {
+    code: 'SP.POP.1564.FE.ZS',
+    label: 'Population ages 15-64, female (% of female population)',
+    shortLabel: 'Women aged 15-64',
+    link: 'https://data.worldbank.org/indicator/SP.POP.1564.FE.ZS',
+  },
+  GIRLS_LOWER_SECONDARY: {
+    code: 'SE.SEC.CMPT.LO.FE.ZS',
+    label: 'Lower secondary completion rate, female (% of relevant age group)',
+    shortLabel: "Girls' lower secondary completion",
+    link: 'https://data.worldbank.org/indicator/SE.SEC.CMPT.LO.FE.ZS',
+  },
+  VIOLENCE_WOMEN: {
+    code: 'SG.VAW.1549.ZS',
+    label: 'Proportion of women subjected to physical and/or sexual violence in the last 12 months (% of ever-partnered women ages 15-49)',
+    shortLabel: 'Violence against women (past year)',
+    link: 'https://data.worldbank.org/indicator/SG.VAW.1549.ZS',
+  },
   OFFICIAL_FX: {
     code: 'PA.NUS.FCRF',
     label: 'Official exchange rate (LCU per US$, period average)',
@@ -155,6 +179,11 @@ const FIELD_INDICATORS: [keyof CountryApiData['fields'], IndicatorDefinition][] 
   ['outOfPocketShare', INDICATORS.OUT_OF_POCKET],
   ['governmentHealthShare', INDICATORS.GOVERNMENT_HEALTH],
   ['anaemiaChildren', INDICATORS.ANAEMIA_CHILDREN], // sparse modelled series: never sets the analysis year
+  // Wider benefits (v3.2.0); sparse survey series, never set the analysis year
+  ['femaleShare', INDICATORS.FEMALE_SHARE],
+  ['female15to64Share', INDICATORS.FEMALE_15_64],
+  ['girlsLowerSecondaryCompletion', INDICATORS.GIRLS_LOWER_SECONDARY],
+  ['violenceAgainstWomen', INDICATORS.VIOLENCE_WOMEN],
 ];
 
 interface WBResponseItem {
@@ -255,6 +284,11 @@ const CORE_KEYS: ReadonlyArray<keyof CountryApiData['fields']> = [
 export const YEAR_RULE =
   'The analysis year is the most recent year for which all core annual indicators (population, GDP per capita, health spending per person, under-5 mortality, birth rate and basic sanitation coverage) have World Bank data. Survey-based and irregular inputs use their most recent value up to that year.';
 
+/** Used only by the optional wider benefits; their data years show in the source badges, not in the year notice. */
+const WIDER_ONLY_KEYS: ReadonlyArray<keyof CountryApiData['fields']> = [
+  'anaemiaChildren', 'femaleShare', 'female15to64Share', 'girlsLowerSecondaryCompletion', 'violenceAgainstWomen',
+];
+
 const latestYear = (series: IndicatorSeriesPoint[]) => (series.length ? Math.max(...series.map((p) => p.year)) : null);
 
 const explainYear = (seriesResults: IndicatorSeriesResult[], analysisYear: number): YearExplanation => {
@@ -262,7 +296,7 @@ const explainYear = (seriesResults: IndicatorSeriesResult[], analysisYear: numbe
   const core = seriesResults.filter(isCore).map((r) => ({ label: r.definition.shortLabel, latestYear: latestYear(r.series) }));
   const limiting = core.filter((c) => c.latestYear === analysisYear).map((c) => c.label);
   const olderOrMissing = seriesResults
-    .filter((r) => !isCore(r))
+    .filter((r) => !isCore(r) && !WIDER_ONLY_KEYS.includes(r.key))
     .map((r) => {
       const used = r.series.filter((p) => p.year <= analysisYear).sort((a, b) => b.year - a.year)[0]
         ?? r.series.slice().sort((a, b) => a.year - b.year)[0];
@@ -386,6 +420,36 @@ const fetchIndicatorSeries = async (
  * Falls back to one request per indicator if the combined request fails.
  */
 const fetchAllSeries = async (isoCode: string): Promise<IndicatorSeriesResult[]> => {
+  const [main, survey] = await Promise.all([fetchMainSeries(isoCode), fetchSurveySeries(isoCode)]);
+  return main.map((r) => (survey[r.key]?.length ? { ...r, series: survey[r.key]! } : r));
+};
+
+/**
+ * Household-survey series (DHS, MICS, school completion) are measured every 5-10 years, so the usual 2015+
+ * window misses many countries. One extra request reaches back to SURVEY_FIRST_YEAR. Wider benefits only.
+ */
+const SURVEY_FIRST_YEAR = 2000;
+const SURVEY_KEYS: ReadonlyArray<keyof CountryApiData['fields']> = ['girlsLowerSecondaryCompletion', 'violenceAgainstWomen'];
+const fetchSurveySeries = async (isoCode: string): Promise<Partial<Record<keyof CountryApiData['fields'], IndicatorSeriesPoint[]>>> => {
+  const defs = FIELD_INDICATORS.filter(([key]) => SURVEY_KEYS.includes(key));
+  const url = `https://api.worldbank.org/v2/country/${isoCode}/indicator/${defs.map(([, d]) => d.code).join(';')}?source=2&format=json&per_page=200&date=${SURVEY_FIRST_YEAR}:${LAST_REQUEST_YEAR}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const rows = ((await (await fetch(url)).json()) as WBResponse)[1];
+      if (!Array.isArray(rows)) throw new Error('No rows');
+      return Object.fromEntries(defs.map(([key, d]) => [key, rows
+        .filter((r) => r.indicator?.id === d.code && r.value !== null)
+        .map((r) => ({ year: Number.parseInt(r.date, 10), value: r.value as number }))
+        .filter((p) => Number.isFinite(p.year))
+        .sort((a, b) => b.year - a.year)]));
+    } catch (error) {
+      console.warn(`Survey series request failed for ${isoCode} (attempt ${attempt + 1})`, error);
+    }
+  }
+  return {};
+};
+
+const fetchMainSeries = async (isoCode: string): Promise<IndicatorSeriesResult[]> => {
   const codes = FIELD_INDICATORS.map(([, d]) => d.code).join(';');
   const url = `https://api.worldbank.org/v2/country/${isoCode}/indicator/${codes}?source=2&format=json&per_page=2000&date=${FIRST_YEAR}:${LAST_REQUEST_YEAR}`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -432,18 +496,24 @@ const fetchLiveRates = () => {
  * only if there is no official rate, or if it is out of line with today's rate by more than 10× (the currency
  * was redenominated, e.g. Sierra Leone 2022, Zimbabwe 2024).
  */
-const chooseExchangeRate = async (official: CountryIndicatorValue, currencyCode: string): Promise<CountryIndicatorValue> => {
+const chooseExchangeRate = (
+  official: CountryIndicatorValue,
+  currencyCode: string,
+  rates: Record<string, number>,
+  ratesDate: string | null, // set when the rates come from the snapshot
+): CountryIndicatorValue => {
   if (currencyCode === 'USD') {
     return { value: 1, source: { label: 'US dollar', kind: 'api', tone: 'success', notes: 'The country uses the US dollar.' } };
   }
-  const live = (await fetchLiveRates())[currencyCode];
+  const live = rates[currencyCode];
   if (official.value && (!live || (official.value / live < 10 && live / official.value < 10))) {
     return official;
   }
   if (live) {
+    const when = ratesDate ? `the market rate on ${ratesDate}` : "today's rate";
     const reason = official.value
-      ? `The World Bank official rate (${official.value.toFixed(2)}) is for an older currency unit, so today's rate is used.`
-      : 'No World Bank official rate is available for the analysis year.';
+      ? `The World Bank official rate (${official.value.toFixed(2)}) is for an older currency unit, so ${when} is used.`
+      : `No World Bank official rate is available for the analysis year, so ${when} is used.`;
     return { value: live, source: buildExchangeRateSource(currencyCode, reason) };
   }
   return { value: null, source: buildMissingExchangeRateSource() };
@@ -474,8 +544,68 @@ const fetchUsSeries = () => {
 const valueAtOrBefore = (series: IndicatorSeriesPoint[], year: number) =>
   series.filter((p) => p.year <= year).sort((a, b) => b.year - a.year)[0]?.value ?? null;
 
+// ---------------------------------------------------------------------------------------------------------
+// Local snapshot (v3.2.0). `data/worldBankSnapshot.json` holds every series the app requests, for every
+// supported country, plus the US reference series and the day's exchange rates. It is rebuilt weekly by
+// `node scripts/build-wb-snapshot.mjs` (GitHub Action `.github/workflows/refresh-data.yml`). The app uses it
+// first and goes to the live APIs only for a country or indicator the snapshot does not have.
+// ---------------------------------------------------------------------------------------------------------
+type SnapshotSeries = [number, number][]; // [year, value], newest first
+
+export interface WorldBankSnapshot {
+  fetchedAt: string; // ISO date
+  countries: Record<string, Record<string, SnapshotSeries>>; // iso2 → indicator code → series
+  us: { gdp: SnapshotSeries; deflator: SnapshotSeries };
+  liveRates: Record<string, number>; // USD → currency, open.er-api.com on fetchedAt
+}
+
+const toPoints = (s: SnapshotSeries): IndicatorSeriesPoint[] => s.map(([year, value]) => ({ year, value }));
+const toPairs = (s: IndicatorSeriesPoint[]): SnapshotSeries =>
+  s.slice().sort((a, b) => b.year - a.year).map((p) => [p.year, p.value]);
+
+let snapshotPromise: Promise<WorldBankSnapshot | null> | null = null;
+const loadSnapshot = () => {
+  if (!snapshotPromise) {
+    snapshotPromise = import('../data/worldBankSnapshot.json')
+      .then((m) => ((m as { default?: unknown }).default ?? m) as WorldBankSnapshot)
+      .catch((error) => {
+        console.warn('No local World Bank snapshot; using the live API', error);
+        return null;
+      });
+  }
+  return snapshotPromise;
+};
+
+/** Snapshot series for a country, or null if the snapshot lacks the country or any requested indicator. */
+const snapshotSeries = (snap: WorldBankSnapshot | null, isoCode: string): IndicatorSeriesResult[] | null => {
+  const c = snap?.countries[isoCode];
+  if (!c || FIELD_INDICATORS.some(([, d]) => !c[d.code])) return null;
+  return FIELD_INDICATORS.map(([key, definition]) => ({ key, definition, series: toPoints(c[definition.code]) }));
+};
+
+/** For the snapshot script: every series for one country, live, keyed by indicator code. */
+export const downloadCountrySeries = async (isoCode: string): Promise<Record<string, SnapshotSeries>> => {
+  const results = await fetchAllSeries(isoCode);
+  if (results.filter((r) => CORE_KEYS.includes(r.key)).every((r) => r.series.length === 0)) {
+    throw new Error(`${isoCode}: no core data returned`);
+  }
+  return Object.fromEntries(results.map((r) => [r.definition.code, toPairs(r.series)]));
+};
+
+/** For the snapshot script: the shared reference series and exchange rates, live. */
+export const downloadSharedSeries = async () => {
+  const [us, liveRates] = await Promise.all([fetchUsSeries(), fetchLiveRates()]);
+  if (!us.gdp.length || !us.deflator.length) throw new Error('US reference series missing');
+  if (!Object.keys(liveRates).length) throw new Error('Exchange rates missing');
+  return { us: { gdp: toPairs(us.gdp), deflator: toPairs(us.deflator) }, liveRates };
+};
+
 export const fetchCountryData = async (isoCode: string, currencyCode: string = 'USD'): Promise<CountryApiData> => {
-  const [indicatorResults, us] = await Promise.all([fetchAllSeries(isoCode), fetchUsSeries()]);
+  const snap = await loadSnapshot();
+  const cached = snapshotSeries(snap, isoCode);
+  const [indicatorResults, us, rates] = cached && snap
+    ? [cached, { gdp: toPoints(snap.us.gdp), deflator: toPoints(snap.us.deflator) }, snap.liveRates]
+    : await Promise.all([fetchAllSeries(isoCode), fetchUsSeries(), fetchLiveRates()]);
   const { analysisYear, alignmentStrategy } = selectAlignedYear(indicatorResults);
 
   const fieldEntries = indicatorResults.map((result) => [
@@ -484,7 +614,7 @@ export const fetchCountryData = async (isoCode: string, currencyCode: string = '
   ]) as [keyof CountryApiData['fields'], CountryIndicatorValue][];
 
   const fields = Object.fromEntries(fieldEntries) as CountryApiData['fields'];
-  fields.exchangeRate = await chooseExchangeRate(fields.exchangeRate, currencyCode);
+  fields.exchangeRate = chooseExchangeRate(fields.exchangeRate, currencyCode, rates, cached && snap ? snap.fetchedAt : null);
   const fallbackFields = fieldEntries
     .filter(([, value]) => value.source.fallbackUsed)
     .map(([key]) => key);
@@ -497,7 +627,7 @@ export const fetchCountryData = async (isoCode: string, currencyCode: string = '
     analysisYear,
     alignmentStrategy,
     fallbackFields,
-    yearExplanation: explainYear(indicatorResults, analysisYear),
+    yearExplanation: { ...explainYear(indicatorResults, analysisYear), downloaded: cached && snap ? snap.fetchedAt : null },
     fields,
     usGdpPerCapita: valueAtOrBefore(us.gdp, analysisYear),
     usDeflatorRatio: deflatorNow && deflator2010 ? deflatorNow / deflator2010 : null,
@@ -511,7 +641,8 @@ export const fetchCountryData = async (isoCode: string, currencyCode: string = '
  */
 export const fetchAllLDCData = async (onProgress: (progress: number) => void) => {
   const allData: Record<string, CountryApiData | null> = {};
-  const batchSize = 3;
+  const local = (await loadSnapshot()) !== null; // no rate limiting needed when reading the snapshot
+  const batchSize = local ? SUPPORTED_COUNTRIES.length : 3;
 
   for (let i = 0; i < SUPPORTED_COUNTRIES.length; i += batchSize) {
     const batch = SUPPORTED_COUNTRIES.slice(i, i + batchSize);

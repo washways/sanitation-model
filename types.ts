@@ -69,6 +69,7 @@ export interface YearExplanation {
   core: IndicatorYearInfo[]; // indicators that set the year
   limiting: string[]; // core indicators whose data stops at the analysis year
   olderOrMissing: IndicatorYearInfo[]; // non-core inputs that use an older year or have no data
+  downloaded?: string | null; // ISO date the local World Bank snapshot was downloaded; null = fetched live
 }
 
 export interface CountryApiData {
@@ -97,6 +98,10 @@ export interface CountryApiData {
     outOfPocketShare: CountryIndicatorValue;
     governmentHealthShare: CountryIndicatorValue;
     anaemiaChildren: CountryIndicatorValue;
+    femaleShare: CountryIndicatorValue;
+    female15to64Share: CountryIndicatorValue;
+    girlsLowerSecondaryCompletion: CountryIndicatorValue;
+    violenceAgainstWomen: CountryIndicatorValue;
   };
   usGdpPerCapita: number | null; // same year, for transferring the value of a statistical life
   usDeflatorRatio: number | null; // US GDP deflator, analysis year ÷ 2010 (inflates WHO-CHOICE 2010 costs)
@@ -223,7 +228,8 @@ export type WiderKey =
   | 'safety'
   | 'schooling'
   | 'communityProtection'
-  | 'waterTreatment';
+  | 'waterTreatment'
+  | 'amenity';
 
 export type EvidenceTier = 'evidence' | 'illustrative' | 'hypothetical';
 
@@ -240,6 +246,7 @@ export interface WiderInputs {
   includeSchooling: boolean;
   includeCommunityProtection: boolean;
   includeWaterTreatment: boolean;
+  includeAmenity: boolean;
   // Worms (soil-transmitted helminths)
   sthDalys: number; // WHO 2026: STH DALYs a year, all attributed to unsafe WASH
   sthReduction: number; // 0-1 fewer infections with sanitation among people without it
@@ -275,6 +282,8 @@ export interface WiderInputs {
   // Water treatment (household averting spending)
   waterTreatmentShareOfGdp: number; // household spending on treating or buying water because of faecal contamination, per person, share of GDP per person
   waterTreatmentAvoidable: number; // 0-1 of that spending avoided with safe sanitation
+  // Neighbourhood environment (smell, flies, visible faeces), borne by everyone nearby
+  amenityShareOfGdp: number; // value per person a year of living with no open defecation or unimproved pits around, share of GDP per person
 }
 
 /** One wider benefit, always computed (value) and whether it counts in the total. */
@@ -329,7 +338,8 @@ export type UncertaintyKey =
   | 'violenceRate'
   | 'girlsSchooling'
   | 'communityDiarrhoeaExtra'
-  | 'waterTreatment';
+  | 'waterTreatment'
+  | 'amenity';
 
 export type UncertaintyRanges = Record<UncertaintyKey, UncertaintyRange>;
 

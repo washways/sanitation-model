@@ -42,6 +42,7 @@ const WIDER_INPUT_FIELDS: ExportField[] = [
   wf('communityDiarrhoeaExtra', 'Extra diarrhoea cases avoided at full community coverage', '%', true),
   wf('waterTreatmentShareOfGdp', 'Water costs from poor sanitation (safely managed only)', '% of GDP per person', true),
   wf('waterTreatmentAvoidable', 'Share of water costs avoided', '%', true),
+  wf('amenityShareOfGdp', 'Cleaner neighbourhood value per person', '% of GDP per person', true),
 ];
 
 const INPUT_FIELDS: ExportField[] = [

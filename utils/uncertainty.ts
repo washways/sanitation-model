@@ -218,6 +218,12 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
     apply: (i, f) => { i.wider.waterTreatmentAvoidable = clamp(i.wider.waterTreatmentAvoidable * f, 0, 1); },
     active: (i) => i.wider.includeWaterTreatment,
   },
+  {
+    key: 'amenity',
+    label: 'Cleaner neighbourhood value (hypothetical)',
+    apply: (i, f) => { i.wider.amenityShareOfGdp *= f; },
+    active: (i) => i.wider.includeAmenity,
+  },
 ];
 
 export const activeParams = (inputs: ModelInputs) => UNCERTAIN_PARAMS.filter((p) => !p.active || p.active(inputs));

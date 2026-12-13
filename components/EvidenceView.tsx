@@ -262,7 +262,7 @@ export const EvidenceView: React.FC<{ inputs: ModelInputs; countryName: string }
                       <p className="font-normal text-[10px] uppercase tracking-wide text-slate-500 mt-0.5">{TIER_LABELS[m.tier]}</p>
                       <p className="font-normal text-slate-400 mt-0.5">{m.sources.map((id) => studyById.get(id)?.short ?? id).join('; ')}</p>
                     </td>
-                    <td className="py-2 px-2 text-slate-600"><p className="text-slate-700">{m.method}</p><p className="mt-1">{m.rationale}</p></td>
+                    <td className="py-2 px-2 text-slate-600"><p className="text-slate-700">{m.method}</p><p className="mt-1">{m.rationale}</p><p className="mt-1"><span className="font-semibold text-slate-700">Varies by country: </span>{m.drivers}</p></td>
                     <td className="py-2 px-2 text-slate-600">{m.overlap}</td>
                     <td className="py-2 pl-2 text-slate-600">{m.research}</td>
                   </tr>

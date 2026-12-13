@@ -121,6 +121,7 @@ export const WiderBenefitsPanel: React.FC<{
                         <p><span className="font-bold text-slate-700">Method.</span> {m.method}</p>
                         <p><span className="font-bold text-slate-700">Why.</span> {m.rationale}</p>
                         <p><span className="font-bold text-slate-700">Double counting.</span> {m.overlap}</p>
+                        <p><span className="font-bold text-slate-700">What varies by country.</span> {m.drivers}</p>
                         <p><span className="font-bold text-slate-700">Research that would settle it.</span> {m.research}</p>
                         <p className="text-slate-500">Parameters: Inputs, section 10. Full write-up: WIDER_BENEFITS.md and the Evidence tab.</p>
                       </td>

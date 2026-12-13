@@ -32,6 +32,8 @@ import { SensitivityPanel } from './components/SensitivityPanel';
 import { BenefitCostPanel } from './components/BenefitCostPanel';
 import { BeyondMoneyPanel } from './components/BeyondMoneyPanel';
 import { WiderBenefitsPanel } from './components/WiderBenefitsPanel';
+import { WiderToggles } from './components/WiderToggles';
+import { useMediaQuery } from './utils/useMediaQuery';
 import { estimateInputs } from './utils/estimators';
 
 const MobileStickyFooter = ({ outputs, currency }: { outputs: any, currency: string }) => (
@@ -311,6 +313,7 @@ const App = () => {
     () => calculateModelOutputs({ ...inputs, macro: { ...inputs.macro, benchmark: otherBenchmark } }),
     [inputs, otherBenchmark]
   );
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const setBenchmark = (benchmark: Benchmark) => setInputs({ ...inputs, macro: { ...inputs.macro, benchmark } });
   const scenarioTotals = useMemo(
     () => Object.fromEntries(SCENARIO_KEYS.map((k) => [k, calculateModelOutputs(withScenario(inputs, k)).totalCostUSD])) as Record<ScenarioKey, number>,
@@ -426,6 +429,23 @@ const App = () => {
                     </div>
                     {/* Content */}
                     <div className="overflow-visible lg:overflow-y-auto custom-scrollbar p-4 lg:p-6 pb-6 lg:pb-[calc(1.5rem+var(--bottom-inset,0px))]">
+                        {/* Phones: the result first, then the inputs */}
+                        {!isDesktop && (
+                            <div className="rounded-xl border border-line p-4 mb-4">
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <div>
+                                        <p className="text-[11px] font-bold text-slate-500 uppercase">Lost every year</p>
+                                        <p className="text-2xl font-black text-brand-dark leading-tight">{formatCurrency(outputs.totalCostUSD)}</p>
+                                    </div>
+                                    <p className="text-right text-xs text-slate-500"><span className="font-bold text-brand-dark text-base">{formatNumber(outputs.percentGDP)}%</span><br />of GDP</p>
+                                </div>
+                                <p className="text-[11px] text-slate-400 mt-1 mb-2">
+                                    Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation; {SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()} scenario. Change these and see the details under Results, below the inputs.
+                                </p>
+                                <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} height={220} compact /></Suspense>
+                                <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
+                            </div>
+                        )}
                         <YearNotice year={dataYear ?? inputs.macro.analysisYear} explanation={yearExplanation} />
                         <InputPanel inputs={inputs} sources={sources} onUpdate={setInputs} />
                     </div>
@@ -495,14 +515,17 @@ const App = () => {
                             </div>
                         </div>
 
-                        {/* Chart Section */}
-                        <div className="bg-white p-6 rounded-xl border border-line mt-6">
-                             <div className="flex justify-between items-baseline gap-3 mb-6">
-                                 <h3 className="font-bold text-brand-dark">Cost Breakdown by Category</h3>
-                                 <span className="text-[11px] text-slate-400">Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation</span>
-                             </div>
-                             <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} /></Suspense>
-                        </div>
+                        {/* Chart Section (on phones it is shown above the inputs instead) */}
+                        {isDesktop && (
+                            <div className="bg-white p-6 rounded-xl border border-line mt-6">
+                                 <div className="flex justify-between items-baseline gap-3 mb-6">
+                                     <h3 className="font-bold text-brand-dark">Cost Breakdown by Category</h3>
+                                     <span className="text-[11px] text-slate-400">Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation</span>
+                                 </div>
+                                 <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} /></Suspense>
+                                 <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
+                            </div>
+                        )}
 
                         {/* Breakdown Table */}
                         <div className="bg-white rounded-xl border border-line overflow-hidden mt-6">

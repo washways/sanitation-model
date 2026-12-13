@@ -24,7 +24,7 @@ Since v3.0.0 the WHO-based diarrhoea effect is multiplied by the evidence scenar
 
 **Headline total:** health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals.
 **Shown separately** (can be added to the total in Inputs): tourism, carbon (a cost at the basic benchmark since v3.1.0). See each section for why.
-**Optional wider benefits** (v3.1.0, all off by default): worms, anaemia, cognition, antibiotic resistance, privacy and dignity (what households pay, or a quality-of-life index), menstrual health, safety of women and girls, girls' schooling, community-wide protection from diarrhoea, household water treatment. See WIDER_BENEFITS.md.
+**Optional wider benefits** (v3.1.0, all off by default): worms, anaemia, cognition, antibiotic resistance, privacy and dignity (what households pay, or a quality-of-life index), menstrual health, safety of women and girls, girls' schooling, community-wide protection from diarrhoea, household water treatment, cleaner neighbourhood (v3.2.0). See WIDER_BENEFITS.md.
 
 ## Data sources
 ### World Bank (by country, analysis year; one request per country)
@@ -138,8 +138,17 @@ Up to v3.0.0, methane from everyone without basic sanitation was counted as a lo
 | Safely managed | 0 (sign uncertain) | Johnson et al. 2022 (Kampala: containment and treatment both emit) | Weak |
 | Social cost of carbon | US$100/t | Recent central estimates about US$185–190/t (Rennert et al. 2022; US EPA 2023) | Reasonable |
 
-## Wider and intangible benefits (optional, v3.1.0)
-Eleven benefits that are usually left out are now valued for every country, each off by default, each with an evidence tier (evidence-based, illustrative, hypothetical). Methods, parameters, reasons, double-counting rules and the research agenda: [WIDER_BENEFITS.md](WIDER_BENEFITS.md). Items switched on enter the total, the benefit-cost ratio, the uncertainty analysis and the PDF.
+## Wider and intangible benefits (optional, v3.1.0; country drivers v3.2.0)
+Twelve benefits that are usually left out are now valued for every country, each off by default, each with an evidence tier (evidence-based, illustrative, hypothetical). Methods, parameters, reasons, double-counting rules and the research agenda: [WIDER_BENEFITS.md](WIDER_BENEFITS.md). Items switched on enter the total, the benefit-cost ratio, the uncertainty analysis and the PDF.
+
+Country data used by the wider benefits (sparse series; they never set the analysis year):
+
+| Assumption | Default | Evidence | Rating |
+|---|---|---|---|
+| Women aged 15–49 | Female share × women 15–64 share × 82% | World Bank SP.POP.TOTL.FE.ZS, SP.POP.1564.FE.ZS; UN age structures for the 82% | Reasonable |
+| Non-partner sexual violence a year | 0.5% × country past-year partner violence ÷ LDC median 24.3% (0.25–2.5×); 0.5% if no survey | World Bank SG.VAW.1549.ZS (31 of 44 LDCs, surveys back to 2000), used as a proxy | Weak |
+| Extra school years for girls with a toilet | 0.1 × girls not completing lower secondary ÷ LDC median 52.9% (0.2–1.8×); 0.1 if missing | World Bank SE.SEC.CMPT.LO.FE.ZS (41 of 44 LDCs); Wang & Zou 2023 for the 0.1 | Weak (hypothetical) |
+| Cleaner neighbourhood | 0.2% of GDP per person a year for every resident, × community effect | A tenth of the Bhutan sewer rent premium (Dendup & Tshering 2018) | Weak (hypothetical) |
 
 ## Benefit-cost: the programme over its life (v3.0.0; sourced costs since v1.7.1)
 Since v3.0.0: present values over a 20-year appraisal period at the discount rate. Building is spread evenly over 5 years; facilities are renewed at the end of their life; the value left at the end (straight-line) is credited; upkeep and (safely managed onsite) emptying are paid every year for facilities in service; benefits phase in as facilities are completed. Benefit-cost ratio = PV benefits ÷ PV costs; NPV = PV benefits − PV costs; payback = first year cumulative undiscounted benefits cover cumulative costs. Benefits follow the **programme as specified** (delivery, reach, share improved, use, functioning, water), not the full counterfactual used for the headline loss.

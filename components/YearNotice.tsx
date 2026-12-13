@@ -51,6 +51,11 @@ export const YearNotice = ({ year, explanation }: { year: number; explanation: Y
           </tbody>
         </table>
         <p className="mt-1.5 text-slate-500">Each input's source badge shows the exact year used.</p>
+        <p className="mt-1 text-slate-500">
+          {explanation.downloaded
+            ? `World Bank data downloaded ${explanation.downloaded} and refreshed weekly, so the app does not wait on the World Bank API.`
+            : 'World Bank data fetched live just now.'}
+        </p>
       </details>
     </div>
   );

@@ -1,5 +1,5 @@
 import {
-  DEFAULT_PROGRAMME, DEFAULT_RANGES, DEFAULT_WIDER, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
+  DEFAULT_PROGRAMME, DEFAULT_RANGES, DEFAULT_WIDER, EMISSION_PRESETS, LDC_MEDIANS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
   SAFE_MANAGEMENT_COSTING, SANITATION_COSTING, SANITATION_RELATIVE_RISK, SCENARIO_EFFECTS,
 } from '../constants';
 import { CountryApiData, DataSourceInfo, DataSourceMap, ModelInputs, UncertaintyRanges } from '../types';
@@ -766,12 +766,35 @@ export const estimateInputs = (
   sources.anaemiaPrevalence = has(anaemiaField?.value)
     ? withTone(anaemiaField!.source, { notes: `${anaemiaField!.value!.toFixed(1)}% of children aged 6–59 months are anaemic (WHO modelled estimate, via the World Bank; the series ends some years before the analysis year). Used only for the hypothetical anaemia line.` })
     : estimateSource('Default', 'No World Bank figure; 50% assumed (typical for LDCs). Used only for the hypothetical anaemia line.');
-  // Women 15–49: half of the population aged 15–64 (less about 3% aged 65+), of whom about 82% are under 50 in
-  // young populations (UN WPP age structures). An approximation that avoids seven more World Bank requests.
+  // Women 15–49 = female share × share of women aged 15–64 × about 82% of those under 50 in young populations
+  // (UN WPP age structures). Falls back to the overall age structure when the female series are missing.
+  const femaleField = getField(rawData, 'femaleShare');
+  const female1564Field = getField(rawData, 'female15to64Share');
   const share0to14 = has(childrenField?.value) ? childrenField!.value! / 100 : under5Share + children5to14Share;
-  const womenReproductiveShare = round(Math.max(0.15, Math.min(0.3, 0.5 * (1 - share0to14 - 0.03) * 0.82)), 3);
-  sources.womenReproductiveShare = derivedFrom(sources.children5to14Share, 'Derived from age structure',
-    `Women aged 15–49 as a share of everyone: half of the population aged 15–64 (100% − ${Math.round(share0to14 * 100)}% aged 0–14 − about 3% aged 65+), of whom about 82% are under 50 in young populations. ${Math.round(womenReproductiveShare * 100)}%. Used for the menstrual health and safety lines.`);
+  const haveFemale = has(femaleField?.value) && has(female1564Field?.value);
+  const womenRaw = haveFemale
+    ? (femaleField!.value! / 100) * (female1564Field!.value! / 100) * 0.82
+    : 0.5 * (1 - share0to14 - 0.03) * 0.82;
+  const womenReproductiveShare = round(Math.max(0.12, Math.min(0.32, womenRaw)), 3);
+  sources.womenReproductiveShare = haveFemale
+    ? derivedFrom(female1564Field!.source, 'Derived from World Bank female age structure',
+        `Women aged 15–49 as a share of everyone: ${femaleField!.value!.toFixed(1)}% of people are female, ${female1564Field!.value!.toFixed(1)}% of them aged 15–64, of whom about 82% are under 50 in young populations (UN age structures): ${(womenReproductiveShare * 100).toFixed(1)}%. Used for the menstrual health and safety lines.`)
+    : derivedFrom(sources.children5to14Share, 'Derived from age structure',
+        `No World Bank female age data, so: half of the population aged 15–64 (100% − ${Math.round(share0to14 * 100)}% aged 0–14 − about 3% aged 65+), of whom about 82% are under 50: ${(womenReproductiveShare * 100).toFixed(1)}%. Used for the menstrual health and safety lines.`);
+
+  // Safety: the yearly non-partner rate varies with the country's level of violence against women (proxy).
+  const vawField = getField(rawData, 'violenceAgainstWomen');
+  const vawFactor = has(vawField?.value)
+    ? Math.max(0.25, Math.min(2.5, vawField!.value! / LDC_MEDIANS.violenceAgainstWomen))
+    : 1;
+  const violenceRate = round(DEFAULT_WIDER.violenceRate * vawFactor, 5);
+  // Girls' schooling: more room for gains where more girls leave before finishing lower secondary school.
+  const girlsField = getField(rawData, 'girlsLowerSecondaryCompletion');
+  const notCompleting = has(girlsField?.value) ? 1 - Math.min(1, girlsField!.value! / 100) : null;
+  const schoolFactor = notCompleting !== null
+    ? Math.max(0.2, Math.min(1.8, notCompleting / (1 - LDC_MEDIANS.girlsLowerSecondaryCompletion / 100)))
+    : 1;
+  const girlsExtraSchoolYears = round(DEFAULT_WIDER.girlsExtraSchoolYears * schoolFactor, 3);
   sources.sthReduction = assumptionSource('Garn et al. 2022 (Cochrane); Strunz et al. 2014',
     'Fewer worm infections among people who gain sanitation: 14% (Cochrane review of WASH trials, OR 0.86, 0.74–1.01, used as an upper bound for sanitation alone), up to 34% (observational meta-analysis of sanitation, OR 0.66). The burden is shared between people with and without sanitation using that relative risk, so only the part falling on people without it is reduced.');
   sources.anaemiaDisabilityWeight = assumptionSource('GBD disability weights',
@@ -788,25 +811,33 @@ export const estimateInputs = (
   sources.amrCostPerUnit = assumptionSource('Shrestha et al. 2018',
     'Cost of antimicrobial resistance per standard unit of antibiotic: US$0.1 (macrolides) to US$0.7 (quinolones, cephalosporins), Thailand; US$0.4 used. Not adjusted for income: resistance is a shared cost.');
   sources.privacyWtpShareOfGdp = assumptionSource('BenYishay et al. 2017; Nancy et al. 2024',
-    'What households reveal they will pay for privacy and dignity: 0.04% of GDP per person per person a year. Cambodian households paid about US$40 for a latrine in a randomised pricing trial (US$30 without credit, US$52 with); 45% of owners\' reasons are privacy, safety and dignity; over a 10-year life at 3% for 5 people this is about US$0.42 per person a year, 0.04% of GDP per person. A floor: credit constraints hold payments down.');
+    'What households reveal they will pay for privacy and dignity: 0.04% of GDP per person, per person gaining a toilet, a year. Cambodian households paid about US$40 for a latrine in a randomised pricing trial (US$30 without credit, US$52 with); 45% of owners\' reasons are privacy, safety and dignity; over a 10-year life at 3% for 5 people this is about US$0.42 per person a year, 0.04% of GDP per person. A floor: credit constraints hold payments down.');
   sources.sanqolWeight = assumptionSource('Hypothetical (Katana et al. 2025; GBD)',
     'Hypothetical: living with complete sanitation deprivation (SanQoL-5 index of 0: always disgust, fear, shame, no privacy) is weighted like mild anxiety, disability weight 0.030 (range 0.01–0.06). The index itself is measured and validated (Katana et al. 2025; Akter et al. 2025); its money value is not.');
   sources.menstrualDaysPerYear = assumptionSource('Assumption', 'Five days a month, 60 days a year.');
   sources.menstrualWeight = assumptionSource('Hypothetical (Sahoo et al. 2015)',
     'Hypothetical: an extra disability-weight equivalent of 0.02 on menstruation days without a private toilet (range 0.005–0.05), on top of the daily loss. Women describe managing menstruation without a private place as the most stressful sanitation task; no study has measured how much a toilet changes it.');
-  sources.violenceRate = assumptionSource('WHO (Sardinha et al. 2024); DHS',
-    '0.5% of women aged 15–49 experience non-partner sexual violence in a year (range 0.15–1.5%). Lifetime prevalence in LDCs is about 5% (WHO 2018 estimates); survey past-year figures (0.1–0.2% in India) are under-reported.');
+  const violenceBase = 'In a typical LDC 0.5% of women aged 15–49 experience non-partner sexual violence in a year (lifetime prevalence in LDCs about 5%, WHO / Sardinha et al. 2024; survey past-year figures, 0.1–0.2% in India, are under-reported).';
+  sources.violenceRate = has(vawField?.value)
+    ? derivedFrom(vawField!.source, 'Scaled by World Bank violence data',
+        `${violenceBase} Scaled by this country's level of violence against women: ${vawField!.value!.toFixed(1)}% of ever-partnered women experienced partner violence in the past year (survey ${vawField!.source.actualYear ?? ''}), against an LDC median of ${LDC_MEDIANS.violenceAgainstWomen}% (× ${vawFactor.toFixed(2)}, kept within 0.25–2.5): ${(violenceRate * 100).toFixed(2)}% a year. Partner violence is used only as a proxy for the general level of violence; no API carries non-partner rates by country.`)
+    : assumptionSource('WHO (Sardinha et al. 2024)', `${violenceBase} No World Bank survey figure for this country, so the LDC value is used (range 0.15–1.5%).`);
   sources.violenceOddsRatio = assumptionSource('Jadhav et al. 2016',
     'Women practising open defecation had 2.25 times the odds of non-partner sexual violence (95% CI 1.13–4.50) compared with women with a household toilet (India, NFHS-3, 75,619 women); partner violence, a placebo, was not associated (OR 1.00). India\'s toilet campaign cut reported sexual assaults by about 7% per 10 points of coverage (Hossain et al. 2022).');
   sources.violenceCostMultipleUS = assumptionSource('McCollister et al. 2010',
     'Cost of a rape or sexual assault in the US, US$240,894 (2008), including pain and suffering, = 5.0 × US GDP per person; transferred to this country with income elasticity 1.5, as for the value of a statistical life.');
-  sources.girlsExtraSchoolYears = assumptionSource('Hypothetical (Wang & Zou 2023)',
-    'Hypothetical: 0.1 extra years of school for a girl whose household has a toilet (range 0–0.27). In rural China toilet subsidies raised girls\' schooling by 0.61 years and boys\' by 0.34; the 0.27-year gap is taken as the privacy channel, beyond health (health effects are in the growth line).');
+  const schoolBase = 'Hypothetical: 0.1 extra years of school for a girl whose household has a toilet, in a typical LDC (range 0–0.27). In rural China toilet subsidies raised girls\' schooling by 0.61 years and boys\' by 0.34 (Wang & Zou 2023); the 0.27-year gap is taken as the privacy channel, beyond health (health effects are in the growth line).';
+  sources.girlsExtraSchoolYears = has(girlsField?.value)
+    ? derivedFrom(girlsField!.source, 'Scaled by World Bank school completion',
+        `${schoolBase} Scaled by room for gains: ${Math.round(notCompleting! * 100)}% of girls here do not complete lower secondary school (World Bank, ${girlsField!.source.actualYear ?? 'latest'}), against an LDC median of ${Math.round(100 - LDC_MEDIANS.girlsLowerSecondaryCompletion)}% (× ${schoolFactor.toFixed(2)}, kept within 0.2–1.8): ${girlsExtraSchoolYears.toFixed(3)} years.`)
+    : assumptionSource('Hypothetical (Wang & Zou 2023)', `${schoolBase} No World Bank completion figure, so the LDC value is used.`);
+  sources.amenityShareOfGdp = assumptionSource('Hypothetical (Dendup & Tshering 2018)',
+    'Hypothetical: living in a neighbourhood free of open defecation and open pits is worth 0.2% of GDP per person a year to every resident (range 0–0.5%). The only LDC price signal is a rent premium of about 2% of spending for a sewer connection in Thimphu, Bhutan, which is mostly the household\'s own convenience; a tenth is taken as the neighbourhood part.');
   sources.returnPerSchoolYear = assumptionSource('Psacharopoulos & Patrinos 2018', 'Earnings rise 9.3% per year of schooling in low-income countries (Psacharopoulos & Patrinos 2018, table 2).');
   sources.communityDiarrhoeaExtra = assumptionSource('Hypothetical',
     'Hypothetical: once a whole community is covered, a further 10% of sanitation-related diarrhoea cases are avoided beyond what each household\'s own toilet removes (range 0–30%). The diarrhoea effect used comes mostly from household comparisons; community-wide studies show larger effects on growth and child deaths.');
   sources.waterTreatmentShareOfGdp = assumptionSource('Hutton et al. 2008 (ESI Southeast Asia)',
-    'Water costs attributed to poor sanitation, 0.5% of GDP per person per person a year: household spending on treating, boiling, buying and hauling water in Cambodia, Indonesia, the Philippines and Vietnam (US$3.4–10.8 per person in 2005, about 0.3–2% of GDP per person; median about 0.5%), after the study attributed 33–65% to sanitation by the domestic share of water pollution. Southeast Asian data; the Africa studies dropped this cost for lack of data. Used only at the safely managed benchmark.');
+    'Water costs attributed to poor sanitation, 0.5% of GDP per person, per person, a year: household spending on treating, boiling, buying and hauling water in Cambodia, Indonesia, the Philippines and Vietnam (US$3.4–10.8 per person in 2005, about 0.3–2% of GDP per person; median about 0.5%), after the study attributed 33–65% to sanitation by the domestic share of water pollution. Southeast Asian data; the Africa studies dropped this cost for lack of data. Used only at the safely managed benchmark.');
   sources.waterTreatmentAvoidable = assumptionSource('Hypothetical (Hutton et al. 2008 low case)',
     'Hypothetical: half of that spending stops with safely managed sanitation (the study assumed all of it in its base case and half in its low case). Households also treat water for taste, habit and unreliable supply.');
 
@@ -886,7 +917,10 @@ export const estimateInputs = (
       ...investment,
     },
     programme: { ...DEFAULT_PROGRAMME, baselineCoverage: round(baselineCoverage, 3) },
-    wider: { ...DEFAULT_WIDER, sthDalys, anaemiaPrevalence: round(anaemiaPrevalence, 3), womenReproductiveShare },
+    wider: {
+      ...DEFAULT_WIDER, sthDalys, anaemiaPrevalence: round(anaemiaPrevalence, 3), womenReproductiveShare,
+      violenceRate, girlsExtraSchoolYears,
+    },
     effects: SCENARIO_EFFECTS,
     ranges,
   };

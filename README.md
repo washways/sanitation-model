@@ -18,7 +18,7 @@ Live: [washways.org/sanitation-model](https://washways.org/sanitation-model). Co
 ## What it calculates
 
 - **Annual loss** compared with everyone having at least basic sanitation (or safely managed): health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals. Tourism and carbon are shown separately (carbon is a cost at the basic benchmark: pits emit more methane than open defecation).
-- **Wider and intangible benefits (optional)**: 11 benefits usually left out, each valued per country with an evidence tier (evidence-based, illustrative, hypothetical) and off by default. See [WIDER_BENEFITS.md](WIDER_BENEFITS.md). The loss is shown in US$, local currency, and as a share of GDP (welfare value and market output).
+- **Wider and intangible benefits (optional)**: 12 benefits usually left out, each valued per country (World Bank and WHO data where they exist; each item lists which drivers are country data and which are global assumptions) with an evidence tier (evidence-based, illustrative, hypothetical), off by default. See [WIDER_BENEFITS.md](WIDER_BENEFITS.md). The loss is shown in US$, local currency, and as a share of GDP (welfare value and market output).
 - **Benefit-cost** of a programme over 20 years: building, renewals, upkeep, emptying and treatment, value left at the end; benefit-cost ratio, net present value, payback, and who gains (households, government, economy).
 - **Four evidence scenarios**, always computed: conservative (no effect on child deaths or growth), reference (default), higher impact and coverage threshold.
 - **Uncertainty**: Monte Carlo over published confidence intervals (effect sizes correlated), one-way sensitivity of the loss and of the benefit-cost ratio, results under four dose-response shapes.
@@ -47,7 +47,8 @@ React 19, TypeScript, Vite 6, Tailwind v3 (compiled at build time), Recharts, @r
 
 | Folder / file | Contents |
 |---|---|
-| `services/worldBank.ts` | World Bank data per country; picks the analysis year |
+| `services/worldBank.ts` | World Bank data per country (from the local snapshot, live API as fallback); picks the analysis year |
+| `data/worldBankSnapshot.json` | Local copy of all World Bank series, US reference series and exchange rates; rebuilt weekly by `scripts/build-wb-snapshot.mjs` (`.github/workflows/refresh-data.yml`) |
 | `utils/estimators.ts` | Builds a country's default inputs and their source notes |
 | `utils/calculations.ts`, `utils/programme.ts` | The model: loss, routes, scenarios, dose-response |
 | `utils/benefitCost.ts` | Lifecycle benefit-cost |
