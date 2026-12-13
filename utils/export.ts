@@ -1,7 +1,8 @@
-import { ModelInputs, ModelOutputs, DataSourceMap, MortalityMethod, YearExplanation } from '../types';
-import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
+import { ModelInputs, ModelOutputs, DataSourceMap, MortalityMethod, ScenarioKey, YearExplanation } from '../types';
+import { DELIVERY_LABELS, DOSE_RESPONSE_LABELS, SCENARIO_LABELS } from './programme';
+import { calculateModelOutputs, calculateProgrammeOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './calculations';
 import { runSensitivity } from './uncertainty';
-import { runBenefitCost } from './benefitCost';
+import { runBenefitCost, runBenefitCostScenarios, SCENARIO_KEYS } from './benefitCost';
 
 interface ExportField {
   section: string;
@@ -51,11 +52,35 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Cholera', key: 'choleraCasesPerYear', label: 'Cholera Cases per Year', unit: 'cases/year', get: (i) => i.other.choleraCasesPerYear },
   { section: 'Cholera', key: 'choleraCostPerCase', label: 'Cost per Cholera Case', unit: 'USD/case', get: (i) => i.other.choleraCostPerCase },
   { section: 'Cholera', key: 'funeralCostPerDeath', label: 'Funeral Cost per Death', unit: 'USD/death', get: (i) => i.other.funeralCostPerDeath },
-  { section: 'Stunting', key: 'stuntingIncluded', label: 'Stunting Included in Total', get: (i) => (i.nutrition.includeInTotal ? 'Yes' : 'No') },
-  { section: 'Stunting', key: 'stuntingPrevalence', label: 'Stunting Prevalence', unit: '%', get: (i) => pct(i.nutrition.stuntingPrevalence) },
-  { section: 'Stunting', key: 'attributionStunting', label: 'Share of Stunting Caused by Unsafe Sanitation', unit: '%', get: (i) => pct(i.nutrition.attributionStunting) },
-  { section: 'Stunting', key: 'wageLossPercent', label: 'Future Wage Penalty', unit: '%', get: (i) => pct(i.nutrition.wageLossPercent) },
-  { section: 'Stunting', key: 'realWageGrowth', label: 'Real Wage Growth', unit: '%/year', get: (i) => pct(i.nutrition.realWageGrowth) },
+  { section: 'Health', key: 'under5MortalityRate', label: 'Under-5 Mortality (all causes)', unit: 'per 1,000 live births', get: (i) => i.health.under5MortalityRate },
+  { section: 'Health', key: 'outOfPocketShare', label: 'Health Spending Paid Out of Pocket', unit: '%', get: (i) => pct(i.health.outOfPocketShare) },
+  { section: 'Health', key: 'governmentHealthShare', label: 'Health Spending Paid by Government (domestic)', unit: '%', get: (i) => pct(i.health.governmentHealthShare) },
+  { section: 'Programme', key: 'scenario', label: 'Evidence Scenario', get: (i) => SCENARIO_LABELS[i.programme.scenario] },
+  { section: 'Programme', key: 'delivery', label: 'Delivery (basic benchmark)', get: (i) => DELIVERY_LABELS[i.programme.delivery] },
+  { section: 'Programme', key: 'doseResponse', label: 'Coverage Dose-Response', get: (i) => DOSE_RESPONSE_LABELS[i.programme.doseResponse] },
+  { section: 'Programme', key: 'baselineCoverage', label: 'Community Coverage Today (improved, own or shared)', unit: '%', get: (i) => pct(i.programme.baselineCoverage) },
+  { section: 'Programme', key: 'uptake', label: 'People Reached (of those without basic)', unit: '%', get: (i) => pct(i.programme.uptake) },
+  { section: 'Programme', key: 'improvedShare', label: 'Facilities Built That Are Improved', unit: '%', get: (i) => pct(i.programme.improvedShare) },
+  { section: 'Programme', key: 'useRate', label: 'Consistent Use', unit: '%', get: (i) => pct(i.programme.useRate) },
+  { section: 'Programme', key: 'functionality', label: 'Working and Services Continuing', unit: '%', get: (i) => pct(i.programme.functionality) },
+  { section: 'Programme', key: 'waterReliability', label: 'Water Reliability (flush systems)', unit: '%', get: (i) => pct(i.programme.waterReliability) },
+  { section: 'Programme', key: 'sewerShare', label: 'Served by Sewer (safely managed)', unit: '%', get: (i) => pct(i.programme.sewerShare) },
+  { section: 'Programme', key: 'onsiteSafeEffect', label: "Onsite Achieves (of a sewer's extra benefit)", unit: '%', get: (i) => pct(i.programme.onsiteSafeEffect) },
+  { section: 'Programme', key: 'climateResilient', label: 'Climate-Resilient Design', get: (i) => (i.programme.climateResilient ? 'Yes' : 'No') },
+  { section: 'Programme', key: 'horizonYears', label: 'Appraisal Period', unit: 'years', get: (i) => i.programme.horizonYears },
+  { section: 'Programme', key: 'rolloutYears', label: 'Years to Reach Everyone', unit: 'years', get: (i) => i.programme.rolloutYears },
+  { section: 'Programme', key: 'emptyingCostPerPerson', label: 'Emptying and Treatment Running Cost (onsite)', unit: 'USD/person/year', get: (i) => i.programme.emptyingCostPerPerson },
+  ...(Object.keys(SCENARIO_LABELS) as ScenarioKey[]).flatMap((k): ExportField[] => [
+    { section: 'Effects', key: `effects.${k}.diarrhoeaMorbidity`, label: `${SCENARIO_LABELS[k]}: diarrhoea illness (× WHO)`, get: (i) => i.effects[k].diarrhoeaMorbidity },
+    { section: 'Effects', key: `effects.${k}.diarrhoeaMortality`, label: `${SCENARIO_LABELS[k]}: diarrhoea deaths (× WHO)`, get: (i) => i.effects[k].diarrhoeaMortality },
+    { section: 'Effects', key: `effects.${k}.childMortalityOR`, label: `${SCENARIO_LABELS[k]}: all-cause child mortality odds ratio (zero to full coverage)`, get: (i) => i.effects[k].childMortalityOR },
+    { section: 'Effects', key: `effects.${k}.hazGain`, label: `${SCENARIO_LABELS[k]}: child height-for-age gain (SD, zero to full coverage)`, get: (i) => i.effects[k].hazGain },
+  ]),
+  { section: 'Child growth', key: 'stuntingIncluded', label: 'Growth Pathway Included in Total', get: (i) => (i.nutrition.includeInTotal ? 'Yes' : 'No') },
+  { section: 'Child growth', key: 'stuntingPrevalence', label: 'Stunting Prevalence', unit: '%', get: (i) => pct(i.nutrition.stuntingPrevalence) },
+  { section: 'Child growth', key: 'hazSD', label: 'Spread of Height-for-Age (SD)', get: (i) => i.nutrition.hazSD },
+  { section: 'Child growth', key: 'wageLossPercent', label: 'Future Wage Penalty (stunted)', unit: '%', get: (i) => pct(i.nutrition.wageLossPercent) },
+  { section: 'Child growth', key: 'realWageGrowth', label: 'Real Wage Growth', unit: '%/year', get: (i) => pct(i.nutrition.realWageGrowth) },
   { section: 'Tourism', key: 'tourismIncluded', label: 'Tourism Included in Total', get: (i) => (i.other.includeTourismInTotal ? 'Yes' : 'No') },
   { section: 'Tourism', key: 'tourismReceipts', label: 'Tourism Receipts', unit: 'USD/year', get: (i) => i.other.tourismReceipts },
   { section: 'Tourism', key: 'tourismLossPercentage', label: 'Tourism Loss Attributable', unit: '%', get: (i) => pct(i.other.tourismLossPercentage) },
@@ -77,8 +102,10 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Benefit-cost', key: 'upkeepShare', label: 'Upkeep per Year', unit: '% of build cost', get: (i) => pct(i.investment.upkeepShare) },
   { section: 'Benefit-cost', key: 'withoutSafelyManagedUrban', label: 'Without Safely Managed Sanitation, Urban', unit: '%', get: (i) => pct(i.investment.withoutSafelyManagedUrban) },
   { section: 'Benefit-cost', key: 'withoutSafelyManagedRural', label: 'Without Safely Managed Sanitation, Rural', unit: '%', get: (i) => pct(i.investment.withoutSafelyManagedRural) },
-  { section: 'Benefit-cost', key: 'safeManagementCostUrban', label: 'Safe Management Cost per Person, Urban (on top of toilet)', unit: 'USD', get: (i) => i.investment.safeManagementCostUrban },
-  { section: 'Benefit-cost', key: 'safeManagementCostRural', label: 'Safe Management Cost per Person, Rural (on top of latrine)', unit: 'USD', get: (i) => i.investment.safeManagementCostRural },
+  { section: 'Benefit-cost', key: 'sewerCostUrban', label: 'Sewer + Treatment Cost per Person, Urban (on top of toilet)', unit: 'USD', get: (i) => i.investment.sewerCostUrban },
+  { section: 'Benefit-cost', key: 'sewerCostRural', label: 'Sewer + Treatment Cost per Person, Rural', unit: 'USD', get: (i) => i.investment.sewerCostRural },
+  { section: 'Benefit-cost', key: 'onsiteCostUrban', label: 'Onsite Safe Management Capital per Person, Urban', unit: 'USD', get: (i) => i.investment.onsiteCostUrban },
+  { section: 'Benefit-cost', key: 'onsiteCostRural', label: 'Onsite Safe Management Capital per Person, Rural', unit: 'USD', get: (i) => i.investment.onsiteCostRural },
   { section: 'Benefit-cost', key: 'safeManagementLifespan', label: 'Safe Management Lifespan', unit: 'years', get: (i) => i.investment.safeManagementLifespan },
   { section: 'Benefit-cost', key: 'safeManagementUpkeepShare', label: 'Safe Management Upkeep per Year', unit: '% of build cost', get: (i) => pct(i.investment.safeManagementUpkeepShare) },
 ];
@@ -170,9 +197,30 @@ export const downloadAnalysisCsv = (
     out('Upfront investment in safe management (part of the total)', bc.safeManagementUpfrontUSD, 'USD', `${bcNote}. Excludes running costs of emptying and treatment.`);
   }
   out(`Upfront investment to reach ${inputs.macro.benchmark === 'safelyManaged' ? 'safely managed' : 'basic'} sanitation`, bc.upfrontUSD, 'USD', bcNote);
-  out('Yearly cost (annualised capital + upkeep)', bc.annualCostUSD, 'USD/year', bcNote);
-  out('Benefit-cost ratio', bc.ratio, 'ratio', bcNote);
+  const period = `${bc.horizonYears} years at ${pct(inputs.macro.discountRate)}%`;
+  out('Present value of building', bc.pvCapitalUSD, 'USD', period);
+  out('Present value of renewals (net of value left at the end)', bc.pvRenewalUSD, 'USD', period);
+  out('Present value of upkeep', bc.pvUpkeepUSD, 'USD', period);
+  out('Present value of emptying and treatment', bc.pvEmptyingUSD, 'USD', period);
+  out('Present value of all costs', bc.pvCostUSD, 'USD', period);
+  out('Present value of benefits', bc.pvBenefitUSD, 'USD', period);
+  out('Net present value', bc.npvUSD, 'USD', period);
+  out('Benefit-cost ratio', bc.ratio, 'ratio', `${SCENARIO_LABELS[inputs.programme.scenario]} scenario. ${bcNote}`);
   out('Payback period (undiscounted)', bc.paybackYears ?? 'never', 'years', `${bcNote}. ${bc.paybackWithinLife ? 'Within' : 'Not within'} the average ${bc.averageLifespan.toFixed(1)}-year life.`);
+  const byScenario = runBenefitCostScenarios(inputs);
+  SCENARIO_KEYS.forEach((k) => {
+    out(`Benefit-cost ratio, ${SCENARIO_LABELS[k]} scenario`, byScenario[k].ratio, 'ratio', period);
+    out(`Net present value, ${SCENARIO_LABELS[k]} scenario`, byScenario[k].npvUSD, 'USD', period);
+  });
+  const prog = calculateProgrammeOutputs(inputs);
+  out('Programme benefit per year once complete', prog.totalCostUSD, 'USD/year', 'Losses avoided by the programme as specified (reach, use, functioning)');
+  out('Community coverage before / after', `${pct(prog.coverageBefore).toFixed(1)}% / ${pct(prog.coverageAfter).toFixed(1)}%`, '%');
+  out('Child deaths avoided per year (all causes, beyond diarrhoea)', prog.childDeathsExtra, 'deaths/year', 'Counted only where larger than the diarrhoea deaths; never added to them');
+  out('Stunting before / after', `${pct(prog.stuntingBefore).toFixed(1)}% / ${pct(prog.stuntingAfter).toFixed(1)}%`, '%', `Height-for-age gain ${prog.hazGain.toFixed(3)} SD`);
+  out('Benefit to households (treatment paid out of pocket, funerals)', prog.perspectives.householdSavings, 'USD/year', 'Perspectives overlap; do not add them');
+  out('Benefit to government (public health spending)', prog.perspectives.governmentSavings, 'USD/year', 'Perspectives overlap; do not add them');
+  out('Benefit to GDP (output, earnings)', prog.perspectives.gdpProductivity, 'USD/year', 'Perspectives overlap; do not add them');
+  out('Benefit to welfare (total)', prog.perspectives.welfare, 'USD/year', 'Perspectives overlap; do not add them');
 
   const sens = runSensitivity(inputs);
   out('Conservative scenario total', sens.conservative, 'USD/year', 'Every uncertain input at the end of its range that lowers the total');
@@ -187,8 +235,9 @@ export const downloadAnalysisCsv = (
 export const COST_LABELS: Record<string, string> = {
   healthCare: 'Health care',
   productivity: 'Days lost to illness',
-  mortality: 'Premature deaths',
-  nutrition: 'Stunting (future earnings)',
+  mortality: 'Premature deaths (diarrhoea)',
+  childDeaths: 'Child deaths (other causes)',
+  nutrition: 'Child growth (future earnings)',
   accessTime: 'Time lost (open defecation, shared toilets)',
   carbon: 'Greenhouse gas emissions',
   choleraAndFunerals: 'Cholera and funerals',

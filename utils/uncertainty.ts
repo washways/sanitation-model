@@ -75,10 +75,63 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
   },
   { key: 'choleraCasesPerYear', label: 'Cholera cases', apply: (i, f) => { i.other.choleraCasesPerYear *= f; } },
   {
-    key: 'attributionStunting',
-    label: 'Share of stunting caused by sanitation',
-    apply: (i, f) => { i.nutrition.attributionStunting = clamp(i.nutrition.attributionStunting * f, 0, 1); },
-    active: (i) => i.nutrition.includeInTotal,
+    key: 'diarrhoeaEffect',
+    label: 'Diarrhoea reduction with sanitation',
+    apply: (i, f) => {
+      const k = i.programme.scenario;
+      const e = i.effects[k];
+      i.effects = { ...i.effects, [k]: { ...e, diarrhoeaMorbidity: e.diarrhoeaMorbidity * f, diarrhoeaMortality: e.diarrhoeaMortality * f } };
+    },
+    active: (i) => i.effects[i.programme.scenario].diarrhoeaMorbidity > 0,
+  },
+  {
+    key: 'hazGain',
+    label: 'Growth gain from community coverage',
+    // Negative values (slight harm) are allowed: the 95% interval of the household trials includes them.
+    apply: (i, f) => {
+      const k = i.programme.scenario;
+      i.effects = { ...i.effects, [k]: { ...i.effects[k], hazGain: i.effects[k].hazGain * f } };
+    },
+    active: (i) => i.nutrition.includeInTotal && i.effects[i.programme.scenario].hazGain > 0,
+  },
+  {
+    key: 'hazSD',
+    label: 'Spread of child heights (SD)',
+    apply: (i, f) => { i.nutrition.hazSD = Math.max(0.5, i.nutrition.hazSD * f); },
+    active: (i) => i.nutrition.includeInTotal && i.effects[i.programme.scenario].hazGain > 0,
+  },
+  {
+    key: 'childMortalityReduction',
+    label: 'Child deaths avoided by community coverage',
+    apply: (i, f) => {
+      const k = i.programme.scenario;
+      // Negative reductions (an odds ratio above 1) are allowed: the pooled 95% interval includes harm.
+      const reduction = clamp((1 - i.effects[k].childMortalityOR) * f, -0.5, 0.9);
+      i.effects = { ...i.effects, [k]: { ...i.effects[k], childMortalityOR: 1 - reduction } };
+    },
+    active: (i) => i.effects[i.programme.scenario].childMortalityOR < 1,
+  },
+  {
+    key: 'uptake',
+    label: 'People reached',
+    apply: (i, f) => { i.programme.uptake = clamp(i.programme.uptake * f, 0, 1); },
+    active: (i) => i.macro.benchmark === 'basic',
+  },
+  {
+    key: 'useRate',
+    label: 'Use of toilets',
+    apply: (i, f) => { i.programme.useRate = clamp(i.programme.useRate * f, 0, 1); },
+  },
+  {
+    key: 'functionality',
+    label: 'Toilets working and services continuing',
+    apply: (i, f) => { i.programme.functionality = clamp(i.programme.functionality * f, 0, 1); },
+  },
+  {
+    key: 'emptyingCost',
+    label: 'Emptying and treatment cost',
+    apply: (i, f) => { i.programme.emptyingCostPerPerson *= f; },
+    active: (i) => i.macro.benchmark === 'safelyManaged' && i.programme.sewerShare < 1,
   },
   {
     key: 'tourismLossPercentage',
@@ -111,6 +164,8 @@ export const copyInputs = (inputs: ModelInputs): ModelInputs => ({
   carbon: { ...inputs.carbon },
   other: { ...inputs.other },
   investment: { ...inputs.investment },
+  programme: { ...inputs.programme },
+  effects: inputs.effects, // replaced (not mutated) by the parameters that change it
   ranges: inputs.ranges,
 });
 
@@ -130,9 +185,15 @@ export interface SensitivityResult {
   upper: number; // every input at the end that gives the higher total
 }
 
-/** One-way sensitivity (tornado) plus conservative and upper scenarios. */
-export const runSensitivity = (inputs: ModelInputs): SensitivityResult => {
-  const baseTotal = calculateModelOutputs(inputs).totalCostUSD;
+export type SensitivityMetric = (inputs: ModelInputs) => number;
+export const totalMetric: SensitivityMetric = (i) => calculateModelOutputs(i).totalCostUSD;
+
+/**
+ * One-way sensitivity (tornado) plus all-low and all-high bounds. The metric is the headline total by default;
+ * pass the benefit-cost ratio to rank what drives the return.
+ */
+export const runSensitivity = (inputs: ModelInputs, metric: SensitivityMetric = totalMetric): SensitivityResult => {
+  const baseTotal = metric(inputs);
   const params = activeParams(inputs);
   const rows: SensitivityRow[] = params.map((p) => {
     const range = inputs.ranges[p.key];
@@ -140,10 +201,10 @@ export const runSensitivity = (inputs: ModelInputs): SensitivityResult => {
     p.apply(low, range.low);
     const high = copyInputs(inputs);
     p.apply(high, range.high);
-    const lowTotal = calculateModelOutputs(low).totalCostUSD;
-    const highTotal = calculateModelOutputs(high).totalCostUSD;
+    const lowTotal = metric(low);
+    const highTotal = metric(high);
     return { key: p.key, label: p.label, basis: range.basis, lowTotal, highTotal, swing: Math.abs(highTotal - lowTotal) };
-  }).filter((r) => r.swing > baseTotal * 0.001);
+  }).filter((r) => r.swing > Math.abs(baseTotal) * 0.001);
   rows.sort((a, b) => b.swing - a.swing);
 
   const conservativeInputs = copyInputs(inputs);
@@ -159,16 +220,15 @@ export const runSensitivity = (inputs: ModelInputs): SensitivityResult => {
   return {
     baseTotal,
     rows,
-    conservative: calculateModelOutputs(conservativeInputs).totalCostUSD,
-    upper: calculateModelOutputs(upperInputs).totalCostUSD,
+    conservative: metric(conservativeInputs),
+    upper: metric(upperInputs),
   };
 };
 
-/** Triangular draw between low and high with the mode at 1 (the current value). */
-export const drawFactor = (low: number, high: number): number => {
+/** Triangular draw between low and high with the mode at 1 (the current value); `u` is a uniform 0–1 draw. */
+export const drawFactor = (low: number, high: number, u: number = Math.random()): number => {
   if (high <= low) return 1;
   const mode = clamp(1, low, high);
-  const u = Math.random();
   const c = (mode - low) / (high - low);
   return u < c
     ? low + Math.sqrt(u * (high - low) * (mode - low))

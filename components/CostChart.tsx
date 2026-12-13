@@ -28,21 +28,22 @@ export const CostChart: React.FC<CostChartProps> = ({ outputs }) => {
     { name: 'Health Care', value: outputs.costsUSD.healthCare, color: COLOR_PALETTE.healthCare },
     { name: 'Days Lost to Illness', value: outputs.costsUSD.productivity, color: COLOR_PALETTE.productivity },
     { name: outputs.mortalityMethod === 'daly' ? 'Healthy Years Lost' : 'Premature Deaths', value: outputs.costsUSD.mortality, color: COLOR_PALETTE.mortality },
-    { name: 'Stunting', value: outputs.costsUSD.nutrition, color: COLOR_PALETTE.nutrition },
+    { name: 'Child Deaths (Other Causes)', value: outputs.costsUSD.childDeaths, color: COLOR_PALETTE.childDeaths },
+    { name: 'Child Growth', value: outputs.costsUSD.nutrition, color: COLOR_PALETTE.nutrition },
     { name: 'Time Lost', value: outputs.costsUSD.accessTime, color: COLOR_PALETTE.accessTime },
     { name: 'Carbon (GHG)', value: outputs.costsUSD.carbon, color: COLOR_PALETTE.carbon },
     { name: 'Cholera & Funerals', value: outputs.costsUSD.choleraAndFunerals, color: COLOR_PALETTE.choleraAndFunerals },
     { name: 'Tourism', value: outputs.costsUSD.tourism, color: COLOR_PALETTE.tourism },
   ];
 
-  // Stunting, tourism and carbon are only charted when they are part of the total.
+  // Child growth, tourism and carbon are only charted when they are part of the total.
   const excluded = new Set([
-    ...(outputs.included.nutrition ? [] : ['Stunting']),
+    ...(outputs.included.nutrition ? [] : ['Child Growth']),
     ...(outputs.included.tourism ? [] : ['Tourism']),
     ...(outputs.included.carbon ? [] : ['Carbon (GHG)']),
   ]);
   const data = rawData
-    .filter((d) => !excluded.has(d.name))
+    .filter((d) => !excluded.has(d.name) && d.value > 0)
     .sort((a, b) => b.value - a.value);
 
   return (
@@ -64,7 +65,7 @@ export const CostChart: React.FC<CostChartProps> = ({ outputs }) => {
           <YAxis 
              type="category" 
              dataKey="name" 
-             width={100} 
+             width={130}
              stroke="#475569"
              fontSize={12}
              fontWeight={600}

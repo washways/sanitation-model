@@ -30,7 +30,14 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   dailyTimeForShared: { low: 0, high: 2, basis: '0 to 10 minutes: walking and queuing at shared toilets are not well measured' },
   dalyValueMultiple: { low: 0.5, high: 3, basis: '0.5 to 3 × GDP per person (Woods et al. 2016; WHO Commission on Macroeconomics and Health 2001)' },
   choleraCasesPerYear: { low: 0.5, high: 2, basis: 'Half to double: outbreaks vary a lot from year to year' },
-  attributionStunting: { low: 0, high: 1.5, basis: '0 to 24%: trials found no effect of household WASH on growth' },
+  diarrhoeaEffect: { low: 0.36, high: 1.7, basis: '5% to 24% fewer cases with basic sanitation (Cochrane 2023 upper limit to Wolf et al. 2022), around 14%' },
+  hazGain: { low: -0.6, high: 4.3, basis: '−0.06 SD (lower 95% limit, SHINE: slight harm not ruled out) to +0.43 SD (Cameron et al. 2022, zero to universal coverage), around +0.10' },
+  hazSD: { low: 0.87, high: 1.17, basis: '1.3 to 1.75: height-for-age SDs in DHS surveys (Mei & Grummer-Strawn 2007)' },
+  childMortalityReduction: { low: -1.2, high: 3.4, basis: 'OR 1.12 (upper 95% limit, Masset & Sharma Waddington 2025: harm not ruled out) to OR 0.66 (lower limit, community-wide, Sharma Waddington et al. 2023), around OR 0.90' },
+  uptake: { low: 0.8, high: 1, basis: 'Up to 20% fewer people reached than planned' },
+  useRate: { low: 0.8, high: 1.1, basis: '±10–20%: use is rarely measured' },
+  functionality: { low: 0.8, high: 1.1, basis: '±10–20%: functioning and service continuity' },
+  emptyingCost: { low: 0.5, high: 2, basis: 'Half to double: few cost studies for emptying and treatment' },
   tourismLossPercentage: { low: 0, high: 2, basis: '0 to 10%: no published estimate' },
   emissionFactor: { low: 0.06, high: 2.7, basis: 'Cheng et al. 2022 range (22–1,003 around 377 Mt CO2e)' },
   socialCostOfCarbon: { low: 0.5, high: 1.9, basis: 'US$50–190 per tonne (Rennert et al. 2022)' },
@@ -93,6 +100,65 @@ export const SAFE_MANAGEMENT_COSTING = {
   capitalMaintenanceShare: 0.3,
 };
 
+/**
+ * Evidence scenarios (v3.0.0), set to the modelling scenarios in the revision brief. These are modelling scenarios,
+ * not pooled causal estimates. Growth and all-cause child deaths apply from zero to full community coverage, scaled
+ * by the coverage dose-response. Diarrhoea uses the WHO 2026 burden (household pathway); WHO's estimate implies a
+ * 21% reduction with basic sanitation (Wolf et al. 2022, RR 0.79), so the multiplier = target reduction ÷ 21%.
+ * Sources and reasoning: EVIDENCE.md.
+ * - Conservative: diarrhoea 5% (Cochrane 2023 cluster RCTs, upper limit RR 0.95); no effect on diarrhoea or all-cause
+ *   deaths (Cochrane all-cause mortality RR 0.99; household sanitation OR 1.07) or growth (SHINE, WASH Benefits).
+ * - Reference: diarrhoea 14% (Cochrane 2023 cluster RCTs, RR 0.85–0.87); all-cause child deaths −10%; growth
+ *   +0.10 SD.
+ * - Higher impact: diarrhoea 24% (Wolf et al. 2022, RR 0.76); child deaths −21% (Sharma Waddington et al. 2023,
+ *   community-wide OR 0.79); growth +0.18 SD (Pickering et al. 2015, Mali community-led sanitation).
+ * - Coverage threshold: the reference scenario with growth +0.30 SD (Cameron et al. 2022, ≥50% coverage).
+ */
+const WHO_BASIC_REDUCTION = 0.21;
+const diarrhoea = (reduction: number) => Math.round((reduction / WHO_BASIC_REDUCTION) * 100) / 100;
+export const SCENARIO_EFFECTS: ModelInputs['effects'] = {
+  conservative: { diarrhoeaMorbidity: diarrhoea(0.05), diarrhoeaMortality: 0, childMortalityOR: 1, hazGain: 0 },
+  reference: { diarrhoeaMorbidity: diarrhoea(0.14), diarrhoeaMortality: diarrhoea(0.14), childMortalityOR: 0.9, hazGain: 0.1 },
+  high: { diarrhoeaMorbidity: diarrhoea(0.24), diarrhoeaMortality: diarrhoea(0.24), childMortalityOR: 0.79, hazGain: 0.18 },
+  threshold: { diarrhoeaMorbidity: diarrhoea(0.14), diarrhoeaMortality: diarrhoea(0.14), childMortalityOR: 0.9, hazGain: 0.3 },
+};
+
+/**
+ * Standard deviation of child height-for-age z-scores. Mei & Grummer-Strawn (Bull WHO 2007), 51 DHS surveys: survey
+ * SDs 1.35–1.95 (pooled 1.68); recent surveys tend to be lower. 1.5 is used, range ±15%.
+ */
+export const HAZ_SD = 1.5;
+
+/**
+ * Running cost of faecal sludge management (emptying, transport, treatment): US$7.58 per person per year in Dakar
+ * (Dodane et al. 2012, Environmental Science & Technology). Few other full-chain studies (Daudey 2018).
+ */
+export const FSM_OPERATING_COST = 7.58;
+
+/**
+ * Programme defaults (v3.0.0): improved basic for everyone, reference scenario, S-curve dose-response (the threshold,
+ * linear and concave shapes are compared in the benefit-cost panel), moderate variation in coverage between
+ * communities (no subnational data).
+ */
+export const DEFAULT_PROGRAMME: ModelInputs['programme'] = {
+  delivery: 'full',
+  scenario: 'reference',
+  doseResponse: 'sigmoid',
+  coverageSpread: 'moderate',
+  baselineCoverage: 0.75,
+  uptake: 1,
+  improvedShare: 1,
+  useRate: 0.85,
+  functionality: 0.9,
+  waterReliability: 1,
+  sewerShare: 0.5,
+  onsiteSafeEffect: 0.5,
+  climateResilient: false,
+  horizonYears: 20,
+  rolloutYears: 5,
+  emptyingCostPerPerson: FSM_OPERATING_COST,
+};
+
 /** Used only when a country has no World Bank unit costs (all 45 currently have them): Malawi's 2015 values. */
 export const FALLBACK_INVESTMENT_COSTS = {
   capitalCostUrban: 82,
@@ -104,8 +170,10 @@ export const FALLBACK_INVESTMENT_COSTS = {
   upkeepShare: 0.07,
   lifespanUrban: 17,
   lifespanRural: 8,
-  safeManagementCostUrban: 123,
-  safeManagementCostRural: 77,
+  sewerCostUrban: 221,
+  sewerCostRural: 135,
+  onsiteCostUrban: 25,
+  onsiteCostRural: 19,
   safeManagementLifespan: 20,
   safeManagementUpkeepShare: 0.015,
 };
@@ -141,13 +209,16 @@ export const DEFAULT_INPUTS: ModelInputs = {
     treatmentSeekingRate: 0.60,
     costOutpatient: 2.0,
     costInpatient: 15.0,
+    under5MortalityRate: 40,
+    outOfPocketShare: 0.12,
+    governmentHealthShare: 0.25,
   },
   nutrition: {
     stuntingPrevalence: 0.30,
-    attributionStunting: 0.16, // Danaei et al. 2016: unimproved sanitation
+    hazSD: HAZ_SD,
     wageLossPercent: 0.10, // 10% future wage penalty
     realWageGrowth: 0.015, // Radin et al. 2020
-    includeInTotal: false,
+    includeInTotal: true,
   },
   access: {
     urbanShare: 0.18,
@@ -183,6 +254,8 @@ export const DEFAULT_INPUTS: ModelInputs = {
     withoutSafelyManagedRural: 0.55,
     ...FALLBACK_INVESTMENT_COSTS,
   },
+  programme: DEFAULT_PROGRAMME,
+  effects: SCENARIO_EFFECTS,
   ranges: DEFAULT_RANGES,
 };
 
@@ -190,6 +263,7 @@ export const COLOR_PALETTE = {
   healthCare: '#0B6E80', // Brand Teal
   productivity: '#FFC20E', // Brand Accent (Yellow)
   mortality: '#E2231A', // UNICEF Red (approx for alerts)
+  childDeaths: '#F26A21', // Orange, next to mortality
   nutrition: '#84BD00', // Green
   accessTime: '#00833D', // Dark Green
   choleraAndFunerals: '#80276C', // Purple

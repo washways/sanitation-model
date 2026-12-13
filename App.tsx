@@ -1,7 +1,9 @@
 
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { DEFAULT_INPUTS, SUPPORTED_COUNTRIES } from './constants';
-import { Benchmark, ModelInputs, DataSourceMap, YearExplanation } from './types';
+import { Benchmark, ModelInputs, DataSourceMap, ScenarioKey, YearExplanation } from './types';
+import { SCENARIO_KEYS } from './utils/benefitCost';
+import { SCENARIO_LABELS, withScenario } from './utils/programme';
 import { YearNotice } from './components/YearNotice';
 import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './utils/calculations';
 import { MORTALITY_LABELS, costLabel, downloadAnalysisCsv } from './utils/export';
@@ -14,6 +16,7 @@ const loadComparison = () => import('./components/ComparisonView');
 const CostChart = lazy(() => loadCostChart().then(m => ({ default: m.CostChart })));
 const MonteCarloPanel = lazy(() => loadMonteCarlo().then(m => ({ default: m.MonteCarloPanel })));
 const ComparisonView = lazy(() => loadComparison().then(m => ({ default: m.ComparisonView })));
+const EvidenceView = lazy(() => import('./components/EvidenceView').then(m => ({ default: m.EvidenceView })));
 
 const PanelFallback = () => (
     <div className="h-64 flex items-center justify-center text-sm text-slate-400">Loading…</div>
@@ -62,10 +65,12 @@ const MethodologySection = () => (
             It estimates what a country loses each year because people do not have <strong>at least basic sanitation</strong> (a private improved toilet, JMP definition) or, with the other benchmark, <strong>safely managed sanitation</strong> (excreta also treated and disposed of safely).
             Health losses start from WHO's 2026 country estimates, which measure the sanitation burden against basic sanitation connected to a sewer.
             At the basic benchmark only the part that basic sanitation alone would remove is counted, using WHO's coverage figures and relative risks (Wolf et al. 2022); at the safely managed benchmark all of it is, because WHO has no separate estimate for safely managed sanitation.
-            Costs in the headline total: health care, days lost to illness, premature deaths, time lost to open defecation and shared toilets, cholera and funerals.
+            Since version 3, effects follow the route the evidence supports. Diarrhoea falls for the households reached (household trials and meta-analyses). Child deaths from all causes and child growth depend on <strong>community coverage</strong> and reach everyone in the community, including households that already had a toilet (community-wide trials).
+            Four evidence scenarios are reported (conservative, reference, higher impact, coverage threshold); the conservative one keeps the household trials' finding of no effect on deaths or growth.
+            Costs in the headline total: health care, days lost to illness, diarrhoea deaths, other child deaths, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals.
             Deaths are valued by human capital by default; the value of a statistical life, or healthy years lost (WHO DALYs × GDP per person, which also counts illness), can be chosen instead.
-            Stunting, tourism and carbon are shown separately because the evidence is weak or the cost does not fall on the national economy; each can be added back.
-            Dignity, safety, girls' schooling and the environment are not priced; the "Beyond the money" panel shows who is affected.
+            Tourism and carbon are shown separately because the evidence is weak or the cost does not fall on the national economy.
+            Cognition, anaemia, parasites, dignity, safety and the environment are not priced; the Evidence tab lists them and the "Beyond the money" panel shows who is affected.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-sm leading-relaxed mb-12">
@@ -82,7 +87,7 @@ const MethodologySection = () => (
                     <p className="font-mono text-xs text-brand-accent bg-slate-800 p-2 rounded mb-2">
                         Cost = Cases × Attr% × %Treated × (90% Cost<sub>OP</sub> + 10% Cost<sub>admission</sub>)
                     </p>
-                    <p className="text-xs">Attr% is WHO's share of diarrhoea caused by unsafe sanitation for each country (2023 data, WHO 2026), for example 43% in Malawi, multiplied at the basic benchmark by the share basic sanitation would remove (33% in Malawi). Unit costs are WHO-CHOICE estimates per health-centre visit and hospital bed-day (Stenberg et al. 2018), inflated to the analysis year, plus drugs.</p>
+                    <p className="text-xs">Attr% is WHO's share of diarrhoea caused by unsafe sanitation for each country (2023 data, WHO 2026), for example 43% in Malawi, multiplied at the basic benchmark by the share basic sanitation would remove (33% in Malawi), and by the scenario's effect multiplier (WHO implies a 21% reduction with basic sanitation; the reference scenario uses 14%, from the Cochrane cluster trials). Unit costs are WHO-CHOICE estimates per health-centre visit and hospital bed-day (Stenberg et al. 2018), inflated to the analysis year, plus drugs.</p>
                 </div>
 
                 <div className="mb-6">
@@ -133,12 +138,12 @@ const MethodologySection = () => (
                 </div>
 
                 <div>
-                    <strong className="text-white block mb-1">Stunting (shown separately)</strong>
+                    <strong className="text-white block mb-1">Child growth and child deaths (community coverage)</strong>
                     <p className="font-mono text-xs text-brand-accent bg-slate-800 p-2 rounded mb-2">
-                        Loss = Cohort × Stunt% × Attr% × WagePenalty% × NPV
+                        Stunting' = Φ(Φ⁻¹(Stunt%) − ΔHAZ / SD); Value = Cohort × (Stunt% − Stunting') × WagePenalty% × NPV
                     </p>
                     <p className="text-xs">
-                        16% of stunting caused by unimproved sanitation (<em>Danaei et al. 2016</em>), an upper bound: household WASH trials found no effect on growth. Wage penalty 10% (<em>Hoddinott et al. 2013</em>; <em>Galasso &amp; Wagstaff 2019</em>) over a 40-year working life, wages growing 1.5% a year.
+                        ΔHAZ = effect at full coverage × [f(coverage after) − f(coverage before)], averaged over communities whose coverage varies around the national figure. f is the dose-response (S-curve by default; threshold at 50–75%, linear or concave). Wage penalty 10% (<em>Galasso &amp; Wagstaff 2019</em>) over a 40-year working life, discounted. All-cause child deaths: U5MR × (1 − RR) × the same coverage factor; only deaths beyond the diarrhoea deaths already counted are added.
                     </p>
                 </div>
             </div>
@@ -186,7 +191,7 @@ const MethodologySection = () => (
             <h4 className="text-white font-bold mb-4 uppercase tracking-widest text-xs">How this compares with earlier studies</h4>
             <p className="text-xs text-slate-400 mb-8 max-w-4xl leading-relaxed">
                 The World Bank's earlier Economics of Sanitation studies reported larger losses, for example about 6.4% of GDP for India (2006) and about 2% of GDP for Cambodia, Indonesia, the Philippines and Vietnam combined (Hutton et al. 2008).
-                They attributed most diarrhoea (88%) to water, sanitation and hygiene combined and also counted water-related costs. This tool counts sanitation only, with WHO's 2019 country estimates, so its results are lower. Uncertainty ranges use WHO's and WHO-CHOICE's own 95% intervals where they exist; the "What drives the estimate" chart shows which assumptions matter most.
+                They attributed most diarrhoea (88%) to water, sanitation and hygiene combined and also counted water-related costs. This tool counts sanitation only, with WHO's 2026 country estimates, so its results are lower. Global benefit-cost ratios (Hutton 2013: 5.5; WHO 2026: about 14 for climate-resilient basic sanitation) are benchmarks, not calibration targets. Uncertainty ranges use WHO's and WHO-CHOICE's own 95% intervals where they exist; the "What drives the estimate" chart shows which assumptions matter most.
             </p>
             <h4 className="text-white font-bold mb-4 uppercase tracking-widest text-xs">Primary Data Sources</h4>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 text-xs">
@@ -233,7 +238,7 @@ const linkedCountry = countryCodeFromPath(window.location.pathname, import.meta.
 
 const App = () => {
   const [showIntro, setShowIntro] = useState(!linkedCountry);
-  const [activeTab, setActiveTab] = useState<'analysis' | 'comparison'>('analysis');
+  const [activeTab, setActiveTab] = useState<'analysis' | 'comparison' | 'evidence'>('analysis');
   const [selectedCountry, setSelectedCountry] = useState(linkedCountry || 'MW'); // Default Malawi
   const [inputs, setInputs] = useState<ModelInputs>(DEFAULT_INPUTS);
   // The country's estimated inputs, before any user changes (for the shareable scenario link).
@@ -306,6 +311,11 @@ const App = () => {
     [inputs, otherBenchmark]
   );
   const setBenchmark = (benchmark: Benchmark) => setInputs({ ...inputs, macro: { ...inputs.macro, benchmark } });
+  const scenarioTotals = useMemo(
+    () => Object.fromEntries(SCENARIO_KEYS.map((k) => [k, calculateModelOutputs(withScenario(inputs, k)).totalCostUSD])) as Record<ScenarioKey, number>,
+    [inputs]
+  );
+  const setScenario = (scenario: ScenarioKey) => setInputs({ ...inputs, programme: { ...inputs.programme, scenario } });
   const selectedCountryMeta = useMemo(
       () => SUPPORTED_COUNTRIES.find(country => country.code === selectedCountry),
       [selectedCountry]
@@ -354,7 +364,7 @@ const App = () => {
             </div>
 
             <nav className="order-3 w-full -mt-1 md:mt-0 md:order-none md:w-auto flex items-end self-stretch overflow-x-auto">
-                {([['analysis', 'Single Analysis'], ['comparison', 'Global Comparison']] as const).map(([tab, label]) => (
+                {([['analysis', 'Single Analysis'], ['comparison', 'Global Comparison'], ['evidence', 'Evidence']] as const).map(([tab, label]) => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
@@ -449,6 +459,25 @@ const App = () => {
                                     ))}
                                 </div>
                             </div>
+                            <div className="border-t border-line mt-4 pt-3">
+                                <p className="text-xs font-bold text-slate-500 uppercase">Evidence scenario</p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2" role="group" aria-label="Evidence scenario">
+                                    {SCENARIO_KEYS.map((k) => (
+                                        <button
+                                            key={k}
+                                            onClick={() => setScenario(k)}
+                                            aria-pressed={inputs.programme.scenario === k}
+                                            className={`rounded-lg border px-2 py-2 text-left ${inputs.programme.scenario === k ? 'border-brand-primary bg-brand-primary text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
+                                        >
+                                            <span className="block text-[11px] font-bold uppercase">{SCENARIO_LABELS[k]}</span>
+                                            <span className="block font-mono text-sm">{formatCurrency(scenarioTotals[k])}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="text-[11px] text-slate-500 mt-2">
+                                    Modelling scenarios, not pooled estimates. Conservative: diarrhoea 5% lower, no effect on deaths or child growth (as household trials found). Reference: diarrhoea 14% lower; with full community coverage, child deaths 10% lower and growth +0.10 SD. Higher impact: 24%, 21%, +0.18 SD. Coverage threshold: reference with growth +0.30 SD (Cameron et al.). See the Evidence tab.
+                                </p>
+                            </div>
                         </div>
 
                         {/* Summary Cards */}
@@ -461,7 +490,7 @@ const App = () => {
                             <div className="bg-white p-5 rounded-xl border border-line">
                                 <p className="text-xs font-bold text-slate-500 uppercase mb-1">Impact on Economy</p>
                                 <p className="text-2xl lg:text-3xl font-black text-brand-dark">{formatNumber(outputs.percentGDP)}%</p>
-                                <p className="text-xs text-slate-400 mt-1">of National GDP</p>
+                                <p className="text-xs text-slate-400 mt-1">of GDP, welfare value. Market output (work, earnings, lives by human capital): {formatNumber(outputs.percentGDPOutput)}% of GDP.</p>
                             </div>
                         </div>
 
@@ -506,7 +535,7 @@ const App = () => {
                                  </tbody>
                              </table>
                              <p className="px-6 py-3 text-xs text-slate-500 border-t border-line bg-slate-50">
-                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} deaths and {Math.round(outputs.attributableDalys).toLocaleString('en-US')} healthy years of life (DALYs) lost a year that {inputs.macro.benchmark === 'basic' ? 'basic' : 'safely managed'} sanitation would prevent.
+                                 {Math.round(outputs.attributableDeaths).toLocaleString('en-US')} diarrhoea deaths and {Math.round(outputs.attributableDalys).toLocaleString('en-US')} healthy years of life (DALYs) lost a year that {inputs.macro.benchmark === 'basic' ? 'basic' : 'safely managed'} sanitation would prevent{outputs.childDeathsExtra > 0 ? `, plus about ${Math.round(outputs.childDeathsExtra).toLocaleString('en-US')} child deaths from other causes through community coverage (counted beyond diarrhoea, not added twice)` : ''}.
                                  {' '}The health loss in the total is valued by {MORTALITY_LABELS[inputs.macro.mortalityMethod]}. The other ways:{' '}
                                  {(['humanCapital', 'vsl', 'daly'] as const).filter((m) => m !== inputs.macro.mortalityMethod).map((m, n) => (
                                      <React.Fragment key={m}>{n > 0 ? '; ' : ''}{MORTALITY_LABELS[m]} {formatCurrency(m === 'vsl' ? outputs.mortalityVslUSD : m === 'daly' ? outputs.mortalityDalyUSD : outputs.mortalityHumanCapitalUSD)}</React.Fragment>
@@ -541,9 +570,13 @@ const App = () => {
 
                 <MobileStickyFooter outputs={outputs} currency={inputs.macro.currencyCode} />
              </div>
-        ) : (
+        ) : activeTab === 'comparison' ? (
             <div className="h-full overflow-hidden">
                 <Suspense fallback={<PanelFallback />}><ComparisonView /></Suspense>
+            </div>
+        ) : (
+            <div className="h-full overflow-hidden">
+                <Suspense fallback={<PanelFallback />}><EvidenceView inputs={inputs} countryName={selectedCountryName} /></Suspense>
             </div>
         )}
 

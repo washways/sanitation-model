@@ -107,6 +107,18 @@ const INDICATORS = {
     shortLabel: 'Children 0-14',
     link: 'https://data.worldbank.org/indicator/SP.POP.0014.TO.ZS',
   },
+  OUT_OF_POCKET: {
+    code: 'SH.XPD.OOPC.CH.ZS',
+    label: 'Out-of-pocket expenditure (% of current health expenditure)',
+    shortLabel: 'Out-of-pocket health spending',
+    link: 'https://data.worldbank.org/indicator/SH.XPD.OOPC.CH.ZS',
+  },
+  GOVERNMENT_HEALTH: {
+    code: 'SH.XPD.GHED.CH.ZS',
+    label: 'Domestic general government health expenditure (% of current health expenditure)',
+    shortLabel: 'Government health spending',
+    link: 'https://data.worldbank.org/indicator/SH.XPD.GHED.CH.ZS',
+  },
   OFFICIAL_FX: {
     code: 'PA.NUS.FCRF',
     label: 'Official exchange rate (LCU per US$, period average)',
@@ -134,6 +146,8 @@ const FIELD_INDICATORS: [keyof CountryApiData['fields'], IndicatorDefinition][] 
   ['basicSanitationRural', INDICATORS.BASIC_RURAL],
   ['children0to14Share', INDICATORS.CHILDREN_0_14],
   ['exchangeRate', INDICATORS.OFFICIAL_FX],
+  ['outOfPocketShare', INDICATORS.OUT_OF_POCKET],
+  ['governmentHealthShare', INDICATORS.GOVERNMENT_HEALTH],
 ];
 
 interface WBResponseItem {

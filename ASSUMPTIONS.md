@@ -1,6 +1,6 @@
 # Model assumptions and their evidence
 
-Reviewed 2026-11-26 (v1.6.0); health data and benchmarks revised 2026-12-12 (v2.0.0). Each default is listed with its value, where it comes from, and how solid it is.
+Reviewed 2026-11-26 (v1.6.0); health data and benchmarks revised 2026-12-12 (v2.0.0); causal framework, evidence scenarios and lifecycle benefit-cost revised 2026-12-12 (v3.0.0, see [MODEL_REVISION.md](MODEL_REVISION.md) and [EVIDENCE.md](EVIDENCE.md)). Each default is listed with its value, where it comes from, and how solid it is.
 **Strong** = recent peer-reviewed or WHO/World Bank figure. **Reasonable** = defensible proxy or convention. **Weak** = little or no direct evidence; treat as illustrative and replace with local data when possible.
 Every value can be changed in the Inputs panel, and each input's source badge repeats the note.
 
@@ -18,10 +18,12 @@ WHO's 2026 burden estimates (2023 data) measure the sanitation burden against ev
 - The basic-sanitation relative risk is not statistically significant (its interval includes 1.03). The uncertainty range for the basic share therefore runs from 0 to the value with RR 0.61 (Malawi 75%).
 - Before v2.0.0 the full WHO burden (2019) was counted against basic sanitation, so the health losses at the basic benchmark were about 2.5–6 times too high (Malawi 3 times).
 
-Access time and carbon are the same at both benchmarks (open defecation; people without basic sanitation). Stunting uses the Danaei et al. share at both.
+Access time and carbon are the same at both benchmarks (open defecation; people without basic sanitation). Community effects (child deaths, growth) depend on coverage with improved facilities, so they are the same at both benchmarks.
 
-**Headline total:** health care, days lost to illness, premature deaths, time lost to open defecation, cholera and funerals.
-**Shown separately** (can be added to the total in Inputs): stunting, tourism, carbon. See each section for why.
+Since v3.0.0 the WHO-based diarrhoea effect is multiplied by the evidence scenario's factor: WHO's figures imply a 21% reduction with basic sanitation, and the scenarios use 5% / 14% / 24% (factor = reduction ÷ 21%). The same factor applies at the safely managed benchmark.
+
+**Headline total:** health care, days lost to illness, diarrhoea deaths, child deaths from other causes, child growth (future earnings), time lost to open defecation and shared toilets, cholera and funerals.
+**Shown separately** (can be added to the total in Inputs): tourism, carbon. See each section for why.
 
 ## Data sources
 ### World Bank (by country, analysis year; one request per country)
@@ -29,7 +31,8 @@ Access time and carbon are the same at both benchmarks (open defecation; people 
 |---|---|---|
 | Population | SP.POP.TOTL | |
 | GDP per person | NY.GDP.PCAP.CD | |
-| Under-5 mortality | SH.DYN.MORT | |
+| Under-5 mortality | SH.DYN.MORT | UN IGME estimates. Baseline risk for the all-cause child deaths pathway (v3.0.0) |
+| Health spending paid out of pocket / by government | SH.XPD.OOPC.CH.ZS, SH.XPD.GHED.CH.ZS | WHO Global Health Expenditure Database. Splits treatment savings between households and government (v3.0.0) |
 | Birth rate | SP.DYN.CBRT.IN | Used for the under-5 share of the population |
 | Children aged 0-14 | SP.POP.0014.TO.ZS | Minus the under-5 share = children aged 5-14 (valued at a lower rate) |
 | Health spending per person | SH.XPD.CHEX.PC.CD | Only used where WHO-CHOICE has no estimate |
@@ -37,7 +40,7 @@ Access time and carbon are the same at both benchmarks (open defecation; people 
 | Open defecation | SH.STA.ODFC.ZS, .UR.ZS, .RU.ZS | National, urban and rural. SH.STA.ODEF.ZS no longer exists |
 | Urban population | SP.URB.TOTL.IN.ZS | Weights the urban and rural figures |
 | Official exchange rate | PA.NUS.FCRF | For the analysis year, so local-currency results are in the same year's prices as the US$ results. Today's market rate (open.er-api.com) is used only if the official rate is missing or is for an older currency unit (more than 10× different; e.g. Zimbabwe, Somalia) |
-| Stunting | SH.STA.STNT.ZS | Survey-based, most recent value up to the analysis year |
+| Stunting | SH.STA.STNT.ZS | UNICEF/WHO/World Bank Joint Malnutrition Estimates (survey-based), most recent value up to the analysis year |
 | Deaths from unsafe WASH | SH.STA.WASH.P5 | Only a fallback now; WHO's sanitation-specific estimates are used where they exist |
 | Tourism receipts | ST.INT.RCPT.CD | |
 | US GDP per person, US GDP deflator | NY.GDP.PCAP.CD, NY.GDP.DEFL.ZS (USA) | For the VSL transfer and to inflate WHO-CHOICE 2010 costs |
@@ -108,14 +111,22 @@ Shown in the app and the PDF as counts, not in the total: women and girls withou
 | Cost per case | One hospital admission + 4 lost working days at 50% of the wage | Outbreak response (surveillance, vaccination) not included | Weak |
 | Sanitation share | Same as diarrhoea | Cholera spreads mainly through water; the share is an approximation | Weak |
 
-## Shown separately: stunting
-Not in the total by default: the WASH Benefits (Bangladesh, Kenya) and SHINE (Zimbabwe) trials found household WASH did not improve child growth (Pickering et al. 2019).
+## Community effects: child deaths and child growth (v3.0.0)
+In the total since v3.0.0. The household trials (WASH Benefits Bangladesh and Kenya, SHINE) found no growth effect from household sanitation, and that finding is kept: the conservative scenario has no effect on growth or deaths. But those trials did not test community-wide coverage, which community-wide trials (Mali, Cameron et al.'s four-country analysis) and a mortality meta-analysis (Sharma Waddington et al. 2023: community-wide OR 0.79, household 1.07) link to effects. So these effects run through **community coverage**, not through the households reached.
 | Assumption | Default | Evidence | Rating |
 |---|---|---|---|
-| Share of stunting caused by unsafe sanitation | 16% | Danaei et al. 2016: 7.2 of 44.1 million cases. An upper bound. Range 0–24% | Weak (upper bound) |
-| Future wage penalty | 10% | Hoddinott et al. 2013; Galasso & Wagstaff 2019 (about 7%) | Reasonable |
-| Real wage growth | 1.5% a year | Radin et al. 2020 | Reasonable |
-| Working life | Ages 15–55 | Convention | Reasonable |
+| Community coverage today | Improved facilities, own or shared (JMP basic + limited), urban and rural weighted | World Bank / JMP | Strong (national) |
+| Coverage across communities | Beta distribution around national coverage, concentration 6 ("moderate"); options: same everywhere, wide (2) | No subnational data; DHS cluster data would replace it | Weak |
+| Dose-response | S-curve (logistic centred at 50%); threshold (0 below 50%, full from 75%), linear and concave compared | Cameron et al. 2022 threshold; one analysis | Weak |
+| All-cause child deaths, zero to full coverage | Conservative 0, reference −10%, higher −21%, threshold −10% | Modelling scenarios; −21% = Sharma Waddington et al. 2023 community-wide OR 0.79 | Reasonable (higher) / Weak (reference) |
+| Deaths counted | All-cause deaths avoided above the diarrhoea under-5 deaths already counted; never the sum | Reconciles all-cause and cause-specific | Strong (method) |
+| Odds ratio to risk | RR = OR ÷ (1 − p₀ + p₀·OR) with p₀ = U5MR | Zhang & Yu 1998 | Strong |
+| Growth, zero to full coverage | Conservative 0, reference +0.10 SD, higher +0.18 SD, threshold +0.30 SD | Pickering et al. 2015 (+0.18); Cameron et al. 2022 (+0.30 at ≥50% coverage) | Reasonable |
+| Height-for-age to stunting | Normal distribution: p' = Φ(Φ⁻¹(p) − Δ/σ), σ = 1.5 (range 1.3–1.75) | Mei & Grummer-Strawn 2007 (DHS SDs 1.35–1.95) | Reasonable |
+| Future wage penalty (stunted) | 10% | Galasso & Wagstaff 2019 (7–10%) | Reasonable |
+| Cohorts | Each year's birth cohort; survivors only | Standard incidence approach | Reasonable |
+| Real wage growth / working life | 1.5% a year; ages 15–55 | Radin et al. 2020; convention | Reasonable |
+| Cognition | Not valued separately (part of the stunting penalty; a 0.1 SD cognitive gain is not a 10% earnings gain) | Tofail et al. 2025 | n/a |
 
 ## Shown separately: tourism
 | Assumption | Default | Evidence | Rating |
@@ -130,8 +141,17 @@ Excluded because (1) basic pit latrines emit as much methane as unimproved ones 
 | Emission factor | 35 kg CO2e/person/year (IPCC); SCARE 52 kg | Cheng et al. 2022: 377 Mt CO2e a year (range 22–1,003) | Reasonable |
 | Social cost of carbon | US$100/t | Recent central estimates about US$185–190/t (Rennert et al. 2022; US EPA 2023) | Reasonable |
 
-## Benefit-cost: reaching basic sanitation for everyone (v1.7.0; sourced costs since v1.7.1)
-Yearly cost = (build cost × (1 + programme delivery)) × capital recovery factor at the discount rate over the toilet's life, + yearly upkeep. Yearly benefit = the headline total. Benefit-cost ratio = benefit ÷ cost. Payback = upfront cost ÷ (benefit − upkeep), undiscounted, flagged when longer than the people-weighted toilet life.
+## Benefit-cost: the programme over its life (v3.0.0; sourced costs since v1.7.1)
+Since v3.0.0: present values over a 20-year appraisal period at the discount rate. Building is spread evenly over 5 years; facilities are renewed at the end of their life; the value left at the end (straight-line) is credited; upkeep and (safely managed onsite) emptying are paid every year for facilities in service; benefits phase in as facilities are completed. Benefit-cost ratio = PV benefits ÷ PV costs; NPV = PV benefits − PV costs; payback = first year cumulative undiscounted benefits cover cumulative costs. Benefits follow the **programme as specified** (delivery, reach, share improved, use, functioning, water), not the full counterfactual used for the headline loss.
+
+| Assumption | Default | Evidence | Rating |
+|---|---|---|---|
+| Delivery | Improved basic for everyone (reach 100%, use 85%) | Presets: household latrines (reach 50%, use 80%), community-wide ODF (reach 90%, 60% improved) | Weak (presets) |
+| Use and functioning | 85% and 90% = typical of the trials, so no adjustment; lower values scale benefits down | Trial conditions | Weak |
+| Climate-resilient design | +10% building cost, +5 points functioning | WHO 2026 (climate-proofing about a tenth of costs, secondary reporting) | Weak (exploratory) |
+| Perspectives | Households (out-of-pocket treatment, funerals), government (public health spending), economy (work, earnings, lives by human capital), welfare (total). Overlapping, not added | World Bank SH.XPD.OOPC.CH.ZS, SH.XPD.GHED.CH.ZS | Reasonable |
+
+Before v3.0.0: yearly cost = (build cost × (1 + programme delivery)) × capital recovery factor + upkeep; yearly benefit = the full headline total with everyone reached at once.
 
 Unit costs come from Hutton & Varughese (2016), *The Costs of Meeting the 2030 Sustainable Development Goal Targets on Drinking Water, Sanitation, and Hygiene*, World Bank WSP: table E.1 (capital cost per person served, US$ 2015, hardware + software, by country), table D.1 (technology mix) and table D.2 (life, maintenance, operating costs). Values for the 45 countries are in `data/sanitationUnitCosts.json`, inflated to the analysis year with the US GDP deflator.
 
@@ -152,18 +172,21 @@ Yearly cost = the basic cost above + safe management for everyone without safely
 | Assumption | Default | Evidence | Rating |
 |---|---|---|---|
 | People without safely managed sanitation | JMP urban and rural (san_sm_u / san_sm_r), at least the share without basic | JMP 2025 world file, in `data/sanitationLadder.json`. JMP has no estimate for 11 countries (Angola, Burundi, Eritrea, Guinea, Haiti, Liberia, Mauritania, Solomon Islands, South Sudan, Sudan, Timor-Leste) and none for urban Rwanda and Zambia: there the median ratio of safely managed to basic coverage in the other countries is applied to basic coverage | Strong (JMP) / Weak (fallback) |
-| Safe management cost per person, on top of the toilet | Urban: 50% sewer connection with treatment + 50% septic tank with faecal sludge management (Malawi US$155 in 2023 prices). Rural: 50% sewerage + 50% pit latrine with FSM (Malawi US$97) | Hutton & Varughese 2016, table D.1 (50/50 baseline mix) and table E.1 incremental costs (columns 12–15). Rural is on the high side: many rural pits are safely managed by being covered and left in place. Djibouti's urban FSM cost (US$1,399 in 2015) is an outlier in the source | Reasonable |
+| Sewer or onsite | Sewer share 50% (the study's baseline mix); 0% = safely managed onsite, 100% = sewerage with treatment | Hutton & Varughese 2016, table D.1 | Reasonable |
+| Safe management cost per person, on top of the toilet | Sewer connection with treatment, and onsite faecal sludge management, separately (since v3.0.0) | Hutton & Varughese 2016, table E.1 incremental costs (columns 12–15). Rural is on the high side: many rural pits are safely managed by being covered and left in place. Djibouti's urban FSM cost (US$1,399 in 2015) is an outlier in the source | Reasonable |
+| Emptying and treatment running cost (onsite) | US$7.58 per person a year | Dodane et al. 2012 (Dakar); one city | Weak |
 | Lifespan | 20 years | Table D.2: sewerage, septic tanks and treatment plants | Reasonable |
-| Upkeep | 30% of capital once per 20-year life (1.5% a year) | Table D.2. **No operating cost** for emptying, transport or treatment is given, so the yearly cost is understated and the ratio overstated | Weak |
-| Benefits | Full WHO sanitation burden + the same access-time losses | See "Health losses at each benchmark" | Reasonable |
+| Upkeep | 30% of capital once per 20-year life (1.5% a year) | Table D.2 | Reasonable |
+| Health benefit | Sewer: full WHO sanitation burden (basic + sewer). Onsite: basic share + 50% of the extra (modelled; range 0–100%) | No direct estimate for safely managed onsite sanitation | Weak (onsite) |
 
 Caveats: the study extrapolated unit costs from similar countries where it had no data, so treat them as order-of-magnitude. Some country values are odd: Ethiopia's pour-flush latrine is US$329 per person in 2015 (dry pit US$55), and Eritrea's appears to be extrapolated from it, so their ratios (about 0.3) mostly reflect this; DR Congo and Liberia have high urban septic-tank costs. The headline total is conservative (sanitation only, human capital valuation, stunting excluded), so ratios are lower than in published sanitation studies, which include more benefits and value deaths with VSL.
 
 ## Uncertainty
 - Each uncertain input has a low and high value (`inputs.ranges`): WHO's and WHO-CHOICE's 95% intervals where the country has them, otherwise the defaults in `constants.ts` (each with its basis).
 - **What drives the estimate** (tornado chart): the total with one input at a time at each end of its range.
-- **Conservative / upper scenarios**: every input at the end of its range that lowers / raises the total at once. Deliberately extreme.
-- **Monte Carlo**: each input drawn from a triangular distribution over its range, independently; 90% range shown.
+- **All inputs low / high**: every input at the end of its range that lowers / raises the total at once. Deliberately extreme; not the evidence scenarios.
+- **Evidence scenarios** (v3.0.0): conservative, reference, higher impact, coverage threshold (see "Community effects"); all are always computed and shown.
+- **Monte Carlo**: each input drawn from a triangular distribution over its range. Effect sizes (diarrhoea reduction, child deaths, growth) are drawn with correlation 0.5 (Gaussian copula) because the studies overlap; their ranges come from published 95% intervals and include slight harm where the intervals allow it (child mortality OR up to 1.12, growth down to −0.06 SD). Other inputs independent. The LDC results (`results/LDC_RESULTS.md`) also report, per country, the share of draws in which the benefit-cost ratio exceeds 1.
 - Shared links carry any changed inputs as query parameters (e.g. `?access.dailyTimeForODRural=0.25`).
 
 ## Comparison with earlier studies
@@ -186,6 +209,16 @@ v2.0.0 (WHO 2026 data, two benchmarks; headline total, share of GDP, benefit-cos
 | Niger | US$130m (0.77%), ratio 0.5 | US$195m (1.15%), ratio 0.4 |
 
 The basic headline is now much lower because only the part of the sanitation burden that basic sanitation removes is counted. With the core benefits, the safely managed ratio is below 1 in all countries except Kiribati and Solomon Islands. Its cost leaves out emptying and treatment running costs.
+
+v3.0.0 (basic benchmark, improved basic for everyone, lifecycle benefit-cost; conservative / reference / higher impact). Full results for every LDC, regional and LDC totals: [results/LDC_RESULTS.md](results/LDC_RESULTS.md).
+| Country | Loss a year, reference | Benefit-cost |
+|---|---|---|
+| Malawi | US$33.6m (v2.1.0: US$35.8m) | 0.36 / 0.57 / 0.77 (v2.1.0: 0.61) |
+| Bangladesh | US$506m (v2.1.0: US$498m) | 2.44 / 2.75 / 3.07 (v2.1.0: 2.75) |
+| Niger | US$194m (v2.1.0: US$144m) | 0.38 / 0.72 / 1.06 (v2.1.0: 0.54) |
+| All 44 LDCs | US$4.8bn (v2.1.0: US$4.0bn) | 0.47 / 0.78 / 1.09 (v2.1.0: 0.65) |
+
+Constant 2025 US$. Losses rise most where coverage is low and child mortality high (community effects); the diarrhoea line falls (14% reduction instead of WHO's implied 21%).
 
 ## Sources
 - WHO (2026). *Burden of disease from unsafe drinking-water, sanitation and hygiene: levels and trends, 2000–2023.* Geneva: WHO. ISBN 978-92-4-012709-8. Web annex (launch version) with country deaths, DALYs, attributable fractions and exposure.

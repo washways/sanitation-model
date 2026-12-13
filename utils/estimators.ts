@@ -1,13 +1,13 @@
 import {
-  DEFAULT_RANGES, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, LATRINE_UPGRADE, SAFE_MANAGEMENT_COSTING,
-  SANITATION_COSTING, SANITATION_RELATIVE_RISK,
+  DEFAULT_PROGRAMME, DEFAULT_RANGES, EMISSION_PRESETS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
+  SAFE_MANAGEMENT_COSTING, SANITATION_COSTING, SANITATION_RELATIVE_RISK, SCENARIO_EFFECTS,
 } from '../constants';
 import { CountryApiData, DataSourceInfo, DataSourceMap, ModelInputs, UncertaintyRanges } from '../types';
 import EVIDENCE from '../data/countryEvidence.json';
 import SANITATION_UNIT_COSTS from '../data/sanitationUnitCosts.json';
 import SANITATION_LADDER from '../data/sanitationLadder.json';
 import WHO_BURDEN from '../data/whoBurden.json';
-import { AGE_AT_DEATH_UNDER5 } from './calculations';
+import { AGE_AT_DEATH_UNDER5, STANDARD_LIFE_EXPECTANCY } from './calculations';
 
 type RawFieldKey = keyof CountryApiData['fields'];
 
@@ -32,8 +32,6 @@ const WASH_DIARRHOEA_PAF = 0.69;
 const TOTAL_DIARRHOEA_DEATHS_2019 = 1035 / WASH_DIARRHOEA_PAF; // thousand, about 1.5 million
 export const SANITATION_DIARRHOEA_PAF = Math.round((564 / TOTAL_DIARRHOEA_DEATHS_2019) * 100) / 100; // 0.38
 const UNDER5_SHARE_OF_DIARRHOEA_DEATHS = 273 / 1035; // about 0.26
-// Danaei et al. (2016) PLOS Med 13:e1002164: 7.2 of 44.1 million stunting cases attributable to unimproved sanitation.
-export const SANITATION_STUNTING_PAF = Math.round((7.2 / 44.1) * 100) / 100; // 0.16
 // Haacker, Hallett & Atun (2020) Health Policy Plan: at least 5% for low- and lower-middle-income countries.
 export const DEFAULT_DISCOUNT_RATE = 0.05;
 // Extra time per person per day for open defecation vs a home latrine: about 10 minutes
@@ -43,8 +41,6 @@ export const OD_HOURS_PER_DAY = 10 / 60;
 export const SHARED_HOURS_PER_DAY = 5 / 60;
 // Value of a DALY: 1 × GDP per person, the middle of 0.5× (Woods et al. 2016) to 3× (WHO CMH 2001).
 export const DALY_VALUE_MULTIPLE = 1;
-// WHO's standard life table for years of life lost has a life expectancy at birth of about 92.
-const STANDARD_LIFE_EXPECTANCY = 92;
 // Drugs and supplies, not included in WHO-CHOICE unit costs (approximate).
 const DRUGS_OUTPATIENT_USD = 0.5; // oral rehydration salts + 10-day zinc course
 const DRUGS_INPATIENT_USD = 3; // IV fluids, ORS, zinc, antibiotics when needed
@@ -190,8 +186,8 @@ type LadderYear = { u: LadderArea; r: LadderArea };
 const LADDER = (SANITATION_LADDER as { countries: Record<string, Record<string, LadderYear>> }).countries;
 const INVESTMENT_KEYS = [
   'capitalCostUrban', 'capitalCostRural', 'upgradeShareUrban', 'upgradeShareRural', 'upgradeCostPerPerson', 'programmeShare',
-  'upkeepShare', 'lifespanUrban', 'lifespanRural', 'safeManagementCostUrban', 'safeManagementCostRural', 'safeManagementLifespan',
-  'safeManagementUpkeepShare',
+  'upkeepShare', 'lifespanUrban', 'lifespanRural', 'sewerCostUrban', 'sewerCostRural', 'onsiteCostUrban', 'onsiteCostRural',
+  'safeManagementLifespan', 'safeManagementUpkeepShare',
 ] as const;
 
 /** Latest JMP service-ladder year at or before the analysis year. */
@@ -317,21 +313,25 @@ const estimateInvestment = (
   const fsmUrban = c.urbanSepticFSM * f;
   const sewerRural = c.ruralPitSewerageTreatment * f;
   const fsmRural = c.ruralPitFSM * f;
-  const safeUrban = S.sewerShare * sewerUrban + (1 - S.sewerShare) * fsmUrban;
-  const safeRural = S.sewerShare * sewerRural + (1 - S.sewerShare) * fsmRural;
   const safeUpkeep = S.capitalMaintenanceShare / S.lifespan;
-  const smNote = 'Only used at the safely managed benchmark, for everyone without safely managed sanitation (people without basic also need a latrine, costed above).';
-  sources.safeManagementCostUrban = wb('World Bank (Hutton & Varughese 2016)',
-    `On top of the toilet: half sewer connection with treatment (${usd(sewerUrban)}) and half septic tank emptying with faecal sludge treatment (${usd(fsmUrban)}), the study's baseline mix for safely managed sanitation. ${smNote} ${priceNote} ${caveat}`);
-  sources.safeManagementCostRural = wb('World Bank (Hutton & Varughese 2016)',
-    `On top of the latrine: half sewerage with treatment (${usd(sewerRural)}) and half pit emptying with faecal sludge treatment (${usd(fsmRural)}), the study's baseline mix. Many rural pits are safely managed by being covered and left in place, which costs less, so this is on the high side for rural areas. ${smNote} ${priceNote}`);
+  const smNote = 'Only used at the safely managed benchmark, for everyone without safely managed sanitation (people without basic also need a latrine, costed above). The sewer share under the programme settings sets the mix (the study\'s baseline is half and half).';
+  sources.sewerCostUrban = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the toilet: sewer connection with wastewater treatment, per person. ${smNote} ${priceNote} ${caveat}`);
+  sources.sewerCostRural = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the latrine: sewerage with treatment, per person (rarely used in rural areas). ${smNote} ${priceNote}`);
+  sources.onsiteCostUrban = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the toilet: septic tank emptying with faecal sludge treatment (capital), per person. Running costs of emptying are a separate programme input. ${smNote} ${priceNote}`);
+  sources.onsiteCostRural = wb('World Bank (Hutton & Varughese 2016)',
+    `On top of the latrine: pit emptying with faecal sludge treatment (capital), per person. Many rural pits are safely managed by being covered and left in place, which costs less, so this is on the high side for rural areas. ${smNote} ${priceNote}`);
   sources.safeManagementLifespan = wb('World Bank (Hutton & Varughese 2016)', `${S.lifespan} years for sewerage, septic tanks and treatment plants.`);
   sources.safeManagementUpkeepShare = wb('World Bank (Hutton & Varughese 2016)',
     `Capital maintenance of ${pct(S.capitalMaintenanceShare)} of the build cost once in a ${S.lifespan}-year life (${pct(safeUpkeep)} a year). The study gives no operating cost for emptying, transport or running treatment plants, so the yearly cost is understated: add your own figure here if you have one.`);
 
   return {
-    safeManagementCostUrban: round(safeUrban, 1),
-    safeManagementCostRural: round(safeRural, 1),
+    sewerCostUrban: round(sewerUrban, 1),
+    sewerCostRural: round(sewerRural, 1),
+    onsiteCostUrban: round(fsmUrban, 1),
+    onsiteCostRural: round(fsmRural, 1),
     safeManagementLifespan: S.lifespan,
     safeManagementUpkeepShare: round(safeUpkeep, 3),
     capitalCostUrban: round(urban, 1),
@@ -736,6 +736,33 @@ export const estimateInputs = (
     ? withTone(tourismField.source)
     : estimateSource('Estimated tourism receipts', 'Tourism receipts estimated as 2% of total GDP because no aligned World Bank value was available.');
 
+  // --- Who pays for treatment (perspectives) ---
+  const oopField = getField(rawData, 'outOfPocketShare');
+  const govField = getField(rawData, 'governmentHealthShare');
+  const outOfPocketShare = has(oopField?.value) ? oopField!.value! / 100 : 0.3;
+  const governmentHealthShare = has(govField?.value) ? govField!.value! / 100 : 0.3;
+  sources.outOfPocketShare = has(oopField?.value)
+    ? withTone(oopField!.source, { notes: `${oopField!.value!.toFixed(1)}% of health spending is paid by households out of pocket. Used only to split treatment costs avoided by who pays (household savings).` })
+    : estimateSource('Default', 'No World Bank figure; 30% assumed. Used only to split treatment costs by who pays.');
+  sources.governmentHealthShare = has(govField?.value)
+    ? withTone(govField!.source, { notes: `${govField!.value!.toFixed(1)}% of health spending is paid by government from domestic funds. Used only to split treatment costs avoided by who pays (government savings). The rest is external aid and other private spending.` })
+    : estimateSource('Default', 'No World Bank figure; 30% assumed. Used only to split treatment costs by who pays.');
+  sources.under5MortalityRate = u5MortalityField?.value
+    ? withTone(u5MortalityField.source, { notes: `${u5MortalityRate.toFixed(1)} deaths before age 5 per 1,000 live births, all causes. Sets the child deaths the community-coverage effect applies to, and the baseline risk used to turn odds ratios into risk ratios.` })
+    : estimateSource('Default', 'No World Bank figure; 40 per 1,000 assumed.');
+
+  sources.emptyingCostPerPerson = {
+    label: 'Dodane et al. 2012', kind: 'assumption', sourceName: 'Dodane et al. 2012 (Dakar)', tone: 'warning',
+    link: 'https://doi.org/10.1021/es2045234',
+    notes: `Running cost of emptying, transport and treatment of faecal sludge: US$${FSM_OPERATING_COST} per person per year in Dakar, Senegal (Dodane et al. 2012). Not adjusted for this country: few full-chain cost studies exist (Daudey 2018). Used only for safely managed onsite sanitation.`,
+  };
+
+  // --- Community coverage today: improved facilities, basic or shared (JMP) ---
+  const baselineCoverage = Math.min(1,
+    urbanShare * (1 - withoutBasicUrban + sharedUrban) + (1 - urbanShare) * (1 - withoutBasicRural + sharedRural));
+  sources.baselineCoverage = derivedFrom(sources.withoutBasicRural, 'World Bank (JMP)',
+    `People using an improved toilet, their own or shared (basic + limited): ${Math.round(baselineCoverage * 100)}%, urban and rural weighted by population. Unimproved latrines and open defecation are counted as not covered, because they keep contaminating the surroundings. Sets where the country sits on the coverage dose-response curve for community effects.`);
+
   const inputs: ModelInputs = {
     macro: {
       analysisYear,
@@ -766,13 +793,16 @@ export const estimateInputs = (
       treatmentSeekingRate: round(seekRate, 2),
       costOutpatient: round(costOutpatient, 2),
       costInpatient: round(costInpatient, 2),
+      under5MortalityRate: round(u5MortalityRate, 1),
+      outOfPocketShare: round(outOfPocketShare, 3),
+      governmentHealthShare: round(governmentHealthShare, 3),
     },
     nutrition: {
       stuntingPrevalence,
-      attributionStunting: SANITATION_STUNTING_PAF,
+      hazSD: HAZ_SD,
       wageLossPercent: 0.1,
       realWageGrowth: 0.015,
-      includeInTotal: false,
+      includeInTotal: true,
     },
     access: {
       urbanShare: round(urbanShare),
@@ -808,6 +838,8 @@ export const estimateInputs = (
       withoutSafelyManagedRural: round(withoutSafelyManagedRural),
       ...investment,
     },
+    programme: { ...DEFAULT_PROGRAMME, baselineCoverage: round(baselineCoverage, 3) },
+    effects: SCENARIO_EFFECTS,
     ranges,
   };
 
@@ -833,10 +865,8 @@ export const estimateInputs = (
     'Discount rate 5%. The usual 3% in global health is low for countries with fast-growing incomes; Haacker, Hallett & Atun (Health Policy and Planning, 2020) recommend at least 5% for low- and lower-middle-income countries. Try 3% as a sensitivity check.'
   );
   sources.workingDaysPerYear = assumptionSource('Standard assumption', 'Working days per year fixed at 260.');
-  sources.attributionStunting = assumptionSource(
-    'Danaei et al. 2016',
-    `${Math.round(SANITATION_STUNTING_PAF * 100)}% of stunting attributable to unimproved sanitation (7.2 of 44.1 million cases; Danaei et al., PLOS Medicine 2016). Treat as an upper bound: three large trials (WASH Benefits Bangladesh and Kenya, SHINE Zimbabwe) found household WASH did not improve child growth. That is why stunting is shown separately and not in the total unless you include it.`
-  );
+  sources.hazSD = assumptionSource('Mei & Grummer-Strawn 2007',
+    `Height-for-age z-scores of children under 5 are taken as normally distributed with standard deviation ${HAZ_SD}: across 51 DHS surveys the SD ranged 1.35–1.95 (pooled 1.68; Mei & Grummer-Strawn, Bull WHO 2007), and recent surveys tend to be lower. Centred so that the share below −2 equals current stunting. A gain in height-for-age shifts the whole distribution; the share that moves above −2 is the stunting avoided. DHS microdata would give the actual distribution.`);
   sources.wageLossPercent = assumptionSource(
     'Literature estimate',
     'Adults who were stunted earn less: Hoddinott et al. (2013) find 1 SD more height-for-age goes with 21% higher household spending; Galasso & Wagstaff (2019) put the population-wide income penalty at about 7%. 10% is a conservative middle value.'

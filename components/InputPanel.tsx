@@ -1,7 +1,8 @@
 
 import React, { useState, useEffect } from 'react';
-import { ModelInputs, MacroInputs, HealthInputs, NutritionInputs, AccessTimeInputs, OtherCostsInputs, CarbonInputs, InvestmentInputs, DataSourceInfo, DataSourceMap } from '../types';
+import { ModelInputs, MacroInputs, HealthInputs, NutritionInputs, AccessTimeInputs, OtherCostsInputs, CarbonInputs, InvestmentInputs, DataSourceInfo, DataSourceMap, ProgrammeInputs, ScenarioEffects, ScenarioKey, Delivery, DoseResponse, CoverageSpread } from '../types';
 import { EMISSION_PRESETS } from '../constants';
+import { COVERAGE_SPREAD_LABELS, DELIVERY_LABELS, DELIVERY_PRESETS, DOSE_RESPONSE_LABELS, SCENARIO_LABELS } from '../utils/programme';
 import { getSourceToneClasses, getSourceTooltip, getSourceYearLabel } from '../utils/dataSources';
 
 interface InputPanelProps {
@@ -186,6 +187,111 @@ const IncludeToggle = ({ checked, onChange, children }: { checked: boolean; onCh
   </div>
 );
 
+/** Small number box for the scenario table. */
+const CellInput = ({ value, onChange, step = 0.01, label }: { value: number; onChange: (v: number) => void; step?: number; label: string }) => (
+  <input
+    type="number"
+    aria-label={label}
+    value={value}
+    step={step}
+    onChange={(e) => { const n = parseFloat(e.target.value); if (!isNaN(n)) onChange(n); }}
+    className="w-full border border-slate-300 rounded px-2 py-1 text-sm font-mono text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-primary"
+  />
+);
+
+const EFFECT_ROWS: { key: keyof ScenarioEffects; label: string; hint: string; step: number }[] = [
+  { key: 'diarrhoeaMorbidity', label: 'Diarrhoea illness (× WHO)', hint: 'Multiplier on the cases avoided from WHO 2026. WHO implies a 21% reduction with basic sanitation, so 0.67 = 14%, 0.24 = 5%, 1.14 = 24%', step: 0.01 },
+  { key: 'diarrhoeaMortality', label: 'Diarrhoea deaths (× WHO)', hint: 'Multiplier on the diarrhoea deaths avoided (same scale)', step: 0.01 },
+  { key: 'childMortalityOR', label: 'All-cause child deaths (odds ratio)', hint: 'Zero to full community coverage; 1 = no effect', step: 0.01 },
+  { key: 'hazGain', label: 'Child height-for-age (+SD)', hint: 'Zero to full community coverage; 0 = no effect', step: 0.01 },
+];
+
+const ProgrammeSection = ({ inputs, sources, onUpdate, isOpen, onToggle }: {
+  inputs: ModelInputs; sources: DataSourceMap; onUpdate: (i: ModelInputs) => void; isOpen: boolean; onToggle: () => void;
+}) => {
+  const p = inputs.programme;
+  const sm = inputs.macro.benchmark === 'safelyManaged';
+  const set = <K extends keyof ProgrammeInputs>(key: K, val: ProgrammeInputs[K]) =>
+    onUpdate({ ...inputs, programme: { ...p, [key]: val } });
+  const setDelivery = (d: Delivery) => onUpdate({ ...inputs, programme: { ...p, delivery: d, ...DELIVERY_PRESETS[d] } });
+  const setEffect = (k: ScenarioKey, key: keyof ScenarioEffects, v: number) =>
+    onUpdate({ ...inputs, effects: { ...inputs.effects, [k]: { ...inputs.effects[k], [key]: v } } });
+  const assumption = (notes: string): DataSourceInfo => ({ label: 'Model assumption', kind: 'assumption', tone: 'neutral', notes });
+  return (
+    <InputGroup title="1. Programme and Evidence" isOpen={isOpen} onToggle={onToggle}>
+      <p className="md:col-span-2 text-xs text-slate-500 leading-relaxed">
+        What is being appraised and which evidence is used. Household effects (diarrhoea) depend on how many people the programme reaches and how well facilities are used. Community effects (all-cause child deaths, child growth) depend on <strong>community coverage</strong> and reach everyone, including households that already had a toilet. See the Evidence tab for every source.
+      </p>
+      <SelectField label="Evidence Scenario" value={p.scenario}
+        options={(Object.keys(SCENARIO_LABELS) as ScenarioKey[]).map((k) => ({ label: SCENARIO_LABELS[k], value: k }))}
+        onChange={(v) => set('scenario', v as ScenarioKey)}
+        source={assumption('Modelling scenarios from the revision brief, not pooled estimates. Conservative: diarrhoea −5%, no effect on deaths or growth. Reference: diarrhoea −14%, child deaths −10%, growth +0.10 SD at full coverage. Higher impact: −24%, −21%, +0.18 SD. Coverage threshold: reference with growth +0.30 SD. All are shown in the results.')} />
+      <SelectField label="Coverage Dose-Response" value={p.doseResponse}
+        options={(Object.keys(DOSE_RESPONSE_LABELS) as DoseResponse[]).map((k) => ({ label: DOSE_RESPONSE_LABELS[k], value: k }))}
+        onChange={(v) => set('doseResponse', v as DoseResponse)}
+        source={assumption('How community effects grow with coverage. Threshold: nothing below 50%, full effect from 75% (Cameron et al. 2022), evidence-informed but not established everywhere. The S-curve (default) is a smooth version centred at 50%. All four shapes are compared in the benefit-cost panel.')} />
+      <SelectField label="Coverage Across Communities" value={p.coverageSpread}
+        options={(Object.keys(COVERAGE_SPREAD_LABELS) as CoverageSpread[]).map((k) => ({ label: COVERAGE_SPREAD_LABELS[k], value: k }))}
+        onChange={(v) => set('coverageSpread', v as CoverageSpread)}
+        source={assumption('National coverage is an average: some communities are far above it and some far below, and with a threshold that matters. With no subnational data the model spreads coverage around the national average (beta distribution: moderate = concentration 6, wide = 2). Each community gains from its own starting point.')} />
+      {!sm && (
+        <SelectField label="Delivery (Basic Benchmark)" value={p.delivery}
+          options={(Object.keys(DELIVERY_LABELS) as Delivery[]).map((k) => ({ label: DELIVERY_LABELS[k], value: k }))}
+          onChange={(v) => setDelivery(v as Delivery)}
+          source={assumption('Household latrines: households that take one up (default 50% reached, 80% use). Community-wide ODF: open defecation ended across communities (90% reached), but some latrines stay unimproved (60% improved). Improved basic for everyone: everyone reached. Changing this resets reach, share improved and use.')} />
+      )}
+      <NumberField label="Community Coverage Today" value={p.baselineCoverage * 100} onChange={(v) => set('baselineCoverage', v / 100)} step={0.1} unit="%" source={sources['baselineCoverage']} />
+      {!sm && <NumberField label="People Reached (of Those Without Basic)" value={p.uptake * 100} onChange={(v) => set('uptake', v / 100)} unit="%" source={assumption('Share of people without basic sanitation who get a facility. Household programmes often reach only part of a community.')} />}
+      {!sm && <NumberField label="Facilities Built That Are Improved" value={p.improvedShare * 100} onChange={(v) => set('improvedShare', v / 100)} unit="%" source={assumption('Unimproved latrines (no slab) end open defecation but are treated as unsafe, as in WHO\'s burden estimates: no health effect is counted for them.')} />}
+      <NumberField label="Consistent Use" value={p.useRate * 100} onChange={(v) => set('useRate', v / 100)} unit="%" source={assumption('About 85% is typical of the trials behind the effect sizes, so 85% changes nothing. Lower use scales benefits down; higher use is not assumed to add benefit.')} />
+      <NumberField label="Working and Services Continuing" value={p.functionality * 100} onChange={(v) => set('functionality', v / 100)} unit="%" source={assumption('Facilities in working order, with emptying and water where needed. 90% is typical of the trials, so it changes nothing.')} />
+      <NumberField label="Water Reliability (Flush Systems)" value={p.waterReliability * 100} onChange={(v) => set('waterReliability', v / 100)} unit="%" source={assumption('Pour-flush, septic and sewer systems need water. Lower reliability reduces their benefit. 100% = no water constraint.')} />
+      <label className="flex items-center gap-2 text-xs font-bold text-slate-700 uppercase tracking-wide cursor-pointer self-end pb-2">
+        <input type="checkbox" checked={p.climateResilient} onChange={(e) => set('climateResilient', e.target.checked)} className="accent-brand-primary" />
+        Climate-resilient design
+      </label>
+      {sm && (
+        <>
+          <NumberField label="Served by Sewer (Rest Onsite)" value={p.sewerShare * 100} onChange={(v) => set('sewerShare', v / 100)} unit="%" source={assumption('0% = safely managed onsite sanitation (emptying, transport and treatment of sludge); 100% = sewerage with wastewater treatment. 50% is the World Bank study\'s baseline mix.')} />
+          <NumberField label="Onsite Achieves (of Sewer's Extra Benefit)" value={p.onsiteSafeEffect * 100} onChange={(v) => set('onsiteSafeEffect', v / 100)} unit="%" source={assumption('Sewer connection RR 0.53 vs basic without sewer RR 0.79 (Wolf et al. 2022). There is no direct estimate for safely managed onsite sanitation; halfway (50%) is a modelled assumption, range 0–100%.')} />
+          <NumberField label="Emptying and Treatment / Person / Year" value={p.emptyingCostPerPerson} onChange={(v) => set('emptyingCostPerPerson', v)} step={0.1} unit="$" source={sources['emptyingCostPerPerson']} />
+        </>
+      )}
+      <NumberField label="Appraisal Period" value={p.horizonYears} onChange={(v) => set('horizonYears', v)} unit="yrs" source={assumption('Costs and benefits are counted over this period and discounted to today. Facilities are renewed at the end of their life; what is left at the end is credited.')} />
+      <NumberField label="Years to Reach Everyone" value={p.rolloutYears} onChange={(v) => set('rolloutYears', v)} unit="yrs" source={assumption('Building is spread evenly over these years and benefits phase in as facilities are completed.')} />
+
+      <div className="md:col-span-2 border border-line rounded p-3">
+        <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Effect sizes by scenario</h4>
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left text-slate-500">
+              <th className="font-bold pb-1 pr-2">Effect</th>
+              {(Object.keys(SCENARIO_LABELS) as ScenarioKey[]).map((k) => (
+                <th key={k} className={`font-bold pb-1 px-1 ${k === p.scenario ? 'text-brand-primary' : ''}`}>{SCENARIO_LABELS[k]}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {EFFECT_ROWS.map((row) => (
+              <tr key={row.key} className="border-t border-slate-100">
+                <td className="py-1.5 pr-2 text-slate-700" title={row.hint}>{row.label}</td>
+                {(Object.keys(SCENARIO_LABELS) as ScenarioKey[]).map((k) => (
+                  <td key={k} className="py-1.5 px-1">
+                    <CellInput label={`${row.label}, ${SCENARIO_LABELS[k]}`} value={inputs.effects[k][row.key]} step={row.step} onChange={(v) => setEffect(k, row.key, v)} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+          Diarrhoea multipliers: WHO's burden implies a 21% reduction with basic sanitation, so 0.67 = 14%. Child deaths counted are the larger of the diarrhoea deaths and the all-cause estimate, never the sum. Growth is valued only for children who survive. Cognitive gains are not valued separately, because the earnings loss from stunting already captures part of them. Severe and persistent diarrhoea are part of the diarrhoea cases, not extra cases.
+        </p>
+      </div>
+    </InputGroup>
+  );
+};
+
 export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, onUpdate }) => {
   const [openSection, setOpenSection] = useState<string>('macro');
 
@@ -232,7 +338,9 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
 
   return (
     <div className="w-full">
-      <InputGroup title="1. Macroeconomic Inputs" isOpen={openSection === 'macro'} onToggle={() => toggle('macro')}>
+      <ProgrammeSection inputs={inputs} sources={sources} onUpdate={onUpdate} isOpen={openSection === 'programme'} onToggle={() => toggle('programme')} />
+
+      <InputGroup title="2. Macroeconomic Inputs" isOpen={openSection === 'macro'} onToggle={() => toggle('macro')}>
         <NumberField 
             label="Analysis Year" 
             value={inputs.macro.analysisYear} 
@@ -322,7 +430,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         </div>
       </InputGroup>
 
-      <InputGroup title="2. Health (Diarrhoea)" isOpen={openSection === 'health'} onToggle={() => toggle('health')}>
+      <InputGroup title="3. Health (Diarrhoea, Child Deaths)" isOpen={openSection === 'health'} onToggle={() => toggle('health')}>
         <NumberField label="Total Population" value={inputs.health.population} onChange={(v) => updateHealth('population', v)} source={sources['population']} />
         <NumberField label="Population Under 5" value={inputs.health.under5Share * 100} onChange={(v) => updateHealth('under5Share', v / 100)} step={0.1} unit="%" source={sources['under5Share']} />
         <NumberField label="Population Aged 5–14" value={inputs.health.children5to14Share * 100} onChange={(v) => updateHealth('children5to14Share', v / 100)} step={0.1} unit="%" source={sources['children5to14Share']} />
@@ -364,9 +472,13 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <NumberField label="Treatment Seeking Rate" value={inputs.health.treatmentSeekingRate * 100} onChange={(v) => updateHealth('treatmentSeekingRate', v/100)} unit="%" source={sources['treatmentSeekingRate']} />
         <NumberField label="Outpatient Case (USD)" value={inputs.health.costOutpatient} onChange={(v) => updateHealth('costOutpatient', v)} step={0.1} unit="$" source={sources['costOutpatient']} />
         <NumberField label="Hospital Admission (USD)" value={inputs.health.costInpatient} onChange={(v) => updateHealth('costInpatient', v)} step={0.1} unit="$" source={sources['costInpatient']} />
+        <NumberField label="Under-5 Deaths / 1,000 Births (All Causes)" value={inputs.health.under5MortalityRate} onChange={(v) => updateHealth('under5MortalityRate', v)} step={0.1} source={sources['under5MortalityRate']} />
+        <div />
+        <NumberField label="Health Spending Paid Out of Pocket" value={inputs.health.outOfPocketShare * 100} onChange={(v) => updateHealth('outOfPocketShare', v / 100)} step={0.1} unit="%" source={sources['outOfPocketShare']} />
+        <NumberField label="Health Spending Paid by Government" value={inputs.health.governmentHealthShare * 100} onChange={(v) => updateHealth('governmentHealthShare', v / 100)} step={0.1} unit="%" source={sources['governmentHealthShare']} />
       </InputGroup>
 
-      <InputGroup title="3. Access Time (Open Defecation, Shared Toilets)" isOpen={openSection === 'access'} onToggle={() => toggle('access')}>
+      <InputGroup title="4. Access Time (Open Defecation, Shared Toilets)" isOpen={openSection === 'access'} onToggle={() => toggle('access')}>
         <NumberField label="Urban Population" value={inputs.access.urbanShare * 100} onChange={(v) => updateAccess('urbanShare', v / 100)} step={0.1} unit="%" source={sources['urbanShare']} />
         <div />
         <NumberField label="Open Defecation, Urban" value={inputs.access.openDefecationUrban * 100} onChange={(v) => updateAccess('openDefecationUrban', v / 100)} step={0.1} unit="%" source={sources['openDefecationUrban']} />
@@ -381,13 +493,13 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <NumberField label="Value of Time, Children 5–14" value={inputs.access.valueOfTimeChild * 100} onChange={(v) => updateAccess('valueOfTimeChild', v / 100)} unit="% wage" source={sources['valueOfTimeChild']} />
       </InputGroup>
 
-      <InputGroup title="4. Cholera and Funerals" isOpen={openSection === 'other'} onToggle={() => toggle('other')}>
+      <InputGroup title="5. Cholera and Funerals" isOpen={openSection === 'other'} onToggle={() => toggle('other')}>
         <NumberField label="Cholera Cases / Year" value={inputs.other.choleraCasesPerYear} onChange={(v) => updateOther('choleraCasesPerYear', v)} source={sources['choleraCasesPerYear']} />
         <NumberField label="Cost per Cholera Case (USD)" value={inputs.other.choleraCostPerCase} onChange={(v) => updateOther('choleraCostPerCase', v)} step={0.1} unit="$" source={sources['choleraCostPerCase']} />
         <NumberField label="Funeral Cost (Per Death)" value={inputs.other.funeralCostPerDeath} onChange={(v) => updateOther('funeralCostPerDeath', v)} unit="$" source={sources['funeralCostPerDeath']} />
       </InputGroup>
 
-      <InputGroup title="5. Benefit-Cost: Investment Costs" isOpen={openSection === 'investment'} onToggle={() => toggle('investment')}>
+      <InputGroup title="6. Benefit-Cost: Investment Costs" isOpen={openSection === 'investment'} onToggle={() => toggle('investment')}>
         <p className="md:col-span-2 text-xs text-slate-500 leading-relaxed">
           Defaults are the World Bank's cost estimates for this country (Hutton &amp; Varughese 2016), per person reached, already including promotion and supervision. People who already have an unimproved latrine (JMP) are costed for an upgrade (a slab) instead of a new latrine. Replace these with costs from your national sanitation plan where you have them.
         </p>
@@ -405,32 +517,34 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <div className="md:col-span-2 border border-line rounded p-3">
             <h4 className="text-xs font-bold text-slate-500 uppercase">Safely managed (used only with the safely managed benchmark)</h4>
             <p className="text-xs text-slate-500 mt-1 mb-3">
-                Safe emptying, transport and treatment of faecal sludge, or a sewer connection with treatment, on top of the toilet, for everyone without safely managed sanitation (JMP). The World Bank study gives no operating cost for emptying or treatment, so the yearly cost is understated.
+                Safe emptying, transport and treatment of faecal sludge, or a sewer connection with treatment, on top of the toilet, for everyone without safely managed sanitation (JMP). The mix is set by the sewer share under 1. Programme; the yearly emptying cost is also set there.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <NumberField label="Without Safely Managed, Urban" value={inputs.investment.withoutSafelyManagedUrban * 100} onChange={(v) => updateInvestment('withoutSafelyManagedUrban', v / 100)} step={0.1} unit="%" source={sources['withoutSafelyManagedUrban']} />
                 <NumberField label="Without Safely Managed, Rural" value={inputs.investment.withoutSafelyManagedRural * 100} onChange={(v) => updateInvestment('withoutSafelyManagedRural', v / 100)} step={0.1} unit="%" source={sources['withoutSafelyManagedRural']} />
-                <NumberField label="Safe Management / Person, Urban" value={inputs.investment.safeManagementCostUrban} onChange={(v) => updateInvestment('safeManagementCostUrban', v)} unit="$" source={sources['safeManagementCostUrban']} />
-                <NumberField label="Safe Management / Person, Rural" value={inputs.investment.safeManagementCostRural} onChange={(v) => updateInvestment('safeManagementCostRural', v)} unit="$" source={sources['safeManagementCostRural']} />
+                <NumberField label="Sewer + Treatment / Person, Urban" value={inputs.investment.sewerCostUrban} onChange={(v) => updateInvestment('sewerCostUrban', v)} unit="$" source={sources['sewerCostUrban']} />
+                <NumberField label="Sewer + Treatment / Person, Rural" value={inputs.investment.sewerCostRural} onChange={(v) => updateInvestment('sewerCostRural', v)} unit="$" source={sources['sewerCostRural']} />
+                <NumberField label="Onsite + Sludge Treatment / Person, Urban" value={inputs.investment.onsiteCostUrban} onChange={(v) => updateInvestment('onsiteCostUrban', v)} unit="$" source={sources['onsiteCostUrban']} />
+                <NumberField label="Onsite + Sludge Treatment / Person, Rural" value={inputs.investment.onsiteCostRural} onChange={(v) => updateInvestment('onsiteCostRural', v)} unit="$" source={sources['onsiteCostRural']} />
                 <NumberField label="Lifespan" value={inputs.investment.safeManagementLifespan} onChange={(v) => updateInvestment('safeManagementLifespan', v)} unit="yrs" source={sources['safeManagementLifespan']} />
                 <NumberField label="Upkeep / Year" value={inputs.investment.safeManagementUpkeepShare * 100} onChange={(v) => updateInvestment('safeManagementUpkeepShare', v / 100)} step={0.5} unit="% of build" source={sources['safeManagementUpkeepShare']} />
             </div>
         </div>
       </InputGroup>
 
-      <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mt-6 mb-2">Shown separately (not in the total unless included)</p>
-
-      <InputGroup title="6. Stunting"isOpen={openSection === 'stunting'} onToggle={() => toggle('stunting')}>
+      <InputGroup title="7. Child Growth (Community Coverage)" isOpen={openSection === 'stunting'} onToggle={() => toggle('stunting')}>
         <IncludeToggle checked={!!inputs.nutrition.includeInTotal} onChange={(v) => updateNutrition('includeInTotal', v)}>
-          Lost future earnings of children stunted because of poor sanitation. <strong>Not in the total by default:</strong> large trials (WASH Benefits in Bangladesh and Kenya, SHINE in Zimbabwe) found household water, sanitation and hygiene did not improve child growth, so the 16% share is an upper bound.
+          Future earnings of children who are no longer stunted. The gain in height-for-age comes from <strong>community-wide coverage</strong> (set by the evidence scenario under 1. Programme), not from a household latrine alone: household trials (WASH Benefits Bangladesh and Kenya, SHINE Zimbabwe, MapSan Mozambique) found no growth effect, while community-wide sanitation in Mali and a four-country analysis found gains. The conservative scenario counts no growth effect. The gain shifts the whole height-for-age distribution; the share moved above −2 SD is the stunting avoided.
         </IncludeToggle>
         <NumberField label="Stunting Prevalence (U5)" value={inputs.nutrition.stuntingPrevalence * 100} onChange={(v) => updateNutrition('stuntingPrevalence', v/100)} unit="%" source={sources['stuntingPrevalence']} />
-        <NumberField label="Share Caused by Unsafe Sanitation" value={inputs.nutrition.attributionStunting * 100} onChange={(v) => updateNutrition('attributionStunting', v/100)} unit="%" source={sources['attributionStunting']} />
-        <NumberField label="Future Wage Penalty" value={inputs.nutrition.wageLossPercent * 100} onChange={(v) => updateNutrition('wageLossPercent', v/100)} unit="%" source={sources['wageLossPercent']} />
+        <NumberField label="Spread of Height-for-Age (SD)" value={inputs.nutrition.hazSD} onChange={(v) => updateNutrition('hazSD', v)} step={0.05} source={sources['hazSD']} />
+        <NumberField label="Future Wage Penalty (Stunted)" value={inputs.nutrition.wageLossPercent * 100} onChange={(v) => updateNutrition('wageLossPercent', v/100)} unit="%" source={sources['wageLossPercent']} />
         <NumberField label="Real Wage Growth / Year" value={inputs.nutrition.realWageGrowth * 100} onChange={(v) => updateNutrition('realWageGrowth', v/100)} step={0.1} unit="%" source={sources['realWageGrowth']} />
       </InputGroup>
 
-      <InputGroup title="7. Tourism"isOpen={openSection === 'tourism'} onToggle={() => toggle('tourism')}>
+      <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mt-6 mb-2">Shown separately (not in the total unless included)</p>
+
+      <InputGroup title="8. Tourism"isOpen={openSection === 'tourism'} onToggle={() => toggle('tourism')}>
         <IncludeToggle checked={!!inputs.other.includeTourismInTotal} onChange={(v) => updateOther('includeTourismInTotal', v)}>
           Tourism income lost because of poor sanitation. <strong>Not in the total by default:</strong> there is no published estimate of the share lost.
         </IncludeToggle>
@@ -438,7 +552,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
         <NumberField label="Tourism Loss Attributable" value={inputs.other.tourismLossPercentage * 100} onChange={(v) => updateOther('tourismLossPercentage', v/100)} unit="%" source={sources['tourismLossPercentage']} />
       </InputGroup>
 
-      <InputGroup title="8. Carbon (GHG) Emissions"isOpen={openSection === 'carbon'} onToggle={() => toggle('carbon')}>
+      <InputGroup title="9. Carbon (GHG) Emissions"isOpen={openSection === 'carbon'} onToggle={() => toggle('carbon')}>
          <IncludeToggle checked={!!inputs.carbon.includeInTotal} onChange={(v) => updateCarbon('includeInTotal', v)}>
             Methane from pit latrines and septic tanks, valued at the social cost of carbon. <strong>Not in the total by default</strong>, for three reasons:
             <ul className="list-disc pl-4 mt-1 space-y-0.5">

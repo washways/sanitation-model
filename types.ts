@@ -15,6 +15,26 @@ export type MortalityMethod = 'humanCapital' | 'vsl' | 'daly';
  *   health effect of safely managed sanitation itself).
  */
 export type Benchmark = 'basic' | 'safelyManaged';
+/**
+ * How a basic-sanitation programme is delivered (v3.0.0). Effects differ through the coverage, use and quality the
+ * programme achieves, not through separate effect sizes:
+ * - 'household': latrines for households that take them up; open defecation can persist among non-adopters.
+ * - 'communityODF': community-wide elimination of open defecation; some latrines stay unimproved.
+ * - 'full': improved basic sanitation for everyone.
+ */
+export type Delivery = 'household' | 'communityODF' | 'full';
+/**
+ * Evidence scenario: sets the effect sizes (v3.0.0). 'threshold' is the reference scenario with the Cameron et al.
+ * growth effect of +0.30 SD at high coverage, reported as an additional scenario.
+ */
+export type ScenarioKey = 'conservative' | 'reference' | 'high' | 'threshold';
+/** Shape of the link between community sanitation coverage and community-level health effects. */
+export type DoseResponse = 'threshold' | 'sigmoid' | 'linear' | 'concave';
+/**
+ * How sanitation coverage varies between communities around the national average (beta distribution).
+ * National coverage is not used as every community's coverage, because with a threshold that matters.
+ */
+export type CoverageSpread = 'none' | 'moderate' | 'wide';
 export type DataSourceKind = 'api' | 'live' | 'derived' | 'estimate' | 'assumption' | 'user';
 export type DataSourceTone = 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -74,6 +94,8 @@ export interface CountryApiData {
     basicSanitationUrban: CountryIndicatorValue;
     basicSanitationRural: CountryIndicatorValue;
     children0to14Share: CountryIndicatorValue;
+    outOfPocketShare: CountryIndicatorValue;
+    governmentHealthShare: CountryIndicatorValue;
   };
   usGdpPerCapita: number | null; // same year, for transferring the value of a statistical life
   usDeflatorRatio: number | null; // US GDP deflator, analysis year ÷ 2010 (inflates WHO-CHOICE 2010 costs)
@@ -110,14 +132,47 @@ export interface HealthInputs {
   treatmentSeekingRate: number; // 0.0 - 1.0
   costOutpatient: number; // USD per outpatient case (visit + drugs)
   costInpatient: number; // USD per admission (bed-days + drugs)
+  under5MortalityRate: number; // all-cause deaths per 1,000 live births
+  outOfPocketShare: number; // 0-1 of health spending paid by households
+  governmentHealthShare: number; // 0-1 of health spending paid by government from domestic funds
 }
 
 export interface NutritionInputs {
   stuntingPrevalence: number; // 0.0 - 1.0 (Prevalence in U5)
-  attributionStunting: number; // 0.0 - 1.0 (Fraction attributable to sanitation)
+  hazSD: number; // standard deviation of the height-for-age z-score distribution (converts a HAZ shift to stunting)
   wageLossPercent: number; // 0.0 - 1.0 (Future income loss per stunted child)
   realWageGrowth: number; // yearly real wage growth applied to future earnings
-  includeInTotal: boolean; // Off by default: trials found no effect of household WASH on growth
+  includeInTotal: boolean; // growth pathway in the total (v3.0.0: on; the conservative scenario has no growth effect)
+}
+
+/** The programme being appraised (v3.0.0). */
+export interface ProgrammeInputs {
+  delivery: Delivery; // basic benchmark only
+  scenario: ScenarioKey;
+  doseResponse: DoseResponse;
+  coverageSpread: CoverageSpread;
+  baselineCoverage: number; // 0-1 share using an improved facility (basic or shared; JMP), sets community coverage today
+  uptake: number; // 0-1 share of people without basic sanitation the programme reaches
+  improvedShare: number; // 0-1 of the facilities built that are improved (community ODF: some stay unimproved)
+  useRate: number; // 0-1 consistent use of the facilities
+  functionality: number; // 0-1 facilities working and services continuing (emptying, water)
+  waterReliability: number; // 0-1 water available for pour-flush and sewer systems
+  sewerShare: number; // 0-1 safely managed benchmark: share served by sewerage with treatment (rest onsite with emptying and treatment)
+  onsiteSafeEffect: number; // 0-1 share of the extra benefit of a sewer that safely managed onsite sanitation achieves (no direct estimate)
+  climateResilient: boolean; // climate-resilient design: higher cost, fewer failures
+  horizonYears: number; // appraisal period
+  rolloutYears: number; // years to reach everyone (benefits phase in)
+  emptyingCostPerPerson: number; // USD per person per year: pit or tank emptying, transport and treatment (onsite safely managed)
+}
+
+/** Effect sizes for one evidence scenario (v3.0.0). Applied at full community coverage. */
+export interface ScenarioEffects {
+  // Multipliers on the WHO-based diarrhoea effect. WHO's burden with basic sanitation implies a 21% reduction
+  // (Wolf et al. 2022, RR 0.79), so 0.67 ≈ a 14% reduction.
+  diarrhoeaMorbidity: number;
+  diarrhoeaMortality: number;
+  childMortalityOR: number; // all-cause under-5 mortality odds ratio from zero to full community coverage (>1 = harm)
+  hazGain: number; // child height-for-age gain (SD) from zero to full community coverage (<0 = harm)
 }
 
 export interface AccessTimeInputs {
@@ -160,6 +215,7 @@ export interface UncertaintyRange {
 export type UncertaintyKey =
   | 'attributionToSanitation'
   | 'basicShareOfSanitationBurden'
+  | 'diarrhoeaEffect'
   | 'diarrheaDeaths'
   | 'diarrheaIncidence'
   | 'costOutpatient'
@@ -172,7 +228,13 @@ export type UncertaintyKey =
   | 'dailyTimeForShared'
   | 'dalyValueMultiple'
   | 'choleraCasesPerYear'
-  | 'attributionStunting'
+  | 'hazGain'
+  | 'hazSD'
+  | 'childMortalityReduction'
+  | 'uptake'
+  | 'useRate'
+  | 'functionality'
+  | 'emptyingCost'
   | 'tourismLossPercentage'
   | 'emissionFactor'
   | 'socialCostOfCarbon';
@@ -195,8 +257,10 @@ export interface InvestmentInputs {
   // Safely managed benchmark: safe emptying, transport and treatment (or sewerage) on top of a latrine.
   withoutSafelyManagedUrban: number; // 0.0 - 1.0 share of the urban population without safely managed sanitation (JMP)
   withoutSafelyManagedRural: number; // same, rural
-  safeManagementCostUrban: number; // USD per person, on top of the latrine (half sewerage with treatment, half septic tank with FSM)
-  safeManagementCostRural: number; // USD per person, on top of the latrine (half sewerage, half pit latrine with FSM)
+  sewerCostUrban: number; // USD per person, on top of the toilet: sewer connection with treatment
+  sewerCostRural: number;
+  onsiteCostUrban: number; // USD per person, on top of the toilet: septic tank emptying with faecal sludge treatment (capital)
+  onsiteCostRural: number; // pit emptying with faecal sludge treatment (capital)
   safeManagementLifespan: number; // years
   safeManagementUpkeepShare: number; // yearly upkeep as a share of the safe-management capital
 }
@@ -209,13 +273,16 @@ export interface ModelInputs {
   carbon: CarbonInputs;
   other: OtherCostsInputs;
   investment: InvestmentInputs;
+  programme: ProgrammeInputs;
+  effects: Record<ScenarioKey, ScenarioEffects>;
   ranges: UncertaintyRanges;
 }
 
 export interface CostBreakdown {
   healthCare: number;
   productivity: number;
-  mortality: number;
+  mortality: number; // diarrhoea deaths (all ages)
+  childDeaths: number; // other under-5 deaths avoided through community-wide coverage (beyond diarrhoea deaths)
   nutrition: number;
   accessTime: number;
   choleraAndFunerals: number;
@@ -236,7 +303,8 @@ export interface ModelOutputs {
   costsLocal: CostBreakdown;
   totalCostUSD: number;
   totalCostLocal: number;
-  percentGDP: number;
+  percentGDP: number; // welfare value as % of GDP (includes non-market time and, if chosen, VSL or DALY values)
+  percentGDPOutput: number; // market output only (GDP perspective) as % of GDP
   currencyCode: string;
   // Deaths valued both ways, whichever method is selected for the total.
   mortalityHumanCapitalUSD: number;
@@ -248,6 +316,28 @@ export interface ModelOutputs {
   attributableDeaths: number;
   attributableCases: number;
   sanitationShare: number; // share of diarrhoea counted as avoidable at the benchmark (attribution × basic share, or attribution)
+  // v3.0.0 pathway detail
+  scenario: ScenarioKey;
+  householdEffect: number; // 0-1 share of the benchmark's diarrhoea gain the programme achieves (uptake × quality × performance)
+  coverageBefore: number; // effective community coverage today (coverage × use × functioning)
+  coverageAfter: number; // effective community coverage with the programme
+  communityEffect: number; // 0-1 share of the full community effect achieved (dose-response f(after) − f(before))
+  childDeathsDiarrhoea: number; // under-5 diarrhoea deaths avoided
+  childDeathsAllCause: number; // under-5 deaths avoided by the all-cause community estimate
+  childDeathsExtra: number; // counted on top of diarrhoea deaths: max(0, all-cause − diarrhoea)
+  hazGain: number; // SD gain in child height-for-age achieved
+  stuntingBefore: number; // prevalence
+  stuntingAfter: number;
+  stuntingAvoidedPerYear: number; // children per birth cohort
+  perspectives: Perspectives;
+}
+
+/** Who gains (v3.0.0). Overlapping views of the same benefits, not additive. */
+export interface Perspectives {
+  householdSavings: number; // out-of-pocket treatment costs avoided
+  governmentSavings: number; // government-funded treatment costs avoided
+  gdpProductivity: number; // market output: work days, human capital of deaths avoided, future earnings of children
+  welfare: number; // the headline total (includes non-market time and, if chosen, VSL or DALY values)
 }
 
 export interface ChartDataPoint {
@@ -268,6 +358,7 @@ export interface SimulationStats {
   stdDev: number;
   iterations: number;
   distribution: number[]; // Array of total costs for histogram
+  bcr?: { p5: number; median: number; p95: number; probabilityAbove1: number }; // probabilistic benefit-cost (optional)
 }
 
 export interface CountryComparisonResult {
@@ -280,8 +371,6 @@ export interface CountryComparisonResult {
 export interface ComparisonBenchmarkResult {
   stats: SimulationStats;
   percentGDP_Mean: number;
-  bcr: number; // benefit-cost ratio at the benchmark (headline total ÷ yearly cost)
-  bcrWider: number; // same with deaths at VSL and stunting included
-  annualCostUSD: number;
-  annualBenefitUSD: number;
+  // Lifecycle benefit-cost of the default programme under each evidence scenario (present values, analysis-year US$).
+  byScenario: Record<ScenarioKey, { bcr: number; pvBenefitUSD: number; pvCostUSD: number }>;
 }

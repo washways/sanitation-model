@@ -6,7 +6,8 @@ import { costLabel } from '../utils/export';
 import { beyondMoney, UNPRICED_IMPACTS } from '../utils/beyondMoney';
 import { runSimulation } from '../utils/monteCarlo';
 import { runSensitivity } from '../utils/uncertainty';
-import { runBenefitCost } from '../utils/benefitCost';
+import { runBenefitCostScenarios } from '../utils/benefitCost';
+import { SCENARIO_LABELS } from '../utils/programme';
 import { COLOR_PALETTE } from '../constants';
 
 interface SanitationReportProps {
@@ -43,16 +44,16 @@ const s = StyleSheet.create({
   // NB: set lineHeight per text style. react-pdf resolves an inherited lineHeight against the
   // parent's font size, so large text inheriting it from the page overlaps the next line.
   page: { paddingTop: 0, paddingBottom: 44, paddingHorizontal: 0, fontFamily: 'Helvetica', fontSize: 9.5, color: C.body },
-  header: { backgroundColor: C.navy, paddingTop: 26, paddingBottom: 22, paddingHorizontal: 40, marginBottom: 20 },
+  header: { backgroundColor: C.navy, paddingTop: 20, paddingBottom: 16, paddingHorizontal: 40, marginBottom: 14 },
   eyebrow: { fontSize: 8, lineHeight: 1.2, fontFamily: BOLD, color: C.navySub, letterSpacing: 1.2, textTransform: 'uppercase' },
-  titleSmall: { fontSize: 13, lineHeight: 1.2, color: '#d5dde0', marginTop: 10 },
-  title: { fontSize: 30, lineHeight: 1.15, fontFamily: BOLD, color: '#ffffff', marginTop: 2 },
-  meta: { fontSize: 8.5, lineHeight: 1.3, color: C.navySub, marginTop: 8 },
-  accent: { height: 6, width: 96, backgroundColor: C.tab, marginTop: 14 },
+  titleSmall: { fontSize: 12, lineHeight: 1.2, color: '#d5dde0', marginTop: 8 },
+  title: { fontSize: 26, lineHeight: 1.15, fontFamily: BOLD, color: '#ffffff', marginTop: 2 },
+  meta: { fontSize: 8.5, lineHeight: 1.3, color: C.navySub, marginTop: 6 },
+  accent: { height: 5, width: 96, backgroundColor: C.tab, marginTop: 10 },
   body: { paddingHorizontal: 40 },
   pageTop: { height: 28 },
 
-  statsRow: { flexDirection: 'row', marginBottom: 16 },
+  statsRow: { flexDirection: 'row', marginBottom: 12 },
   stat: { flex: 1, borderWidth: 1, borderColor: C.line, borderRadius: 6, padding: 12 },
   statMain: { flex: 1.4, borderRadius: 6, padding: 12, backgroundColor: C.teal },
   statGap: { width: 10 },
@@ -60,16 +61,16 @@ const s = StyleSheet.create({
   statValue: { fontSize: 18, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginTop: 6 },
   statSub: { fontSize: 8.5, lineHeight: 1.3, color: C.muted, marginTop: 3 },
 
-  lead: { fontSize: 11, color: C.text, lineHeight: 1.5, marginBottom: 18 },
+  lead: { fontSize: 10.5, color: C.text, lineHeight: 1.45, marginBottom: 12 },
 
-  h2: { fontSize: 12.5, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginBottom: 6, paddingBottom: 4, borderBottomWidth: 1.5, borderBottomColor: C.navy },
-  section: { marginBottom: 15 },
+  h2: { fontSize: 12, lineHeight: 1.2, fontFamily: BOLD, color: C.text, marginBottom: 5, paddingBottom: 3, borderBottomWidth: 1.5, borderBottomColor: C.navy },
+  section: { marginBottom: 12 },
   para: { fontSize: 9.5, lineHeight: 1.45, marginBottom: 5 },
   small: { fontSize: 8.5, lineHeight: 1.4, color: C.muted },
 
   tableHead: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: C.line, paddingBottom: 4, marginBottom: 1 },
   th: { fontSize: 7.5, lineHeight: 1.2, fontFamily: BOLD, color: C.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3, borderBottomWidth: 0.5, borderBottomColor: C.line },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2.5, borderBottomWidth: 0.5, borderBottomColor: C.line },
   cellText: { fontSize: 9, lineHeight: 1.3, color: C.text },
 
   barTrack: { height: 6, backgroundColor: C.page, borderRadius: 3, flex: 1, marginHorizontal: 8 },
@@ -87,14 +88,15 @@ const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLo
 const listJoin = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
 /** "US$180.1 million", "MWK 314.1 billion" — readable and never too wide for a cell. */
-const money = (value: number, currency = 'USD') => {
-  const prefix = currency === 'USD' ? 'US$' : `${currency} `;
+const money = (value: number, currency = 'USD', digits = 1) => {
+  // Plain hyphen: the built-in Helvetica has no Unicode minus sign.
+  const prefix = `${value < 0 ? '-' : ''}${currency === 'USD' ? 'US$' : `${currency} `}`;
   const abs = Math.abs(value);
   const units: [number, string][] = [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']];
   for (const [size, word] of units) {
-    if (abs >= size) return `${prefix}${(value / size).toLocaleString('en-US', { maximumFractionDigits: 1 })} ${word}`;
+    if (abs >= size) return `${prefix}${(abs / size).toLocaleString('en-US', { maximumFractionDigits: digits })} ${word}`;
   }
-  return `${prefix}${Math.round(value).toLocaleString('en-US')}`;
+  return `${prefix}${Math.round(abs).toLocaleString('en-US')}`;
 };
 
 /** "US$40.3–68.9 million": a range in one unit so it fits a narrow column. */
@@ -147,7 +149,8 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   const drivers = sens.rows.slice(0, 4);
   const range = rangeParts(sim.p5, sim.p95);
   const excluded = excludedEntries(outputs);
-  const bc = runBenefitCost(inputs);
+  const scen = runBenefitCostScenarios(inputs);
+  const bc = scen[inputs.programme.scenario];
   const method = inputs.macro.mortalityMethod;
   const otherValuations = [
     { m: 'humanCapital', text: `human capital ${money(outputs.mortalityHumanCapitalUSD)}` },
@@ -156,6 +159,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
   ].filter((v) => v.m !== method).map((v) => v.text);
   const beyond = beyondMoney(inputs);
   const breakdown = costEntries(outputs)
+    .filter(([, value]) => value > 0)
     .map(([key, value]) => ({ key, label: costLabel(key, outputs), value, share: outputs.totalCostUSD > 0 ? value / outputs.totalCostUSD : 0 }))
     .sort((a, b) => b.value - a.value);
   const maxShare = Math.max(...breakdown.map((b) => b.share), 0.0001);
@@ -220,7 +224,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
           <Text style={s.lead}>
             Poor sanitation is estimated to cost {countryName} about <Text style={{ fontFamily: BOLD }}>{money(outputs.totalCostUSD)} a year</Text>, equal to{' '}
             <Text style={{ fontFamily: BOLD }}>{formatNumber(outputs.percentGDP)}% of GDP</Text>, compared with everyone having {level} sanitation. The largest losses come from {listJoin(top)}.
-            {' '}Giving everyone {level} sanitation would cost about {money(bc.upfrontUSD)} upfront and return about US${bc.ratio.toFixed(1)} for every dollar spent.
+            {' '}Giving everyone {level} sanitation would cost about {money(bc.upfrontUSD)} upfront and return about US${bc.ratio.toFixed(2)} for every dollar spent over 20 years ({SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()} evidence scenario; US${scen.conservative.ratio.toFixed(2)} to US${scen.high.ratio.toFixed(2)} across scenarios).
             {' '}Measured against {sm ? 'at least basic' : 'safely managed'} sanitation instead, the loss would be {money(other.totalCostUSD)} a year.
           </Text>
 
@@ -247,37 +251,33 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
             </Text>
             {excluded.length > 0 && (
               <Text style={[s.small, { marginTop: 3 }]}>
-                Shown separately, not in the total: {excluded.map(([key, value]) => `${inSentence(costLabel(key, outputs))} ${money(value)}`).join('; ')}.
-                {' '}Stunting is left out because large trials found household sanitation did not improve child growth; tourism because there is no published estimate; carbon because it is worldwide climate damage and basic pit latrines emit as much methane as unimproved ones.
+                Shown separately, not in the total (no published estimate for tourism; carbon is worldwide damage): {excluded.map(([key, value]) => `${inSentence(costLabel(key, outputs))} ${money(value)}`).join('; ')}.
               </Text>
             )}
           </View>
 
           <View style={s.section} wrap={false}>
             <Text style={s.h2}>Benefit-cost of {levelShort} sanitation for everyone</Text>
-            <View style={[s.statsRow, { marginBottom: 10 }]}>
-              <View style={s.stat}>
-                <Text style={s.statLabel}>Return per dollar</Text>
-                <Text style={s.statValue}>US${bc.ratio.toFixed(1)}</Text>
-                <Text style={s.statSub}>yearly benefit ÷ yearly cost</Text>
-              </View>
-              <View style={s.statGap} />
-              <View style={[s.stat, { flex: 1.3 }]}>
-                <Text style={s.statLabel}>Upfront investment</Text>
-                <Text style={[s.statValue, { fontSize: 16 }]}>{money(bc.upfrontUSD)}</Text>
-                <Text style={s.statSub}>{formatNumber((sm ? bc.safeManagementPeopleUrban + bc.safeManagementPeopleRural : bc.peopleUrban + bc.peopleRural) / 1e6)} million people to reach</Text>
-              </View>
-              <View style={s.statGap} />
-              <View style={s.stat}>
-                <Text style={s.statLabel}>Payback</Text>
-                <Text style={s.statValue}>{bc.paybackWithinLife && bc.paybackYears !== null ? `${formatNumber(bc.paybackYears)} years` : 'Not within life'}</Text>
-                <Text style={s.statSub}>undiscounted</Text>
-              </View>
+            <View style={[s.statsRow, { marginBottom: 6 }]}>
+              {[
+                ['Return per dollar', `US$${bc.ratio.toFixed(2)}`, `${SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()}; ${scen.conservative.ratio.toFixed(2)}–${scen.high.ratio.toFixed(2)} across scenarios`],
+                ['Upfront investment', money(bc.upfrontUSD), `${formatNumber((sm ? bc.safeManagementPeopleUrban + bc.safeManagementPeopleRural : bc.peopleUrban + bc.peopleRural) / 1e6)} million people to reach`],
+                ['Net present value', money(bc.npvUSD, 'USD', Math.abs(bc.npvUSD) >= 1e8 && Math.abs(bc.npvUSD) < 1e9 ? 0 : 1),`${bc.horizonYears} years at ${pct(inputs.macro.discountRate)}`],
+                ['Payback', bc.paybackYears !== null ? `${formatNumber(bc.paybackYears)} years` : `Over ${bc.horizonYears} yrs`, 'undiscounted'],
+              ].map(([label, value, sub], n) => (
+                <React.Fragment key={label}>
+                  {n > 0 && <View style={s.statGap} />}
+                  <View style={[s.stat, { padding: 8 }]}>
+                    <Text style={s.statLabel}>{label}</Text>
+                    <Text style={[s.statValue, { fontSize: 13, marginTop: 4 }]}>{value}</Text>
+                    <Text style={s.statSub}>{sub}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
             </View>
             <Text style={s.small}>
-              Yearly cost {money(bc.annualCostUSD)}: building cost spread over the toilets' life at the {pct(inputs.macro.discountRate)} discount rate, plus upkeep. Cost per person: US${formatNumber(inputs.investment.capitalCostUrban)} urban and US${formatNumber(inputs.investment.capitalCostRural)} rural, {formatNumber(inputs.investment.lifespanUrban)}/{formatNumber(inputs.investment.lifespanRural)}-year life, extra programme delivery {pct(inputs.investment.programmeShare)}, upkeep {pct(inputs.investment.upkeepShare)} a year. Defaults are World Bank country estimates (Hutton &amp; Varughese 2016) for a mix of septic tanks and pit latrines, including promotion and supervision. People with an unimproved latrine ({pct(inputs.investment.upgradeShareRural)} of those without basic in rural areas, JMP) are costed for a slab upgrade (US${inputs.investment.upgradeCostPerPerson.toFixed(2)} per person; Peletz et al. 2017).
-              {sm ? ` Safe emptying and treatment or a sewer for everyone without safely managed sanitation (JMP): US$${formatNumber(inputs.investment.safeManagementCostUrban)} per person urban and US$${formatNumber(inputs.investment.safeManagementCostRural)} rural, ${formatNumber(inputs.investment.safeManagementLifespan)}-year life, ${money(bc.safeManagementUpfrontUSD)} upfront; running costs of emptying and treatment are not included, so the return is overstated.` : ''}
-              {' '}Assumes everyone is reached and all losses in the total ({money(bc.annualBenefitUSD)} a year) are avoided.
+              Present values: benefits {money(bc.pvBenefitUSD)}, costs {money(bc.pvCostUSD)} (building over {inputs.programme.rolloutYears} years, renewals, upkeep{sm ? ', emptying and treatment' : ''}, less value left at the end). Toilets US${formatNumber(inputs.investment.capitalCostUrban)} per person urban, US${formatNumber(inputs.investment.capitalCostRural)} rural, including promotion (Hutton &amp; Varughese 2016); slab upgrades for unimproved latrines (Peletz et al. 2017).
+              {sm ? ` Safely managed: ${pct(inputs.programme.sewerShare)} sewer (US$${formatNumber(inputs.investment.sewerCostUrban)} per person urban), the rest onsite (US$${formatNumber(inputs.investment.onsiteCostUrban)}, plus US$${formatNumber(inputs.programme.emptyingCostPerPerson)} a year emptying and treatment).` : ''}
             </Text>
           </View>
 
@@ -297,7 +297,7 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
                 <View key={d.key} style={s.row} wrap={false}>
                   <Text style={[s.cellText, { width: '34%' }]}>{d.label}</Text>
                   <Text style={[s.cellText, { width: 130 }]}>{moneyRange(Math.min(d.lowTotal, d.highTotal), Math.max(d.lowTotal, d.highTotal))}</Text>
-                  <Text style={[s.cellText, { flex: 1, color: C.muted, fontSize: 8 }]}>{d.basis}</Text>
+                  <Text style={[s.cellText, { flex: 1, color: C.muted, fontSize: 7.5 }]}>{d.basis.replace(/−/g, '-')}</Text>
                 </View>
               ))}
             </View>
@@ -365,15 +365,12 @@ export const SanitationReport: React.FC<SanitationReportProps> = ({ countryName,
           <View style={[s.section, { marginBottom: 0 }]} wrap={false}>
             <Text style={s.h2}>Method and caveats</Text>
             <Text style={[s.small, { color: C.body, marginBottom: 3 }]}>
-              Losses are measured against everyone having {level} sanitation, using the cost-of-illness and human-capital approach of the World Bank Water and Sanitation Program studies.
-              Health figures are WHO's 2026 country estimates of diarrhoea from unsafe sanitation, measured against basic sanitation connected to a sewer;
+              Losses are measured against everyone having {level} sanitation (cost of illness and human capital). Diarrhoea uses WHO's 2026 country estimates, measured against basic sanitation connected to a sewer;
               {sm
-                ? ' WHO gives no separate effect for safely managed sanitation, so its full sanitation burden is used.'
-                : ` only the part basic sanitation alone would remove (${pct(inputs.health.basicShareOfSanitationBurden)}, from WHO's coverage figures and relative risks) is counted, and that effect is uncertain.`}
-              {' '}Treatment costs are WHO-CHOICE unit costs; other inputs come from World Bank Open Data, published studies or stated assumptions, all editable in the tool.
-            </Text>
-            <Text style={s.small}>
-              Earlier World Bank studies found larger losses (about 6.4% of GDP for India in 2006) mainly because they attributed 88% of diarrhoea to water, sanitation and hygiene combined and counted water-related costs. The CSV export lists every input with its source, data year and notes.
+                ? ' WHO gives no separate effect for safely managed sanitation, so its full sanitation burden is used'
+                : ` only the part basic sanitation alone would remove (${pct(inputs.health.basicShareOfSanitationBurden)}) is counted`}, scaled to the {SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()} evidence scenario ({formatNumber(inputs.effects[inputs.programme.scenario].diarrhoeaMorbidity * 21)}% fewer cases with basic sanitation).
+              {' '}Child deaths from other causes and child growth depend on how much of each community is covered; household trials found no growth effect, so the conservative scenario counts none.
+              {' '}Other inputs come from WHO-CHOICE, World Bank Open Data, published studies or stated assumptions, all editable in the tool; the Evidence tab lists every study used.
             </Text>
           </View>
         </View>

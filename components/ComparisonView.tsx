@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { fetchAllLDCData } from '../services/worldBank';
 import { estimateInputs } from '../utils/estimators';
 import { runSimulation } from '../utils/monteCarlo';
-import { runBenefitCost } from '../utils/benefitCost';
+import { runBenefitCostScenarios, SCENARIO_KEYS } from '../utils/benefitCost';
 import { BenefitCostComparison } from './BenefitCostComparison';
 import { SUPPORTED_COUNTRIES, COLOR_PALETTE } from '../constants';
 import { Benchmark, ComparisonBenchmarkResult, CountryComparisonResult, ModelInputs } from '../types';
@@ -41,20 +41,12 @@ export const ComparisonView = () => {
 
         const run = (b: Benchmark): ComparisonBenchmarkResult => {
           const at: ModelInputs = { ...inputs, macro: { ...inputs.macro, benchmark: b } };
-          const stats = runSimulation(at, 2000);
-          const bc = runBenefitCost(at);
-          const wider = runBenefitCost({
-            ...at,
-            macro: { ...at.macro, mortalityMethod: 'vsl' },
-            nutrition: { ...at.nutrition, includeInTotal: true },
-          });
+          const stats = runSimulation(at, 1000);
+          const sc = runBenefitCostScenarios(at);
           return {
             stats,
             percentGDP_Mean: totalNationalGDP > 0 ? (stats.mean / totalNationalGDP) * 100 : 0,
-            bcr: bc.ratio,
-            bcrWider: wider.ratio,
-            annualCostUSD: bc.annualCostUSD,
-            annualBenefitUSD: bc.annualBenefitUSD,
+            byScenario: Object.fromEntries(SCENARIO_KEYS.map((k) => [k, { bcr: sc[k].ratio, pvBenefitUSD: sc[k].pvBenefitUSD, pvCostUSD: sc[k].pvCostUSD }])) as ComparisonBenchmarkResult['byScenario'],
           };
         };
 
@@ -101,6 +93,7 @@ export const ComparisonView = () => {
           productivity: r.stats.meanBreakdown.productivity * scale,
           accessTime: r.stats.meanBreakdown.accessTime * scale,
           nutrition: r.stats.meanBreakdown.nutrition * scale,
+          childDeaths: r.stats.meanBreakdown.childDeaths * scale,
           carbon: r.stats.meanBreakdown.carbon * scale,
           choleraAndFunerals: r.stats.meanBreakdown.choleraAndFunerals * scale,
           tourism: r.stats.meanBreakdown.tourism * scale,
@@ -215,7 +208,7 @@ export const ComparisonView = () => {
                                     tickFormatter={(val) => sortBy === 'gdp' ? `${val}%` : `$${(val/1e9).toFixed(1)}B`} 
                                     fontSize={12}
                                     stroke="#94a3b8"
-                                    position="top"
+                                    orientation="top"
                                     fontWeight={500}
                                 />
                                 <YAxis 
@@ -238,7 +231,9 @@ export const ComparisonView = () => {
                                                     <div className="text-xs space-y-1 mb-2">
                                                         <div className="flex justify-between"><span>Health:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.healthCare) + '%' : formatCurrency(d.healthCare)}</span></div>
                                                         <div className="flex justify-between"><span>Productivity:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.productivity) + '%' : formatCurrency(d.productivity)}</span></div>
-                                                        <div className="flex justify-between"><span>Mortality:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.mortality) + '%' : formatCurrency(d.mortality)}</span></div>
+                                                        <div className="flex justify-between"><span>Diarrhoea deaths:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.mortality) + '%' : formatCurrency(d.mortality)}</span></div>
+                                                        <div className="flex justify-between"><span>Other child deaths:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.childDeaths) + '%' : formatCurrency(d.childDeaths)}</span></div>
+                                                        <div className="flex justify-between"><span>Child growth:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.nutrition) + '%' : formatCurrency(d.nutrition)}</span></div>
                                                         <div className="flex justify-between"><span>Access Time:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.accessTime) + '%' : formatCurrency(d.accessTime)}</span></div>
                                                         <div className="flex justify-between"><span>Cholera &amp; funerals:</span> <span className="font-mono text-slate-300">{sortBy === 'gdp' ? formatNumber(d.choleraAndFunerals) + '%' : formatCurrency(d.choleraAndFunerals)}</span></div>
                                                     </div>
@@ -260,7 +255,9 @@ export const ComparisonView = () => {
                                 <Bar dataKey="productivity" name="Days Lost to Illness" stackId="a" fill={COLOR_PALETTE.productivity} />
                                 <Bar dataKey="accessTime" name="Access Time" stackId="a" fill={COLOR_PALETTE.accessTime} />
                                 <Bar dataKey="choleraAndFunerals" name="Cholera & Funerals" stackId="a" fill={COLOR_PALETTE.choleraAndFunerals} />
-                                <Bar dataKey="mortality" name="Mortality" stackId="a" fill={COLOR_PALETTE.mortality}>
+                                <Bar dataKey="nutrition" name="Child Growth" stackId="a" fill={COLOR_PALETTE.nutrition} />
+                                <Bar dataKey="childDeaths" name="Child Deaths (Other Causes)" stackId="a" fill={COLOR_PALETTE.childDeaths} />
+                                <Bar dataKey="mortality" name="Diarrhoea Deaths" stackId="a" fill={COLOR_PALETTE.mortality}>
                                     <ErrorBar dataKey="error" width={4} strokeWidth={2} stroke="black" />
                                 </Bar>
                             </BarChart>
@@ -284,7 +281,7 @@ export const ComparisonView = () => {
                             </p>
                             <p>
                                 <strong className="text-white uppercase tracking-wider text-xs block mb-1">Uncertainty Analysis</strong>
-                                A Monte Carlo simulation per country draws each uncertain input from its range (WHO and WHO-CHOICE 95% intervals where available) to give the error bars. Stunting, tourism and carbon are not included in the comparison, as in the single-country headline total.
+                                A Monte Carlo simulation per country draws each uncertain input from its range (WHO and WHO-CHOICE 95% intervals and published confidence intervals for effect sizes, which are drawn correlated) to give the error bars. The reference evidence scenario is used; tourism and carbon are not included, as in the single-country headline total. Totals are in each country's analysis-year US$; results/LDC_RESULTS.md in the repository gives the same results in constant dollars.
                             </p>
                         </div>
                         <div>
