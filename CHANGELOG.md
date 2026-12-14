@@ -4,6 +4,10 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v3.7.0 — 2026-12-14
+- **Global Comparison opens straight to the chart.** No more "Run" button: the chart and benefit-cost ratios appear in about a second using central estimates, and the 90% ranges are added a few seconds later.
+- **Totals at the top of the Global Comparison:** what is lost every year across all the countries (and as a share of their combined GDP), how many people lack sanitation at the chosen level, how many deaths a year it would prevent, and the overall benefit-cost ratio with its range across evidence scenarios and the total cost of reaching everyone. They follow the benchmark and the benefit buttons.
+
 ## v3.6.0 — 2026-12-14
 - **Carbon at the safely managed benchmark is now calculated, not set to zero.** New field measurements from 146 pits and tanks show methane depends on how excreta are kept: open pits emit about five times as much as sealed ones, and emptying more often lowers it further. A well-run safely managed service (sealed, emptied regularly, treatment that does not release methane) therefore emits less than today's pits, though still more than open defecation. Where most people already have a toilet the carbon line becomes a benefit (Bangladesh about US$223m a year); where open defecation is common it stays a cost (Niger about −US$84m). Across the LDCs: a benefit of about US$0.46bn a year.
 - **New choice under Inputs, 9: how the safely managed service is run.** "Poorly run" (long storage in tanks and methane escaping at treatment plants, as measured across Kampala) makes carbon a cost everywhere, about −US$4.1bn across the LDCs. Carbon is still left out of the total unless you switch it on.

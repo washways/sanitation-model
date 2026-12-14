@@ -5,9 +5,10 @@ import { estimateInputs } from '../utils/estimators';
 import { runSimulation } from '../utils/monteCarlo';
 import { runBenefitCostScenarios, SCENARIO_KEYS } from '../utils/benefitCost';
 import { BenefitCostComparison } from './BenefitCostComparison';
+import { ComparisonTotals } from './ComparisonTotals';
 import { BenefitChips, DEFAULT_SEPARATE, SeparateFlags } from './WiderToggles';
 import { SUPPORTED_COUNTRIES, COLOR_PALETTE, DEFAULT_WIDER } from '../constants';
-import { Benchmark, ComparisonBenchmarkResult, CostBreakdown, CountryComparisonResult, ModelInputs, WiderInputs } from '../types';
+import { Benchmark, ComparisonBenchmarkResult, CostBreakdown, CountryComparisonResult, ModelInputs, SimulationStats, WiderInputs } from '../types';
 import { calculateModelOutputs, formatCurrency, formatNumber } from '../utils/calculations';
 import { WIDER_ITEMS } from '../utils/wider';
 import { costInfo } from '../utils/costInfo';
@@ -17,6 +18,12 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 
 type Base = { code: string; name: string; inputs: ModelInputs };
 type Flags = { wider: WiderInputs; separate: SeparateFlags };
+
+/** Central estimate in the shape of Monte Carlo stats (no range yet), so the chart can draw before the simulation. */
+const centralStats = (inputs: ModelInputs): SimulationStats => {
+  const o = calculateModelOutputs(inputs);
+  return { mean: o.totalCostUSD, meanBreakdown: o.costsUSD, median: o.totalCostUSD, p5: o.totalCostUSD, p95: o.totalCostUSD, stdDev: 0, iterations: 0, distribution: [] };
+};
 
 /** Applies the benefit switches to a country's own inputs (its country-specific parameters are kept). */
 const withFlags = (inputs: ModelInputs, { wider, separate }: Flags): ModelInputs => ({
@@ -111,7 +118,6 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
   const [bases, setBases] = useState<Base[]>([]);
   const [results, setResults] = useState<CountryComparisonResult[]>([]);
   const [progress, setProgress] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
   const [hasRun, setHasRun] = useState(false);
   const [sortBy, setSortBy] = useState<'total' | 'gdp'>('gdp');
   const [benchmark, setBenchmark] = useState<Benchmark>('basic');
@@ -119,8 +125,12 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
   const runId = useRef(0);
   const wide = useMediaQuery('(min-width: 640px)');
 
-  /** Monte Carlo and benefit-cost for every country at both benchmarks. Later calls cancel earlier ones. */
-  const compute = async (list: Base[], f: Flags, onProgress: (p: number) => void) => {
+  /**
+   * Benefit-cost and the yearly loss for every country at both benchmarks. With `mc` false the loss is the central
+   * estimate (fast, so the chart shows at once); with `mc` true a Monte Carlo adds the 90% ranges. Later calls cancel
+   * earlier ones.
+   */
+  const compute = async (list: Base[], f: Flags, onProgress: (p: number) => void, mc: boolean) => {
     const id = ++runId.current;
     const out: CountryComparisonResult[] = [];
     for (let i = 0; i < list.length; i++) {
@@ -129,7 +139,7 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
       const totalNationalGDP = inputs.health.population * inputs.macro.gdpPerCapita;
       const run = (b: Benchmark): ComparisonBenchmarkResult => {
         const at: ModelInputs = { ...inputs, macro: { ...inputs.macro, benchmark: b } };
-        const stats = runSimulation(at, 1000);
+        const stats = mc ? runSimulation(at, 1000) : centralStats(at);
         const sc = runBenefitCostScenarios(at);
         return {
           stats,
@@ -139,7 +149,7 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
       };
       out.push({ code, name, inputs, byBenchmark: { basic: run('basic'), safelyManaged: run('safelyManaged') } });
       onProgress(Math.round(((i + 1) / list.length) * 100));
-      if (i % 3 === 0) {
+      if (i % (mc ? 3 : 15) === 0) {
         await new Promise((r) => setTimeout(r, 0));
         if (id !== runId.current) return null; // superseded by a newer switch
       }
@@ -147,40 +157,62 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
     return id === runId.current ? out : null;
   };
 
-  const startAnalysis = async () => {
-    setIsRunning(true);
-    setProgress(0);
-    setResults([]);
-    try {
-      const allWBData = await fetchAllLDCData((p) => setProgress(Math.round(p * 0.3)));
-      const list: Base[] = SUPPORTED_COUNTRIES.map((c) => ({
-        code: c.code,
-        name: c.name,
-        inputs: estimateInputs(allWBData[c.code], c.code, c.currency).inputs,
-      }));
-      setBases(list);
-      const out = await compute(list, flags, (p) => setProgress(30 + Math.round(p * 0.7)));
-      if (out) {
-        setResults(out);
-        setHasRun(true);
-      }
-    } catch (error) {
-      console.error('Comparison failed', error);
-    } finally {
-      setIsRunning(false);
+  // Central estimates first (chart appears at once), then the Monte Carlo ranges in the background.
+  const [ranging, setRanging] = useState(false);
+  const runBoth = async (list: Base[], f: Flags) => {
+    const central = await compute(list, f, () => {}, false);
+    if (!central) return false;
+    setResults(central);
+    setHasRun(true);
+    setRanging(true);
+    const withRanges = await compute(list, f, () => {}, true);
+    if (withRanges) {
+      setResults(withRanges);
+      setRanging(false);
     }
+    return true;
   };
+
+  // Runs as soon as the tab is opened: no button.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setProgress(0);
+      try {
+        const allWBData = await fetchAllLDCData((p) => setProgress(Math.round(p * 0.9)));
+        if (cancelled) return;
+        const list: Base[] = SUPPORTED_COUNTRIES.map((c) => ({
+          code: c.code,
+          name: c.name,
+          inputs: estimateInputs(allWBData[c.code], c.code, c.currency).inputs,
+        }));
+        setBases(list);
+        await runBoth(list, flags);
+      } catch (error) {
+        console.error('Comparison failed', error);
+      }
+    })();
+    return () => { cancelled = true; runId.current++; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Re-run when a benefit is switched on or off (results stay on screen meanwhile).
   const [updating, setUpdating] = useState(false);
+  const firstFlags = useRef(true);
   useEffect(() => {
-    if (!hasRun || !bases.length) return;
+    if (firstFlags.current) { firstFlags.current = false; return; }
+    if (!bases.length) return;
     setUpdating(true);
     const t = setTimeout(async () => {
-      const out = await compute(bases, flags, () => {});
-      if (out) {
-        setResults(out);
-        setUpdating(false);
+      const central = await compute(bases, flags, () => {}, false);
+      if (!central) return;
+      setResults(central);
+      setUpdating(false);
+      setRanging(true);
+      const withRanges = await compute(bases, flags, () => {}, true);
+      if (withRanges) {
+        setResults(withRanges);
+        setRanging(false);
       }
     }, 250);
     return () => clearTimeout(t);
@@ -261,24 +293,14 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
       <div className="p-4 sm:p-6 border-b border-line flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-50 shrink-0">
         <div>
             <h2 className="text-xl font-bold text-brand-dark">Global LDC Comparison</h2>
-            <p className="text-sm text-slate-500">Ranking economic impact across {SUPPORTED_COUNTRIES.length} countries using Monte Carlo analysis.</p>
+            <p className="text-sm text-slate-500">Losses and benefit-cost across {SUPPORTED_COUNTRIES.length} countries{ranging ? ' · calculating 90% ranges…' : ''}.</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-4 w-full md:w-auto">
-             {!isRunning && !hasRun && (
-                 <button 
-                    onClick={startAnalysis}
-                    className="w-full md:w-auto px-6 py-2 bg-brand-primary hover:bg-sky-500 text-white font-bold rounded-lg shadow transition-colors flex items-center gap-2 justify-center"
-                 >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    Run Monte Carlo Analysis
-                 </button>
-             )}
-             
-             {isRunning && (
+             {!hasRun && (
                  <div className="w-full md:w-64">
                     <div className="flex justify-between text-xs font-bold text-slate-500 mb-1">
-                        <span>Analyzing...</span>
+                        <span>Loading {SUPPORTED_COUNTRIES.length} countries…</span>
                         <span>{progress}%</span>
                     </div>
                     <div className="w-full bg-slate-200 rounded-full h-2.5">
@@ -287,7 +309,7 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
                  </div>
              )}
 
-             {hasRun && !isRunning && (
+             {hasRun && (
                  <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden" title="Service level the losses are measured against">
                      <button
                         onClick={() => setBenchmark('basic')}
@@ -304,9 +326,9 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
                  </div>
              )}
 
-             {hasRun && !isRunning && (
+             {hasRun && (
                  <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden">
-                     <button 
+                     <button
                         onClick={() => setSortBy('gdp')}
                         className={`px-4 py-2 text-sm font-bold ${sortBy === 'gdp' ? 'bg-brand-primary text-white' : 'text-slate-600 hover:bg-slate-50'}`}
                      >
@@ -325,17 +347,9 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto bg-slate-50/50 custom-scrollbar">
-        {!hasRun && !isRunning && (
-            <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-60 p-10">
-                <svg className="w-24 h-24 mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <p>Click "Run Monte Carlo Analysis" to fetch data and simulate models for all LDCs.</p>
-            </div>
-        )}
-
         {hasRun && (
             <div className="flex flex-col gap-6 sm:gap-8 p-3 sm:p-6">
+                <ComparisonTotals results={results} benchmark={benchmark} ranging={ranging} />
                 {/* Benefit switches: apply to every country, chart and benefit-cost ratios */}
                 <div className="bg-white px-4 sm:px-6 pb-4 rounded-xl border border-line">
                     {!wide && (
