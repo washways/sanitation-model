@@ -2,6 +2,7 @@ import { ModelInputs, ModelOutputs, CostBreakdown, ExtendedCostKey } from '../ty
 import { programmeEffect, scenarioEffects } from './programme';
 import { oddsToRiskRatio, stuntingAfterShift } from './stats';
 import { computeWider } from './wider';
+import { OD_EMISSIONS } from '../constants';
 
 /**
  * Counterfactual: the costs are what the country loses each year because people do not have at least basic
@@ -167,15 +168,25 @@ const computeOutputs = (inputs: ModelInputs, asLoss: boolean): ModelOutputs => {
     (urbanPeople5plus * access.sharedUrban + ruralPeople5plus * access.sharedRural) * access.dailyTimeForShared * 365;
   const accessTimeCostUSD = hoursPerYear * valuePerHour * prog.timeShare;
 
-  // --- 6. Carbon (extended; corrected in v3.1.0) ---
+  // --- 6. Carbon (extended; corrected in v3.1.0, safely managed added in v3.6.0) ---
   // Open defecation emits little methane (about 2.7 kg CO2e a person a year, nitrous oxide only), pit latrines much
   // more (about 80 kg measured; 114 kg by the IPCC method; Cheng et al. 2022, Camargo-Valero et al. 2026). So moving
   // people off open defecation onto pits ADDS emissions: at the basic benchmark carbon is a cost of the programme
-  // (negative value). Upgrading an unimproved pit or sharing changes little. At the safely managed benchmark the net
-  // change is uncertain in sign (avoided pit methane vs treatment emissions) and is set to zero.
-  const carbonTons = inputs.macro.benchmark === 'safelyManaged'
-    ? 0
-    : (health.population * carbon.percentWithPoorSanitation * carbon.emissionFactor * prog.timeShare) / 1000;
+  // (negative value). Upgrading an unimproved pit or sharing changes little.
+  // At the safely managed benchmark everyone without a safely managed service moves to one emitting smEmissions:
+  // people now defecating in the open add (smEmissions − 2.7); people with a pit or tank change by
+  // (smEmissions − pit), where pit = emissionFactor + 2.7. A well-run service (sealed, emptied regularly) emits less
+  // than today's pits, so the result can be a benefit where most people already have a toilet.
+  const odEmissions = OD_EMISSIONS;
+  const pitEmissions = carbon.emissionFactor + odEmissions;
+  const odShare = carbon.percentWithPoorSanitation;
+  const withoutSM = access.urbanShare * inputs.investment.withoutSafelyManagedUrban
+    + (1 - access.urbanShare) * inputs.investment.withoutSafelyManagedRural;
+  const pitShareToSM = Math.max(0, withoutSM - odShare);
+  const carbonKgPerPerson = inputs.macro.benchmark === 'safelyManaged'
+    ? odShare * (carbon.smEmissions - odEmissions) + pitShareToSM * (carbon.smEmissions - pitEmissions)
+    : odShare * carbon.emissionFactor;
+  const carbonTons = (health.population * carbonKgPerPerson * prog.timeShare) / 1000;
   const carbonCostAll = -carbonTons * carbon.socialCostOfCarbon;
 
   // --- 7. Cholera and funerals ---

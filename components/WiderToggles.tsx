@@ -5,11 +5,13 @@ import { TIER_LABELS, WIDER_ITEMS } from '../utils/wider';
 
 const TIERS: EvidenceTier[] = ['evidence', 'illustrative', 'hypothetical'];
 
-/** Benefits normally shown separately from the total (not wider benefits, but switchable the same way). */
+/** Other optional parts of the total (not wider benefits, but switchable the same way). Growth is on by default. */
 export interface SeparateFlags {
+  growth: boolean;
   tourism: boolean;
   carbon: boolean;
 }
+export const DEFAULT_SEPARATE: SeparateFlags = { growth: true, tourism: false, carbon: false };
 
 const chipClass = (on: boolean, dim = false) => `text-xs px-2.5 py-1 rounded-full border ${on
   ? `bg-brand-primary border-brand-primary text-white ${dim ? 'opacity-60' : ''}`
@@ -26,16 +28,26 @@ export const BenefitChips: React.FC<{
   addingUSD?: number;
   separate?: SeparateFlags;
   onSeparate?: (patch: Partial<SeparateFlags>) => void;
+  separateValues?: Partial<Record<keyof SeparateFlags, number>>; // single country only
+  // Applies a wider patch and a separate patch in one update (needed where updates aren't functional).
+  onBoth?: (wider: Partial<WiderInputs>, separate: Partial<SeparateFlags>) => void;
   hint: string;
-}> = ({ wider: w, onWider, values, addingUSD, separate, onSeparate, hint }) => {
-  const anyOn = WIDER_ITEMS.some((m) => w[m.includeKey]) || !!(separate && (separate.tourism || separate.carbon));
+}> = ({ wider: w, onWider, values, addingUSD, separate, onSeparate, separateValues, onBoth, hint }) => {
+  const changed = !!separate && (separate.tourism || separate.carbon || !separate.growth);
+  const anyOn = WIDER_ITEMS.some((m) => w[m.includeKey]) || changed;
   const allWiderOn = WIDER_ITEMS.every((m) => w[m.includeKey]);
-  const setAllWider = (on: boolean) =>
-    onWider(Object.fromEntries(WIDER_ITEMS.map((m) => [m.includeKey, on])) as Partial<WiderInputs>);
-  const clear = () => {
-    setAllWider(false);
-    onSeparate?.({ tourism: false, carbon: false });
+  const allOn = allWiderOn && (!separate || (separate.growth && separate.tourism && separate.carbon));
+  // "Add all" switches on every wider benefit plus tourism and carbon; "remove all" goes back to the defaults.
+  const setAll = (on: boolean) => {
+    const widerPatch = Object.fromEntries(WIDER_ITEMS.map((m) => [m.includeKey, on])) as Partial<WiderInputs>;
+    const sepPatch = on ? { growth: true, tourism: true, carbon: true } : DEFAULT_SEPARATE;
+    if (onBoth && separate) { onBoth(widerPatch, sepPatch); return; }
+    onWider(widerPatch);
+    onSeparate?.(sepPatch);
   };
+  const clear = () => setAll(false);
+  const carbonValue = separateValues?.carbon;
+  const money = (k: keyof SeparateFlags) => (separateValues?.[k] !== undefined ? `: ${formatCurrency(separateValues[k]!)} a year` : '');
 
   return (
     <div className="border-t border-line pt-3 mt-3">
@@ -50,13 +62,15 @@ export const BenefitChips: React.FC<{
       </div>
       <button
         type="button"
-        aria-pressed={allWiderOn}
-        onClick={() => setAllWider(!allWiderOn)}
-        className={`mt-2 w-full sm:w-auto text-sm font-semibold px-4 py-1.5 rounded border ${allWiderOn
+        aria-pressed={allOn}
+        onClick={() => setAll(!allOn)}
+        className={`mt-2 w-full sm:w-auto text-sm font-semibold px-4 py-1.5 rounded border ${allOn
           ? 'bg-brand-primary border-brand-primary text-white hover:opacity-90'
           : 'border-brand-primary text-brand-primary hover:bg-brand-primary hover:text-white'}`}
       >
-        {allWiderOn ? `✓ All ${WIDER_ITEMS.length} wider benefits added · remove all` : `+ Add all ${WIDER_ITEMS.length} wider benefits`}
+        {separate
+          ? (allOn ? `✓ All added (${WIDER_ITEMS.length} wider benefits, tourism, carbon) · remove all` : `+ Add all: ${WIDER_ITEMS.length} wider benefits, tourism and carbon`)
+          : (allOn ? `✓ All ${WIDER_ITEMS.length} wider benefits added · remove all` : `+ Add all ${WIDER_ITEMS.length} wider benefits`)}
       </button>
       <div className="mt-2 space-y-2">
         {TIERS.map((tier) => {
@@ -97,15 +111,19 @@ export const BenefitChips: React.FC<{
         })}
         {separate && onSeparate && (
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">Usually shown separately</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">Other parts of the total</p>
             <div className="flex flex-wrap items-center gap-1.5">
+              <button type="button" aria-pressed={separate.growth} onClick={() => onSeparate({ growth: !separate.growth })} className={chipClass(separate.growth)}
+                title={`Child growth${money('growth')}: future earnings lost by children stunted for lack of community sanitation. In the total by default.`}>
+                {separate.growth ? '✓ ' : '+ '}Child growth
+              </button>
               <button type="button" aria-pressed={separate.tourism} onClick={() => onSeparate({ tourism: !separate.tourism })} className={chipClass(separate.tourism)}
-                title="Tourism losses: an assumed share of tourism receipts; no published estimate.">
+                title={`Tourism${money('tourism')}: an assumed share of tourism receipts; no published estimate.`}>
                 {separate.tourism ? '✓ ' : '+ '}Tourism
               </button>
               <button type="button" aria-pressed={separate.carbon} onClick={() => onSeparate({ carbon: !separate.carbon })} className={chipClass(separate.carbon)}
-                title="Carbon: a cost at the basic benchmark (pit latrines emit more methane than open defecation), zero at safely managed.">
-                {separate.carbon ? '✓ ' : '+ '}Carbon (a cost at basic)
+                title={`Greenhouse gas emissions${money('carbon')}. A cost at the basic benchmark (pit latrines emit more methane than open defecation). At safely managed, a well-run service cuts methane from existing pits, so it can be a benefit where most people already have a toilet.`}>
+                {separate.carbon ? '✓ ' : '+ '}Carbon (GHG){carbonValue !== undefined && carbonValue !== 0 ? (carbonValue < 0 ? ', a cost' : ', a benefit') : ''}
               </button>
             </div>
           </div>
@@ -116,17 +134,39 @@ export const BenefitChips: React.FC<{
   );
 };
 
+const applySeparate = (inputs: ModelInputs, s: SeparateFlags): ModelInputs => ({
+  ...inputs,
+  nutrition: { ...inputs.nutrition, includeInTotal: s.growth },
+  other: { ...inputs.other, includeTourismInTotal: s.tourism },
+  carbon: { ...inputs.carbon, includeInTotal: s.carbon },
+});
+
 /** Chips for the single-country view, wired to the current inputs and outputs. */
 export const WiderToggles: React.FC<{
   inputs: ModelInputs;
   outputs: ModelOutputs;
   onUpdate: (inputs: ModelInputs) => void;
-}> = ({ inputs, outputs, onUpdate }) => (
-  <BenefitChips
-    wider={inputs.wider}
-    onWider={(patch) => onUpdate({ ...inputs, wider: { ...inputs.wider, ...patch } })}
-    values={Object.fromEntries(outputs.wider.map((r) => [r.key, r]))}
-    addingUSD={outputs.wider.reduce((s, r) => s + (r.included ? r.valueUSD : 0), 0)}
-    hint='Tap to add or remove. Methods, reasons and evidence for each are in "Wider and intangible benefits" below; values under Inputs → 10.'
-  />
-);
+}> = ({ inputs, outputs, onUpdate }) => {
+  const separate: SeparateFlags = {
+    growth: !!inputs.nutrition.includeInTotal,
+    tourism: !!inputs.other.includeTourismInTotal,
+    carbon: !!inputs.carbon.includeInTotal,
+  };
+  // Wider benefits, tourism and carbon switched on (child growth is part of the default total, so not "added").
+  const addingUSD = outputs.wider.reduce((s, r) => s + (r.included ? r.valueUSD : 0), 0)
+    + outputs.costsUSD.tourism + outputs.costsUSD.carbon;
+  return (
+    <BenefitChips
+      wider={inputs.wider}
+      onWider={(patch) => onUpdate({ ...inputs, wider: { ...inputs.wider, ...patch } })}
+      values={Object.fromEntries(outputs.wider.map((r) => [r.key, r]))}
+      addingUSD={addingUSD}
+      separate={separate}
+      onSeparate={(patch) => onUpdate(applySeparate(inputs, { ...separate, ...patch }))}
+      onBoth={(widerPatch, sepPatch) =>
+        onUpdate(applySeparate({ ...inputs, wider: { ...inputs.wider, ...widerPatch } }, { ...separate, ...sepPatch }))}
+      separateValues={{ growth: outputs.allCostsUSD.nutrition, tourism: outputs.allCostsUSD.tourism, carbon: outputs.allCostsUSD.carbon }}
+      hint='Tap to add or remove. Methods, reasons and evidence for each are in "Wider and intangible benefits" below; values under Inputs → 9 and 10.'
+    />
+  );
+};

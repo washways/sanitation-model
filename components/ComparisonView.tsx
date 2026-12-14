@@ -5,7 +5,7 @@ import { estimateInputs } from '../utils/estimators';
 import { runSimulation } from '../utils/monteCarlo';
 import { runBenefitCostScenarios, SCENARIO_KEYS } from '../utils/benefitCost';
 import { BenefitCostComparison } from './BenefitCostComparison';
-import { BenefitChips, SeparateFlags } from './WiderToggles';
+import { BenefitChips, DEFAULT_SEPARATE, SeparateFlags } from './WiderToggles';
 import { SUPPORTED_COUNTRIES, COLOR_PALETTE, DEFAULT_WIDER } from '../constants';
 import { Benchmark, ComparisonBenchmarkResult, CostBreakdown, CountryComparisonResult, ModelInputs, WiderInputs } from '../types';
 import { calculateModelOutputs, formatCurrency, formatNumber } from '../utils/calculations';
@@ -22,6 +22,7 @@ type Flags = { wider: WiderInputs; separate: SeparateFlags };
 const withFlags = (inputs: ModelInputs, { wider, separate }: Flags): ModelInputs => ({
   ...inputs,
   wider: { ...inputs.wider, ...Object.fromEntries(WIDER_ITEMS.map((m) => [m.includeKey, wider[m.includeKey]])) },
+  nutrition: { ...inputs.nutrition, includeInTotal: separate.growth },
   other: { ...inputs.other, includeTourismInTotal: separate.tourism },
   carbon: { ...inputs.carbon, includeInTotal: separate.carbon },
 });
@@ -32,7 +33,7 @@ const SERIES: { key: keyof CostBreakdown; name: string; optional?: keyof Separat
   { key: 'productivity', name: 'Days lost to illness' },
   { key: 'accessTime', name: 'Access time' },
   { key: 'choleraAndFunerals', name: 'Cholera & funerals' },
-  { key: 'nutrition', name: 'Child growth' },
+  { key: 'nutrition', name: 'Child growth', optional: 'growth' },
   { key: 'childDeaths', name: 'Child deaths (other causes)' },
   { key: 'mortality', name: 'Diarrhoea deaths' },
   { key: 'wider', name: 'Wider benefits (selected)', optional: 'wider' },
@@ -114,7 +115,7 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
   const [hasRun, setHasRun] = useState(false);
   const [sortBy, setSortBy] = useState<'total' | 'gdp'>('gdp');
   const [benchmark, setBenchmark] = useState<Benchmark>('basic');
-  const [flags, setFlags] = useState<Flags>({ wider: DEFAULT_WIDER, separate: { tourism: false, carbon: false } });
+  const [flags, setFlags] = useState<Flags>({ wider: DEFAULT_WIDER, separate: DEFAULT_SEPARATE });
   const runId = useRef(0);
   const wide = useMediaQuery('(min-width: 640px)');
 
@@ -188,7 +189,7 @@ export const ComparisonView: React.FC<{ onOpenEvidence?: (anchor: string) => voi
 
   const [chipsOpen, setChipsOpen] = useState(false); // phones: the chips fold away so the chart comes first
   const selectedCount = WIDER_ITEMS.filter((m) => flags.wider[m.includeKey]).length
-    + (flags.separate.tourism ? 1 : 0) + (flags.separate.carbon ? 1 : 0);
+    + (flags.separate.tourism ? 1 : 0) + (flags.separate.carbon ? 1 : 0) + (flags.separate.growth ? 0 : 1);
 
   const visibleSeries = SERIES.filter((s) => !s.optional
     || (s.optional === 'wider' ? WIDER_ITEMS.some((m) => flags.wider[m.includeKey]) : flags.separate[s.optional]));

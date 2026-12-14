@@ -1,6 +1,6 @@
 # Evidence and parameter registry
 
-Registry version 3.5.0, studies checked 2026-12-14. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
+Registry version 3.6.0, studies checked 2026-12-14. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
 
 Each study was checked against its primary text or abstract (Europe PMC, PMC, Crossref, WHO). 'Not verified' means the figure could not be read in the source. Edit this file, then run `node scripts/build-evidence-md.mjs` to regenerate EVIDENCE.md.
 
@@ -331,13 +331,23 @@ Cheng et al. Non-negligible greenhouse gas emissions from non-sewered sanitation
 
 #### Camargo-Valero et al. 2026
 
-Camargo-Valero et al. (2026). What drives methane emissions from sanitation containment systems? EngrXiv preprint (not peer reviewed). https://doi.org/10.31224/6369
+Camargo-Valero MA, Dalton J, Faye A, Ghimire A, Geremew A, Ngom B, Okurut K, et al. (2026). What drives methane emissions from onsite sanitation containment units? Lessons from an empirical study in four countries. EngrXiv preprint (not peer reviewed). https://doi.org/10.31224/6369
 
 - **Evidence type:** observational. Field measurement, 146 containment units; Senegal, Ethiopia, Uganda, Nepal.
 - **Intervention:** Pits and tanks. **Outcome:** Methane emissions.
-- **Result:** Geometric mean 7.9 g CH4 per person a day, about 80 kg CO2e a year (middle 90%: 20–670 kg). Open pits 32.1, lined 8.7, sealed 5.8 g/day.
-- **In the model:** Carbon default: 80 − 2.7 ≈ 77 kg CO2e extra per person moving off open defecation.
-- **Caveats and overlap:** Preprint, not peer reviewed.
+- **Result:** Geometric mean 7.9 g CH4 per person a day, about 80 kg CO2e a year (middle 90%: 20–670 kg). Open pits 32.1, lined 8.7, sealed 5.8 g/day. Recommends lining or sealing and more frequent emptying (methane rises with emptying interval and sludge depth).
+- **In the model:** Carbon default: 80 − 2.7 ≈ 77 kg CO2e extra per person moving off open defecation. Safely managed benchmark (v3.6.0): a well-run service emits as sealed units do, 5.8 g/day ≈ 59 kg CO2e a year, less than today's pits.
+- **Caveats and overlap:** Preprint, not peer reviewed. Measured at the containment unit; dissolved methane leaving in effluent is not counted there. Says moving up from open defecation inevitably raises emissions.
+
+#### Johnson et al. 2022 (Kampala)
+
+Johnson et al. (2022). Whole-system analysis reveals high greenhouse-gas emissions from citywide sanitation in Kampala, Uganda. Commun Earth Environ 3:80. https://doi.org/10.1038/s43247-022-00413-w
+
+- **Evidence type:** modelled. City-scale emissions inventory; Kampala, Uganda.
+- **Intervention:** Citywide sanitation chain. **Outcome:** Greenhouse gas emissions.
+- **Result:** About 189 kt CO2e a year, possibly over half of city emissions. Shares: long storage in sealed anaerobic tanks 49%, uncollected methane at treatment plants 31%, bypassing treatment 7%, sewer leakage 6%, discharge to open drains 4%, illegal dumping 2% (abstract).
+- **In the model:** Safely managed benchmark (v3.6.0): the 'poorly run' option (114 kg CO2e a person a year), where long storage and methane escaping at treatment make a service that counts as safely managed emit more than today's pits.
+- **Caveats and overlap:** One city; per-person figures by element not read in the full text.
 
 ### Null or unfavourable, kept
 
@@ -532,16 +542,6 @@ Adukia A. Sanitation and education. Am Econ J Appl Econ 2017;9(2):23–59. https
 - **Result:** Sex-specific school latrines raised enrolment of adolescent girls.
 - **In the model:** Not used: school toilets, not household toilets.
 - **Caveats and overlap:** Institutional sanitation.
-
-#### Johnson et al. 2022 (Kampala)
-
-Johnson et al. (2022). Whole-system analysis reveals high greenhouse-gas emissions from citywide sanitation in Kampala, Uganda. Commun Earth Environ 3:80. https://doi.org/10.1038/s43247-022-00413-w
-
-- **Evidence type:** modelled. City-scale emissions inventory; Kampala, Uganda.
-- **Intervention:** Citywide sanitation chain. **Outcome:** Greenhouse gas emissions.
-- **Result:** About 189 kt CO2e a year; containment methane about 59 kg CO2e per person a year; long storage in sealed tanks and treatment plants are major sources (read from secondary reporting).
-- **In the model:** Reason the carbon change at the safely managed benchmark is set to zero (sign uncertain).
-- **Caveats and overlap:** One city; figures not read in the full text.
 
 #### Dendup & Tshering 2018
 

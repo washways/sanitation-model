@@ -198,6 +198,10 @@ export interface CarbonInputs {
   percentWithPoorSanitation: number; // 0.0 - 1.0 people who defecate in the open (v3.1.0; name kept for shared links)
   emissionFactor: number; // extra kg CO2e per person a year moving from open defecation to a pit latrine
   emissionFactorSource: 'Measured' | 'IPCC' | 'Custom'; // Source of the factor
+  // v3.6.0, safely managed benchmark: total kg CO2e per person a year under a safely managed service (containment,
+  // emptying, treatment). Pit emissions = emissionFactor + 2.7 (open defecation).
+  smEmissions: number;
+  smEmissionsSource: 'WellRun' | 'PoorlyRun' | 'Custom';
   socialCostOfCarbon: number; // USD per ton CO2e
   includeInTotal: boolean; // Off by default: global climate damage, not a national cost of poor sanitation
 }
@@ -326,6 +330,7 @@ export type UncertaintyKey =
   | 'emptyingCost'
   | 'tourismLossPercentage'
   | 'emissionFactor'
+  | 'smEmissions'
   | 'socialCostOfCarbon'
   // Wider benefits (active only when included)
   | 'sthReduction'

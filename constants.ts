@@ -17,6 +17,23 @@ export const EMISSION_PRESETS = {
   IPCC: 111,
 };
 
+/** Open defecation: about 2.7 kg CO2e per person a year, nitrous oxide only (Cheng et al. 2022). */
+export const OD_EMISSIONS = 2.7;
+
+/**
+ * Safely managed benchmark (v3.6.0): total emissions per person a year under a safely managed service.
+ * Well run: sealed containment emptied regularly, treatment that does not release methane. 59 kg = sealed units measured
+ * by Camargo-Valero et al. 2026 (5.8 g CH4 a person a day × 365 × GWP 28); more frequent emptying lowers it further.
+ * Poorly run: 114 kg = the IPCC-method level for stored sludge (Cheng et al. 2022); Kampala shows long storage in
+ * sealed tanks and methane escaping at treatment plants dominate city emissions (Johnson et al. 2022).
+ * Compared with today's pits and tanks (80 kg measured; 32.1 g/day for open pits, 8.7 lined, 5.8 sealed), a well-run
+ * service lowers emissions for people who already have a toilet but raises them for people moving off open defecation.
+ */
+export const SM_EMISSION_PRESETS = {
+  WellRun: 59,
+  PoorlyRun: 114,
+};
+
 /**
  * Default uncertainty ranges (low and high as multiples of the input). Country estimates replace the first few
  * with WHO's and WHO-CHOICE's own 95% uncertainty intervals where they exist (utils/estimators.ts).
@@ -46,6 +63,7 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   emptyingCost: { low: 0.5, high: 2, basis: 'Half to double: few cost studies for emptying and treatment' },
   tourismLossPercentage: { low: 0, high: 2, basis: '0 to 10%: no published estimate' },
   emissionFactor: { low: 0.22, high: 1.44, basis: '17 to 111 kg CO2e extra per person moving off open defecation (Camargo-Valero et al. 2026 measurements; Cheng et al. 2022, IPCC method)' },
+  smEmissions: { low: 0.5, high: 1.93, basis: '30 to 114 kg CO2e per person under safely managed: frequent emptying and methane capture, to long storage and leaking treatment (Camargo-Valero et al. 2026; Cheng et al. 2022; Johnson et al. 2022)' },
   socialCostOfCarbon: { low: 0.5, high: 1.9, basis: 'US$50–190 per tonne (Rennert et al. 2022)' },
   // Wider benefits (v3.1.0): see WIDER_BENEFITS.md
   sthReduction: { low: 0, high: 2.43, basis: '0 to 34% fewer infections (Cochrane 2022 trials OR 0.86, 0.74–1.01; Strunz et al. 2014 observational OR 0.66)' },
@@ -310,6 +328,8 @@ export const DEFAULT_INPUTS: ModelInputs = {
     percentWithPoorSanitation: 0.1, // open defecation (moving onto pits adds methane)
     emissionFactor: EMISSION_PRESETS.Measured,
     emissionFactorSource: 'Measured',
+    smEmissions: SM_EMISSION_PRESETS.WellRun,
+    smEmissionsSource: 'WellRun',
     socialCostOfCarbon: 100, // USD per ton
     includeInTotal: false,
   },

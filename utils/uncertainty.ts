@@ -146,6 +146,12 @@ export const UNCERTAIN_PARAMS: UncertainParam[] = [
     active: (i) => i.carbon.includeInTotal,
   },
   {
+    key: 'smEmissions',
+    label: 'Emissions under safely managed',
+    apply: (i, f) => { i.carbon.smEmissions *= f; },
+    active: (i) => i.carbon.includeInTotal && i.macro.benchmark === 'safelyManaged',
+  },
+  {
     key: 'socialCostOfCarbon',
     label: 'Social cost of carbon',
     apply: (i, f) => { i.carbon.socialCostOfCarbon *= f; },

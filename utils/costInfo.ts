@@ -95,7 +95,7 @@ const CORE: Record<CoreKey, Omit<CostInfo, 'sources'> & { sourceIds: string[] }>
   },
   carbon: {
     title: 'Carbon',
-    method: 'At the basic benchmark a cost: people moving off open defecation × extra methane from pit latrines (77 kg CO2e a person a year) × social cost of carbon. Zero at safely managed (sign uncertain).',
+    method: 'Basic benchmark: a cost. People moving off open defecation × extra methane from pit latrines (77 kg CO2e a person a year) × social cost of carbon (US$100/t). Safely managed benchmark: people defecating in the open add (59 − 2.7) kg each, while people with a pit or tank but no safely managed service save (80 − 59) kg each, because sealed containment emptied regularly emits less than today\'s pits. The net can be a benefit where most people already have a toilet. A poorly run service (114 kg) makes it a cost everywhere.',
     sourceIds: ['camargovalero2026', 'cheng2022', 'johnson2022'],
     docs: [DOCS.wider],
     evidenceAnchor: 'wider',

@@ -1,5 +1,5 @@
 import {
-  DEFAULT_PROGRAMME, DEFAULT_RANGES, DEFAULT_WIDER, EMISSION_PRESETS, LDC_MEDIANS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
+  DEFAULT_PROGRAMME, DEFAULT_RANGES, DEFAULT_WIDER, EMISSION_PRESETS, SM_EMISSION_PRESETS, LDC_MEDIANS, FALLBACK_INVESTMENT_COSTS, FSM_OPERATING_COST, HAZ_SD, LATRINE_UPGRADE,
   SAFE_MANAGEMENT_COSTING, SANITATION_COSTING, SANITATION_RELATIVE_RISK, SCENARIO_EFFECTS,
 } from '../constants';
 import { CountryApiData, DataSourceInfo, DataSourceMap, ModelInputs, UncertaintyRanges } from '../types';
@@ -713,7 +713,7 @@ export const estimateInputs = (
   // --- Carbon (v3.1.0): people moving off open defecation onto a pit latrine add methane ---
   const percentPoorSanitation = urbanShare * odUrban + (1 - urbanShare) * odRural;
   sources.percentWithPoorSanitation = derivedFrom(sources.openDefecationRural ?? sources.withoutBasicRural, 'Derived from open defecation (JMP)',
-    `People who defecate in the open: ${(percentPoorSanitation * 100).toFixed(1)}%, urban and rural weighted. Moving them onto pit latrines adds methane, so carbon is a cost at the basic benchmark. Upgrading an unimproved latrine or ending sharing changes emissions little.`);
+    `People who defecate in the open: ${(percentPoorSanitation * 100).toFixed(1)}%, urban and rural weighted. Moving them onto pit latrines adds methane, so carbon is a cost at the basic benchmark. Upgrading an unimproved latrine or ending sharing changes emissions little. At the safely managed benchmark, people who already have a toilet but not a safely managed one (JMP) are counted too: a well-run service emits less than today's pits.`);
 
   // --- Cholera ---
   const cholera = evidence.cholera;
@@ -900,6 +900,8 @@ export const estimateInputs = (
       percentWithPoorSanitation: round(percentPoorSanitation, 2),
       emissionFactorSource: 'Measured',
       emissionFactor: EMISSION_PRESETS.Measured,
+      smEmissions: SM_EMISSION_PRESETS.WellRun,
+      smEmissionsSource: 'WellRun',
       socialCostOfCarbon: 100,
       includeInTotal: false,
     },
@@ -977,7 +979,8 @@ export const estimateInputs = (
   };
   sources.dalyValueMultiple = assumptionSource('Model assumption',
     'One healthy year of life (DALY) valued at 1 × GDP per person, used only when deaths are valued per DALY. Range 0.5–3: cost-effectiveness thresholds for low-income countries are often below 1 × GDP per person (Woods et al. 2016); the WHO Commission on Macroeconomics and Health (2001) used 1–3 ×. DALYs include illness, which overlaps a little with days lost to illness (the model counts both).');
-  sources.emissionFactor = assumptionSource('IPCC/SCARE reference', '35 kg CO2e per person per year (IPCC method, pit latrines). Very uncertain: Cheng et al. (2022) estimate non-sewered sanitation emits 377 Mt CO2e a year (range 22–1,003), about 4.7% of human methane emissions.');
+  sources.emissionFactor = assumptionSource('Camargo-Valero et al. 2026', `${EMISSION_PRESETS.Measured} kg CO2e extra per person a year moving from open defecation (2.7 kg) to a pit or tank: 80 kg measured in 146 containment units in Senegal, Ethiopia, Uganda and Nepal (preprint); ${EMISSION_PRESETS.IPCC} kg by the IPCC 2019 method (Cheng et al. 2022). Open pits emit far more (32.1 g methane a person a day) than lined (8.7) or sealed ones (5.8). Very uncertain: Cheng et al. estimate non-sewered sanitation emits 377 Mt CO2e a year worldwide, about 4.7% of human methane emissions.`);
+  sources.smEmissions = assumptionSource('Camargo-Valero et al. 2026; Johnson et al. 2022', `Total emissions per person a year under a safely managed service, used only at the safely managed benchmark. Well run (${SM_EMISSION_PRESETS.WellRun} kg): sealed containment, as measured in sealed units (5.8 g methane a person a day), emptied regularly, with treatment that does not release methane; more frequent emptying would lower it further. Poorly run (${SM_EMISSION_PRESETS.PoorlyRun} kg): the IPCC-method level for stored sludge (Cheng et al. 2022); in Kampala, long storage in sealed tanks (49%) and methane escaping at treatment plants (31%) dominate city sanitation emissions (Johnson et al. 2022). Range 30–114 kg.`);
   sources.socialCostOfCarbon = assumptionSource('Conservative estimate', 'US$100 per tonne CO2e. Recent central estimates are higher (about US$185–190 per tonne: Rennert et al., Nature 2022; US EPA 2023).');
 
   return { inputs, sources };

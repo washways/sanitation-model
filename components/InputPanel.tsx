@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { ModelInputs, MacroInputs, HealthInputs, NutritionInputs, AccessTimeInputs, OtherCostsInputs, CarbonInputs, InvestmentInputs, WiderInputs, DataSourceInfo, DataSourceMap, ProgrammeInputs, ScenarioEffects, ScenarioKey, Delivery, DoseResponse, CoverageSpread } from '../types';
-import { EMISSION_PRESETS } from '../constants';
+import { EMISSION_PRESETS, SM_EMISSION_PRESETS } from '../constants';
 import { COVERAGE_SPREAD_LABELS, DELIVERY_LABELS, DELIVERY_PRESETS, DOSE_RESPONSE_LABELS, SCENARIO_LABELS } from '../utils/programme';
 import { getSourceToneClasses, getSourceTooltip, getSourceYearLabel } from '../utils/dataSources';
 
@@ -316,7 +316,12 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
   const minutes = (hours: number) => Math.round(hours * 60 * 10) / 10;
   const updateCarbon = (key: keyof CarbonInputs, val: number | string | boolean) => {
     // If source changes, update factor using presets
-    if (key === 'emissionFactorSource') {
+    if (key === 'smEmissionsSource') {
+        const preset = val === 'WellRun' ? SM_EMISSION_PRESETS.WellRun : val === 'PoorlyRun' ? SM_EMISSION_PRESETS.PoorlyRun : inputs.carbon.smEmissions;
+        onUpdate({ ...inputs, carbon: { ...inputs.carbon, smEmissionsSource: val as CarbonInputs['smEmissionsSource'], smEmissions: preset } });
+    } else if (key === 'smEmissions') {
+        onUpdate({ ...inputs, carbon: { ...inputs.carbon, smEmissions: val as number, smEmissionsSource: 'Custom' } });
+    } else if (key === 'emissionFactorSource') {
         let newFactor = inputs.carbon.emissionFactor;
         if (val === 'IPCC') newFactor = EMISSION_PRESETS.IPCC;
         if (val === 'Measured') newFactor = EMISSION_PRESETS.Measured;
@@ -570,7 +575,7 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
 
       <InputGroup title="9. Carbon (GHG) Emissions"isOpen={openSection === 'carbon'} onToggle={() => toggle('carbon')}>
          <IncludeToggle checked={!!inputs.carbon.includeInTotal} onChange={(v) => updateCarbon('includeInTotal', v)}>
-            Methane valued at the social cost of carbon. Corrected in v3.1.0: <strong>at the basic benchmark carbon is a cost, not a loss avoided.</strong> Open defecation emits little (about 3 kg CO2e a person a year), pit latrines much more (about 80 kg measured), so moving people off open defecation onto pits adds emissions. Upgrading an unimproved latrine or ending sharing changes little. At the safely managed benchmark the net effect is uncertain in sign (pit methane avoided, treatment emissions added) and is set to zero. <strong>Not in the total by default</strong>: the social cost of carbon is worldwide damage, valued at a global price, while health losses use local incomes.
+            Methane valued at the social cost of carbon. Corrected in v3.1.0: <strong>at the basic benchmark carbon is a cost, not a loss avoided.</strong> Open defecation emits little (about 3 kg CO2e a person a year), pit latrines much more (about 80 kg measured), so moving people off open defecation onto pits adds emissions. Upgrading an unimproved latrine or ending sharing changes little. <strong>At the safely managed benchmark (v3.6.0)</strong> people who already have a pit or tank are counted too: a well-run safely managed service (sealed, emptied regularly, treatment that does not release methane) emits less than today's pits, so carbon can become a benefit where most people already have a toilet; a poorly run one (long storage, methane escaping at treatment) emits more. <strong>Not in the total by default</strong>: the social cost of carbon is worldwide damage, valued at a global price, while health losses use local incomes.
          </IncludeToggle>
          <NumberField
             label="Open Defecation (moving to pits)"
@@ -609,6 +614,23 @@ export const InputPanel: React.FC<InputPanelProps> = ({ inputs, sources = {}, on
             onChange={(v) => updateCarbon('socialCostOfCarbon', v)} 
             unit="$"
             source={{ label: 'Ref: Rennert et al. 2022 / EPA', kind: 'assumption', tone: 'neutral' }}
+        />
+        <SelectField
+            label="Safely Managed Service (safely managed benchmark)"
+            value={inputs.carbon.smEmissionsSource || 'WellRun'}
+            options={[
+                {label: `Well run: sealed, emptied regularly (${SM_EMISSION_PRESETS.WellRun} kg)`, value: 'WellRun'},
+                {label: `Poorly run: long storage, leaking treatment (${SM_EMISSION_PRESETS.PoorlyRun} kg)`, value: 'PoorlyRun'},
+                {label: 'Custom Value', value: 'Custom'}
+            ]}
+            onChange={(v) => updateCarbon('smEmissionsSource', v)}
+        />
+        <NumberField
+            label="Emissions under Safely Managed (kg CO2e/yr)"
+            value={inputs.carbon.smEmissions}
+            onChange={(v) => updateCarbon('smEmissions', v)}
+            unit="kg"
+            source={sources['smEmissions']}
         />
       </InputGroup>
 

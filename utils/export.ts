@@ -119,6 +119,7 @@ const INPUT_FIELDS: ExportField[] = [
   { section: 'Carbon', key: 'percentWithPoorSanitation', label: 'Open Defecation (people moving onto pits)', unit: '%', get: (i) => pct(i.carbon.percentWithPoorSanitation) },
   { section: 'Carbon', key: 'emissionFactorSource', label: 'Emission Factor Source', get: (i) => i.carbon.emissionFactorSource },
   { section: 'Carbon', key: 'emissionFactor', label: 'Extra Emissions, Pit vs Open Defecation (a cost)', unit: 'kg CO2e/person/year', get: (i) => i.carbon.emissionFactor },
+  { section: 'Carbon', key: 'smEmissions', label: 'Emissions under Safely Managed (safely managed benchmark)', unit: 'kg CO2e/person/year', get: (i) => i.carbon.smEmissions },
   { section: 'Carbon', key: 'socialCostOfCarbon', label: 'Social Cost of Carbon', unit: 'USD/tCO2e', get: (i) => i.carbon.socialCostOfCarbon },
   { section: 'Benefit-cost', key: 'withoutBasicUrban', label: 'Without Basic Sanitation, Urban', unit: '%', get: (i) => pct(i.investment.withoutBasicUrban) },
   { section: 'Benefit-cost', key: 'withoutBasicRural', label: 'Without Basic Sanitation, Rural', unit: '%', get: (i) => pct(i.investment.withoutBasicRural) },
