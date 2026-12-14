@@ -37,8 +37,10 @@ export const DEFAULT_DISCOUNT_RATE = 0.05;
 // Extra time per person per day for open defecation vs a home latrine: about 10 minutes
 // (Hickling & Hutton 2014, 2.5 days/year; Radin et al. 2020, 4–12 min per visit).
 export const OD_HOURS_PER_DAY = 10 / 60;
-// Walking to and queuing at a shared toilet: assumed half the open-defecation time (not well measured).
-export const SHARED_HOURS_PER_DAY = 5 / 60;
+// Extra time at a shared toilet compared with an own toilet: 2 minutes a day (v3.5.0, was 5). Not well measured;
+// sanitation programmes save about 3 minutes per trip, mostly by ending open defecation (Sharma Waddington et al. 2025),
+// and most shared toilets are near the home, so the saving from shared to own is well below open defecation's 10.
+export const SHARED_HOURS_PER_DAY = 2 / 60;
 // Value of a DALY: 1 × GDP per person, the middle of 0.5× (Woods et al. 2016) to 3× (WHO CMH 2001).
 export const DALY_VALUE_MULTIPLE = 1;
 // Drugs and supplies, not included in WHO-CHOICE unit costs (approximate).
@@ -674,7 +676,7 @@ export const estimateInputs = (
   const sharedUrban = sharedShare('u', 'urban');
   const sharedRural = sharedShare('r', 'rural');
   sources.dailyTimeForShared = assumptionSource('Model assumption',
-    'About 5 minutes a day per person aged 5+ walking to and queuing at a shared toilet, half the time assumed for open defecation (10 minutes). Queuing at shared toilets is not well measured; set 0 to leave it out. Range 0–10 minutes.');
+    'About 2 minutes a day per person aged 5+ waiting for or walking to a shared toilet, compared with an own toilet. Not well measured: a review of WASH time studies found sanitation programmes save about 3 minutes per trip, mostly by ending open defecation (Sharma Waddington et al. 2025), and most shared toilets are close to the home, so the saving is set well below the 10 minutes for open defecation. Set 0 to leave it out. Range 0–5 minutes.');
 
   // --- People without at least basic sanitation, urban and rural (carbon and benefit-cost) ---
   const nationalNoBasic = sanitationField?.value ? 1 - sanitationField.value / 100 : 0.6;

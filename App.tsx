@@ -3,7 +3,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspens
 import { DEFAULT_INPUTS, SUPPORTED_COUNTRIES } from './constants';
 import { Benchmark, ModelInputs, DataSourceMap, ScenarioKey, YearExplanation } from './types';
 import { SCENARIO_KEYS } from './utils/benefitCost';
-import { SCENARIO_LABELS, withScenario } from './utils/programme';
+import { withScenario } from './utils/programme';
+import { ScenarioControls } from './components/ScenarioControls';
 import { YearNotice } from './components/YearNotice';
 import { calculateModelOutputs, costEntries, excludedEntries, formatCurrency, formatNumber } from './utils/calculations';
 import { MORTALITY_LABELS, costLabel, downloadAnalysisCsv } from './utils/export';
@@ -27,7 +28,7 @@ import { ChangelogDialog, APP_VERSION } from './components/ChangelogDialog';
 import { fetchCountryData } from './services/worldBank';
 import { useBottomOverlayInset } from './utils/useBottomOverlayInset';
 import { countryCodeFromPath, countryPath } from './utils/countryRoute';
-import { applyScenario, scenarioQuery } from './utils/scenarioUrl';
+import { applyScenario, carrySettings, scenarioQuery } from './utils/scenarioUrl';
 import { SensitivityPanel } from './components/SensitivityPanel';
 import { BenefitCostPanel } from './components/BenefitCostPanel';
 import { BeyondMoneyPanel } from './components/BeyondMoneyPanel';
@@ -273,9 +274,11 @@ const App = () => {
   const loadCountryData = async (code: string, keepUrl = false) => {
       setIsLoading(true);
       setSelectedCountry(code);
+      // The previous country's inputs, so the user's settings carry over to the next country.
+      const previous = baseline ? { current: inputs, base: baseline } : null;
       setBaseline(null);
       const country = SUPPORTED_COUNTRIES.find(c => c.code === code);
-      // Scenario changes in the link apply on first load only; picking another country starts fresh.
+      // Scenario changes in the link apply on first load only; after that settings carry over (carrySettings).
       const isFirstLoad = !scenarioLoaded.current;
       const scenarioSearch = isFirstLoad ? window.location.search : '';
       scenarioLoaded.current = true;
@@ -292,7 +295,9 @@ const App = () => {
               const rawData = await fetchCountryData(country.code, country.currency);
               const estimated = estimateInputs(rawData, country.code, country.currency);
               setBaseline(estimated.inputs);
-              setInputs(scenarioSearch ? applyScenario(estimated.inputs, scenarioSearch).inputs : estimated.inputs);
+              setInputs(scenarioSearch
+                  ? applyScenario(estimated.inputs, scenarioSearch).inputs
+                  : previous ? carrySettings(previous.current, previous.base, estimated.inputs) : estimated.inputs);
               setSources(estimated.sources);
               setYearExplanation(rawData.yearExplanation);
               setDataYear(rawData.analysisYear);
@@ -322,12 +327,13 @@ const App = () => {
     [inputs, otherBenchmark]
   );
   const isDesktop = useMediaQuery('(min-width: 1024px)');
-  const setBenchmark = (benchmark: Benchmark) => setInputs({ ...inputs, macro: { ...inputs.macro, benchmark } });
   const scenarioTotals = useMemo(
     () => Object.fromEntries(SCENARIO_KEYS.map((k) => [k, calculateModelOutputs(withScenario(inputs, k)).totalCostUSD])) as Record<ScenarioKey, number>,
     [inputs]
   );
-  const setScenario = (scenario: ScenarioKey) => setInputs({ ...inputs, programme: { ...inputs.programme, scenario } });
+  const scenarioControls = (
+    <ScenarioControls inputs={inputs} onUpdate={setInputs} otherTotal={otherOutputs.totalCostUSD} scenarioTotals={scenarioTotals} onOpenEvidence={openEvidence} />
+  );
   const selectedCountryMeta = useMemo(
       () => SUPPORTED_COUNTRIES.find(country => country.code === selectedCountry),
       [selectedCountry]
@@ -447,9 +453,7 @@ const App = () => {
                                     </div>
                                     <p className="text-right text-xs text-slate-500"><span className="font-bold text-brand-dark text-base">{formatNumber(outputs.percentGDP)}%</span><br />of GDP</p>
                                 </div>
-                                <p className="text-[11px] text-slate-400 mt-1 mb-2">
-                                    Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation; {SCENARIO_LABELS[inputs.programme.scenario].toLowerCase()} scenario. Change these and see the details under Results, below the inputs.
-                                </p>
+                                <div className="border-t border-line mt-3 pt-3">{scenarioControls}</div>
                                 <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} height={220} compact onOpenEvidence={openEvidence} /></Suspense>
                                 <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
                             </div>
@@ -463,52 +467,6 @@ const App = () => {
                 <div className="w-full lg:w-1/2 bg-page flex flex-col lg:h-full h-auto order-2">
                     {/* Content */}
                     <div className="overflow-visible lg:overflow-y-auto custom-scrollbar p-4 lg:p-8 pb-32">
-                        {/* Benchmark */}
-                        <div className="bg-white p-4 rounded-xl border border-line mb-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                <div>
-                                    <p className="text-xs font-bold text-slate-500 uppercase">Losses compared with everyone having</p>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        {inputs.macro.benchmark === 'basic'
-                                            ? `At least basic sanitation. Counts ${formatNumber(inputs.health.basicShareOfSanitationBurden * 100)}% of WHO's sanitation-related diarrhoea burden.`
-                                            : 'Safely managed sanitation. Counts all of WHO\'s sanitation-related diarrhoea burden.'}
-                                        {' '}With {otherBenchmark === 'basic' ? 'basic' : 'safely managed'}: {formatCurrency(otherOutputs.totalCostUSD)} a year.
-                                    </p>
-                                </div>
-                                <div className="flex bg-white rounded-lg border border-slate-300 overflow-hidden shrink-0" role="group" aria-label="Benchmark">
-                                    {(['basic', 'safelyManaged'] as Benchmark[]).map((b) => (
-                                        <button
-                                            key={b}
-                                            onClick={() => setBenchmark(b)}
-                                            aria-pressed={inputs.macro.benchmark === b}
-                                            className={`px-3 py-1.5 text-xs font-bold ${inputs.macro.benchmark === b ? 'bg-brand-primary text-white' : 'text-slate-600 hover:bg-slate-50'}`}
-                                        >
-                                            {b === 'basic' ? 'Basic' : 'Safely managed'}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="border-t border-line mt-4 pt-3">
-                                <p className="text-xs font-bold text-slate-500 uppercase">Evidence scenario</p>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2" role="group" aria-label="Evidence scenario">
-                                    {SCENARIO_KEYS.map((k) => (
-                                        <button
-                                            key={k}
-                                            onClick={() => setScenario(k)}
-                                            aria-pressed={inputs.programme.scenario === k}
-                                            className={`rounded-lg border px-2 py-2 text-left ${inputs.programme.scenario === k ? 'border-brand-primary bg-brand-primary text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-50'}`}
-                                        >
-                                            <span className="block text-[11px] font-bold uppercase">{SCENARIO_LABELS[k]}</span>
-                                            <span className="block font-mono text-sm">{formatCurrency(scenarioTotals[k])}</span>
-                                        </button>
-                                    ))}
-                                </div>
-                                <p className="text-[11px] text-slate-500 mt-2">
-                                    Modelling scenarios, not pooled estimates. Conservative: diarrhoea 5% lower, no effect on deaths or child growth (as household trials found). Reference: diarrhoea 14% lower; with full community coverage, child deaths 10% lower and growth +0.10 SD. Higher impact: 24%, 21%, +0.18 SD. Coverage threshold: reference with growth +0.30 SD (Cameron et al.). See the Evidence tab.
-                                </p>
-                            </div>
-                        </div>
-
                         {/* Summary Cards */}
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-white p-5 rounded-xl border border-line">
@@ -526,10 +484,8 @@ const App = () => {
                         {/* Chart Section (on phones it is shown above the inputs instead) */}
                         {isDesktop && (
                             <div className="bg-white p-6 rounded-xl border border-line mt-6">
-                                 <div className="flex justify-between items-baseline gap-3 mb-6">
-                                     <h3 className="font-bold text-brand-dark">Cost Breakdown by Category</h3>
-                                     <span className="text-[11px] text-slate-400">Compared with everyone having {inputs.macro.benchmark === 'basic' ? 'at least basic' : 'safely managed'} sanitation</span>
-                                 </div>
+                                 <h3 className="font-bold text-brand-dark mb-3">Cost Breakdown by Category</h3>
+                                 {scenarioControls}
                                  <Suspense fallback={<PanelFallback />}><CostChart outputs={outputs} onOpenEvidence={openEvidence} /></Suspense>
                                  <WiderToggles inputs={inputs} outputs={outputs} onUpdate={setInputs} />
                             </div>

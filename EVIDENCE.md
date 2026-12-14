@@ -1,6 +1,6 @@
 # Evidence and parameter registry
 
-Registry version 3.4.0, studies checked 2026-12-13. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
+Registry version 3.5.0, studies checked 2026-12-14. Generated from `data/evidenceRegistry.json` by `node scripts/build-evidence-md.mjs`; edit the JSON, not this file.
 
 Each study was checked against its primary text or abstract (Europe PMC, PMC, Crossref, WHO). 'Not verified' means the figure could not be read in the source. Edit this file, then run `node scripts/build-evidence-md.mjs` to regenerate EVIDENCE.md.
 
@@ -108,6 +108,16 @@ Sharma Waddington H, Masset E, Bick S, Cairncross S. Impact on childhood mortali
 - **Result:** All sanitation OR 0.87 (0.75–1.00), 13 estimates; community-wide 0.79 (0.66–0.95), 8; household-level 1.07 (0.83–1.36), 4.
 - **In the model:** Higher-impact child mortality −21% (community-wide OR 0.79); lower limit OR 0.66 is the top of the uncertainty range. Reference −10% is a modelling scenario between this and the null. Household null (1.07) supports zero in the conservative scenario. Applied through community coverage only.
 - **Caveats and overlap:** No design split for sanitation; household estimate rests on 4 estimates. Overlaps with Pickering 2015 and Clasen 2014. Deaths counted are max(diarrhoea, all-cause), never the sum, to avoid double counting.
+
+#### Sharma Waddington et al. 2025
+
+Sharma Waddington H, Dickin SK, Basak K, Mohandas S, Macura B. No time to waste: a synthesis of evidence on time reallocation following water, sanitation and hygiene interventions. J Int Dev 2025;37(7):1503–1524. https://doi.org/10.1002/jid.70015
+
+- **Evidence type:** review. Systematic review (evidence synthesis); Low- and middle-income countries.
+- **Intervention:** Water supply, sanitation, water treatment and hygiene interventions. **Outcome:** Time per trip and per household.
+- **Result:** Sanitation: about 3 minutes saved per trip, about 3.5 hours a week per household (water supply about 15 minutes per trip, 8 hours a week).
+- **In the model:** Check on the time lost line: 3.5 hours a week per household is about 5–6 minutes a day per person, consistent with 10 minutes for people defecating in the open (who save the most). Basis for cutting the shared-toilet time to 2 minutes a day in v3.5.0 (range 0–5).
+- **Caveats and overlap:** Read from the abstract and the SEI summary, not the full text. Mostly interventions that end open defecation; the study notes time at shared toilets is rarely measured.
 
 #### Masset & Sharma Waddington 2025
 

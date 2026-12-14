@@ -197,25 +197,25 @@ Each item switched on adds its main parameter to the Monte Carlo and the tornado
 
 ## Results for the LDCs
 
-All 44 LDCs, basic benchmark, reference scenario, latest World Bank data (v3.2.0, generated with the app's own model, constant 2025 US$). Each item is switched on by itself. Core loss: US$4.76bn a year; group benefit-cost ratio 0.78 (Σ PV benefits ÷ Σ PV costs). Carbon, shown separately, is a cost of about US$1.3bn a year at US$100/t.
+All 44 LDCs, basic benchmark, reference scenario, latest World Bank data (v3.5.0, generated with the app's own model, constant 2025 US$). Each item is switched on by itself. Core loss: US$4.07bn a year (US$4.76bn before v3.5.0 cut the shared-toilet time from 5 to 2 minutes a day); group benefit-cost ratio 0.67 (Σ PV benefits ÷ Σ PV costs). Time lost is about half the core loss (US$2.0bn). Carbon, shown separately, is a cost of about US$1.3bn a year at US$100/t.
 
 | Benefit | Tier | Value a year, all LDCs (US$ million) | % of core loss | Group benefit-cost with it added |
 |---|---|---|---|---|
-| Intestinal worms | Evidence-based | 81 | 1.7% | 0.79 |
-| Privacy and dignity (what households pay) | Evidence-based | 327 | 6.9% | 0.83 |
-| Child cognition | Illustrative | 1,601 | 33.6% | 1.04 |
-| Antibiotic resistance | Illustrative | 86 | 1.8% | 0.79 |
-| Safety of women and girls | Illustrative | 71 | 1.5% | 0.79 |
-| Child anaemia | Hypothetical | 155 | 3.2% | 0.80 |
-| Dignity and wellbeing (quality-of-life index) | Hypothetical | 4,689 | 98.4% | 1.55 |
-| Menstrual health | Hypothetical | 643 | 13.5% | 0.88 |
-| Girls' schooling | Hypothetical | 1,367 | 28.7% | 1.00 |
-| Community-wide protection from diarrhoea | Hypothetical | 36 | 0.8% | 0.78 |
-| Household water treatment avoided | Hypothetical | 0 (basic) | – | 0.78 |
-| Cleaner neighbourhood | Hypothetical | 1,016 | 21.3% | 0.94 |
+| Intestinal worms | Evidence-based | 81 | 2.0% | 0.68 |
+| Privacy and dignity (what households pay) | Evidence-based | 327 | 8.0% | 0.72 |
+| Child cognition | Illustrative | 1,601 | 39.3% | 0.93 |
+| Antibiotic resistance | Illustrative | 86 | 2.1% | 0.68 |
+| Safety of women and girls | Illustrative | 71 | 1.8% | 0.68 |
+| Child anaemia | Hypothetical | 155 | 3.8% | 0.69 |
+| Dignity and wellbeing (quality-of-life index) | Hypothetical | 4,689 | 115.2% | 1.43 |
+| Menstrual health | Hypothetical | 643 | 15.8% | 0.77 |
+| Girls' schooling | Hypothetical | 1,367 | 33.6% | 0.89 |
+| Community-wide protection from diarrhoea | Hypothetical | 36 | 0.9% | 0.67 |
+| Household water treatment avoided | Hypothetical | 0 (basic) | – | 0.67 |
+| Cleaner neighbourhood | Hypothetical | 1,016 | 25.0% | 0.83 |
 
 What this shows:
-- The two **evidence-based** items add little (the group ratio moves from 0.78 to 0.83 at most).
+- The two **evidence-based** items add little (the group ratio moves from 0.67 to 0.72 at most).
 - What could change the case for sanitation is the items the evidence cannot yet price: dignity and wellbeing, child cognition, girls' schooling and a cleaner neighbourhood. They are also where research would pay off most.
 - The quality-of-life value is about 14 times what households reveal they pay for privacy (US$4.7bn against US$0.3bn). Treat it as an upper illustration until the index is valued directly.
 - Items overlap (see the rules above), so the rows should not simply be added.
@@ -226,16 +226,16 @@ Ten of the twelve items are illustrative or hypothetical. Each has a study that 
 
 | Benefit | Tier | Priority | Question and study | Result that would upgrade it |
 |---|---|---|---|---|
-| Dignity and wellbeing | Hypothetical | High (98% of core loss; 11–14× revealed WTP) | What is a SanQoL-5 point worth? Add a choice experiment with a price attribute, or a life-satisfaction question, to SanQoL-5 surveys before and after toilets, in three LDCs. | A published money or wellbeing (WELLBY) value per index point from LDC samples replaces the assumed disability weight. |
-| Child cognition | Illustrative | High (34%) | Does early-childhood sanitation raise adult skills and earnings? Follow WASH Benefits and SHINE children into adolescence; add child development tests to a community-wide trial elsewhere. Pre-register, adjust for multiple outcomes, ≥80% follow-up. | The ability gain replicated in a second setting, plus a low-income return per SD (e.g. World Bank STEP surveys). |
-| Girls' schooling | Hypothetical | High (29%) | Does a home toilet keep girls in school longer in LDCs? Attendance, progression and completion by sex in trials or staggered rollouts (difference-in-differences). | An LDC estimate of extra school years for girls replaces the transfer from rural China. |
-| Cleaner neighbourhood | Hypothetical | High (21%) | What is an ODF neighbourhood worth, including to households that already have a toilet? Hedonic rent studies around ODF certification, or a choice experiment separating neighbourhood status from the household's own toilet. | A measured neighbourhood value replaces the assumed tenth of the Bhutan sewer premium. |
-| Menstrual health | Hypothetical | Medium (13.5%) | How much does a private toilet improve managing menstruation? MPNS-36 (or similar) before and after toilets, valued with the same choice experiment as SanQoL. | A measured change and its value replace the assumed extra weight on menstruation days. |
-| Safety of women and girls | Illustrative | Medium (1.5%, but central to policy) | Does a household toilet reduce sexual violence and harassment? Violence modules with WHO ethical safeguards in sanitation trials or rollout evaluations. | An intervention effect (not a cross-section) and an LMIC cost per case replace the Indian association and the US cost transfer. |
+| Dignity and wellbeing | Hypothetical | High (115% of core loss; 11–14× revealed WTP) | What is a SanQoL-5 point worth? Add a choice experiment with a price attribute, or a life-satisfaction question, to SanQoL-5 surveys before and after toilets, in three LDCs. | A published money or wellbeing (WELLBY) value per index point from LDC samples replaces the assumed disability weight. |
+| Child cognition | Illustrative | High (39%) | Does early-childhood sanitation raise adult skills and earnings? Follow WASH Benefits and SHINE children into adolescence; add child development tests to a community-wide trial elsewhere. Pre-register, adjust for multiple outcomes, ≥80% follow-up. | The ability gain replicated in a second setting, plus a low-income return per SD (e.g. World Bank STEP surveys). |
+| Girls' schooling | Hypothetical | High (34%) | Does a home toilet keep girls in school longer in LDCs? Attendance, progression and completion by sex in trials or staggered rollouts (difference-in-differences). | An LDC estimate of extra school years for girls replaces the transfer from rural China. |
+| Cleaner neighbourhood | Hypothetical | High (25%) | What is an ODF neighbourhood worth, including to households that already have a toilet? Hedonic rent studies around ODF certification, or a choice experiment separating neighbourhood status from the household's own toilet. | A measured neighbourhood value replaces the assumed tenth of the Bhutan sewer premium. |
+| Menstrual health | Hypothetical | Medium (15.8%) | How much does a private toilet improve managing menstruation? MPNS-36 (or similar) before and after toilets, valued with the same choice experiment as SanQoL. | A measured change and its value replace the assumed extra weight on menstruation days. |
+| Safety of women and girls | Illustrative | Medium (1.8%, but central to policy) | Does a household toilet reduce sexual violence and harassment? Violence modules with WHO ethical safeguards in sanitation trials or rollout evaluations. | An intervention effect (not a cross-section) and an LMIC cost per case replace the Indian association and the US cost transfer. |
 | Household water treatment avoided | Hypothetical | Medium (0 at basic; more than the core loss in Bangladesh at safely managed) | Does safely managed sanitation cut household spending on treating, boiling or buying water? Spending surveys and source testing before and after sewer or FSM services in African and South Asian cities. | Measured savings in LDC cities replace Southeast Asian figures from 2008. |
-| Child anaemia | Hypothetical | Lower (3.2%) | Does community-wide sanitation reduce anaemia? Haemoglobin in community-wide trials, analysed by coverage. | A trial effect at high coverage replaces the midpoint between null trials and an observational estimate. |
-| Antibiotic resistance | Illustrative | Lower (1.8%) | How many antibiotic courses does sanitation avert, and what does each cost in resistance in low-income settings? Antibiotic use in diarrhoea trials; DHS country data; low-income resistance cost per dose. | Country antibiotic shares and a low-income resistance cost replace the 30% assumption and the Thai estimates. |
-| Community-wide protection | Hypothetical | Lower (0.8%) | How much extra protection does a household get when neighbours stop open defecation? Spillover analysis in cluster trials, by coverage. | A measured spillover replaces the assumed 10%; it also tests whether the core household effect is understated. |
+| Child anaemia | Hypothetical | Lower (3.8%) | Does community-wide sanitation reduce anaemia? Haemoglobin in community-wide trials, analysed by coverage. | A trial effect at high coverage replaces the midpoint between null trials and an observational estimate. |
+| Antibiotic resistance | Illustrative | Lower (2.1%) | How many antibiotic courses does sanitation avert, and what does each cost in resistance in low-income settings? Antibiotic use in diarrhoea trials; DHS country data; low-income resistance cost per dose. | Country antibiotic shares and a low-income resistance cost replace the 30% assumption and the Thai estimates. |
+| Community-wide protection | Hypothetical | Lower (0.9%) | How much extra protection does a household get when neighbours stop open defecation? Spillover analysis in cluster trials, by coverage. | A measured spillover replaces the assumed 10%; it also tests whether the core household effect is understated. |
 
 Studies that would move several items at once:
 

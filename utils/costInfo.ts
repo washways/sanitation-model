@@ -74,8 +74,8 @@ const CORE: Record<CoreKey, Omit<CostInfo, 'sources'> & { sourceIds: string[] }>
   },
   accessTime: {
     title: 'Time lost',
-    method: 'People defecating in the open (10 minutes a day) or queuing at shared toilets (5 minutes) × value of time: adults 50% and children 5–14 25% of the wage, under-5s zero.',
-    sourceIds: [],
+    method: 'People aged 5+ defecating in the open (10 minutes a day) or using a shared toilet (2 minutes a day) × value of time: adults 50% and children 5–14 25% of a GDP-based wage, under-5s zero. Where most people share a toilet (Bangladesh, Zimbabwe, Malawi towns) this can be the largest line even though each person loses little.',
+    sourceIds: ['waddington2025'],
     docs: [DOCS.jmp, DOCS.assumptions],
     evidenceAnchor: 'causal',
   },

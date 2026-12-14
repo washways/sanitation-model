@@ -32,6 +32,25 @@ export const scenarioQuery = (inputs: ModelInputs, baseline: ModelInputs): strin
   return text ? `?${text}` : '';
 };
 
+/**
+ * Settings to keep when the user picks another country: every value they changed from the old country's estimate,
+ * as long as the old and new estimates agree (a model setting such as the benchmark, scenario, wider benefits,
+ * mortality method or minutes lost). Values estimated from country data (population, wages, coverage...) differ
+ * between countries, so the new country's own values are used for those.
+ */
+export const carrySettings = (current: ModelInputs, oldBase: ModelInputs, newBase: ModelInputs): ModelInputs => {
+  const params = new URLSearchParams();
+  const keep = (prefix: string, cur: Record<string, unknown>, oldB: Record<string, unknown>, newB: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(cur)) {
+      if (!same(value, oldB[key]) && same(oldB[key], newB[key])) params.set(`${prefix}.${key}`, format(value));
+    }
+  };
+  const rec = (x: unknown) => x as Record<string, unknown>;
+  for (const section of SECTIONS) keep(section, rec(current[section]), rec(oldBase[section]), rec(newBase[section]));
+  for (const k of SCENARIOS) keep(`effects.${k}`, rec(current.effects[k]), rec(oldBase.effects[k]), rec(newBase.effects[k]));
+  return applyScenario(newBase, params.toString()).inputs;
+};
+
 /** Converts a raw query value to the type of the value it replaces; undefined if it doesn't fit. */
 const parse = (raw: string, original: unknown): unknown => {
   if (typeof original === 'number') {

@@ -45,7 +45,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'SanQoL-5 score; willingness to pay per index point; life satisfaction (0–10) for a WELLBY conversion.',
     upgrade: 'A published money or wellbeing value per index point from LDC samples replaces the assumed disability weight; the item becomes evidence-based.',
     priority: 'High',
-    why: 'The largest optional line: about as large as the whole core loss across the LDCs, and 11–14 times what households reveal they pay, so the value is the most uncertain number in the tool.',
+    why: 'The largest optional line: larger than the whole core loss across the LDCs (about 115%), and 11–14 times what households reveal they pay, so the value is the most uncertain number in the tool.',
   },
   cognition: {
     question: 'Does better sanitation in early childhood raise skills and earnings in adulthood?',
@@ -53,7 +53,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'Standardised cognitive and school tests at 10–15 years, pre-registered and adjusted for multiple outcomes, with at least 80% follow-up; returns to skills from LMIC labour surveys (e.g. World Bank STEP).',
     upgrade: 'The ability gain replicated in a second setting and a low-income return per SD; then both effect and value are published for this kind of setting.',
     priority: 'High',
-    why: 'About a third of the core loss across the LDCs; rests on one trial arm.',
+    why: 'Nearly 40% of the core loss across the LDCs; rests on one trial arm.',
   },
   schooling: {
     question: 'Does a toilet at home keep girls in school longer in LDCs?',
@@ -61,7 +61,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'Attendance from registers and spot checks; grade progression; lower secondary completion; separately for girls and boys.',
     upgrade: 'An LDC estimate of extra years of schooling for girls (beyond any health effect) replaces the transfer from rural China.',
     priority: 'High',
-    why: 'Nearly 30% of the core loss across the LDCs; the only estimate is one working paper from a middle-income country.',
+    why: 'About a third of the core loss across the LDCs; the only estimate is one working paper from a middle-income country.',
   },
   amenity: {
     question: 'What is a neighbourhood free of open defecation worth to the people who live there, including those who already have a toilet?',
@@ -69,7 +69,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'Rents or prices by neighbourhood sanitation status; willingness to pay for an ODF neighbourhood; smell, fly and visible-faeces scores.',
     upgrade: 'A measured neighbourhood value replaces the assumed tenth of the Bhutan sewer premium.',
     priority: 'High',
-    why: 'About a fifth of the core loss across the LDCs, set by a single assumption.',
+    why: 'About a quarter of the core loss across the LDCs, set by a single assumption.',
   },
   menstrual: {
     question: 'How much does a private household toilet improve the experience of managing menstruation?',
@@ -77,7 +77,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'MPNS-36 or similar validated scale; days of restricted activity; willingness to pay.',
     upgrade: 'A measured change and its value replace the assumed extra weight on menstruation days.',
     priority: 'Medium',
-    why: 'About an eighth of the core loss across the LDCs; cheap to add to SanQoL surveys.',
+    why: 'About a sixth of the core loss across the LDCs; cheap to add to SanQoL surveys.',
   },
   safety: {
     question: 'Does gaining a household toilet reduce sexual violence and harassment of women and girls?',
@@ -101,7 +101,7 @@ export const RESEARCH: Partial<Record<WiderKey, ResearchProposal>> = {
     measure: 'Haemoglobin (HemoCue) at 6–59 months; worm and inflammation markers.',
     upgrade: 'A trial effect at high coverage replaces the midpoint between null trials and an observational estimate.',
     priority: 'Lower',
-    why: 'About 3% of the core loss across the LDCs; cheap to add where blood is already drawn.',
+    why: 'About 4% of the core loss across the LDCs; cheap to add where blood is already drawn.',
   },
   antibiotics: {
     question: 'How many antibiotic courses does sanitation avert, and what does each cost in resistance in low-income settings?',

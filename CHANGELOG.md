@@ -4,6 +4,12 @@ The version shown in the app's top bar comes from `version` in `package.json`.
 When you ship a change: bump that version (patch for fixes, minor for features) and add an entry at the top.
 The app reads this file directly, so what is written here is what users see under "What changed".
 
+## v3.5.0 — 2026-12-14
+- **Time lost revised down.** People who share a toilet with other households are now counted as losing 2 minutes a day compared with having their own, not 5. There is little evidence on time at shared toilets: a 2025 review of WASH time studies found sanitation programmes save about 3 minutes per trip, mostly by ending open defecation, and most shared toilets are close to home. Where many people share (Bangladesh, Malawi, Zimbabwe) the yearly loss falls by a quarter to a half; Malawi goes from about US$32m to US$23m. Open defecation stays at 10 minutes a day. The LDC total falls from US$4.8bn to US$4.1bn a year.
+- **The Basic / Safely managed and evidence scenario buttons now sit right above the cost chart** (and in the result card at the top on phones), so you can see the effect as you switch.
+- **Evidence scenarios explained more simply:** a single question, "How much do toilets improve health?", four buttons with the total under each, and one sentence on what the selected scenario assumes, with a link to the evidence.
+- **Your settings stay when you change country.** Benchmark, scenario, wider benefits, valuation method and any assumption you changed carry over to the next country. Numbers that come from each country's own data (population, wages, coverage) are taken from the new country.
+
 ## v3.4.0 — 2026-12-13
 - **Global Comparison: add any benefit to every country at once.** The same one-tap buttons as the single-country view (all 12 wider benefits by evidence tier, plus tourism and carbon) now sit above the comparison chart. Switching one re-runs all 45 countries in a few seconds, using each country's own data. The chart gets a segment for the selected wider benefits, tourism and carbon (carbon, a cost at the basic benchmark, is drawn to the left of zero), and the benefit-cost ratios and LDC totals include them.
 - **One button adds all 12 wider benefits**, on both the Single Analysis and Global Comparison tabs (tap again to remove them all).

@@ -33,7 +33,7 @@ export const DEFAULT_RANGES: UncertaintyRanges = {
   hourlyWage: { low: 0.7, high: 1.3, basis: '±30%: GDP-based wage proxy' },
   ageAtDeathOver5: { low: 0.75, high: 1.25, basis: '±25%: derived from WHO deaths and DALYs' },
   dailyTimeForOD: { low: 0.5, high: 1.5, basis: '5 to 15 minutes (Radin et al. 2020: 4–12 minutes per visit)' },
-  dailyTimeForShared: { low: 0, high: 2, basis: '0 to 10 minutes: walking and queuing at shared toilets are not well measured' },
+  dailyTimeForShared: { low: 0, high: 2.5, basis: '0 to 5 minutes: waiting and walking at shared toilets are not well measured' },
   dalyValueMultiple: { low: 0.5, high: 3, basis: '0.5 to 3 × GDP per person (Woods et al. 2016; WHO Commission on Macroeconomics and Health 2001)' },
   choleraCasesPerYear: { low: 0.5, high: 2, basis: 'Half to double: outbreaks vary a lot from year to year' },
   diarrhoeaEffect: { low: 0.36, high: 1.7, basis: '5% to 24% fewer cases with basic sanitation (Cochrane 2023 upper limit to Wolf et al. 2022), around 14%' },
@@ -302,7 +302,7 @@ export const DEFAULT_INPUTS: ModelInputs = {
     dailyTimeForODRural: 10 / 60,
     sharedUrban: 0.3,
     sharedRural: 0.1,
-    dailyTimeForShared: 5 / 60,
+    dailyTimeForShared: 2 / 60, // v3.5.0, was 5 minutes (see SHARED_HOURS_PER_DAY in utils/estimators.ts)
     valueOfTimeAdult: 0.5, // Radin et al. 2020
     valueOfTimeChild: 0.25,
   },
